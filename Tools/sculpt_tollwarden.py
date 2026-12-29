@@ -59,21 +59,21 @@ def sculpt(voxel):
     # Head: a giant's. Small skull, heavy brow, and a jaw wider than the forehead. Mouth shut.
     c.add(ball((0, -.115, 2.475), (.148, .180, .158)), .05)
     c.add(ball((0, -.060, 2.420), (.150, .150, .130)), .05)                                       # back of the skull into the neck
-    c.add(limb((-.112, -.262, 2.512), (.112, -.262, 2.512), .036, .036), .030)                    # one long brow
-    c.both(lambda s: ball((s * .060, -.292, 2.512), (.052, .030, .024), (0, s * 7, 0)), .020)
-    c.both(lambda s: ball((s * .104, -.252, 2.430), (.050, .042, .034)), .028)                    # cheekbone
+    c.both(lambda s: limb((0, -.276, 2.506), (s * .118, -.222, 2.516), .034, .020), .045)         # one long brow, thinning to the temples
+    c.both(lambda s: ball((s * .060, -.292, 2.512), (.050, .026, .020), (0, s * 9, 0)), .030)
+    c.both(lambda s: ball((s * .106, -.228, 2.424), (.048, .044, .030), (0, s * 20, 0)), .050)                    # cheekbone
     c.both(lambda s: ball((s * .063, -.312, 2.466), (.034, .034, .019)), .014, True)              # eye socket
     c.add(limb((0, -.296, 2.485), (0, -.330, 2.420), .021, .031), .020)                           # broad flat nose
     c.both(lambda s: ball((s * .026, -.322, 2.410), (.019, .020, .015)), .012)
     c.add(ball((0, -.232, 2.360), (.118, .098, .066)), .035)                                      # upper lip and muzzle
-    c.both(lambda s: ball((s * .146, -.092, 2.372), (.040, .074, .088), (-14, 0, 0)), .035)       # corner of the jaw, below the ear
-    c.both(lambda s: limb((s * .152, -.100, 2.318), (s * .098, -.262, 2.268), .058, .060), .032)  # the long side of it
-    c.add(ball((0, -.262, 2.262), (.122, .078, .062)), .035)                                      # chin, square and forward
-    c.both(lambda s: ball((s * .052, -.318, 2.256), (.046, .030, .040)), .026)
-    c.cut(ball((0, -.352, 2.250), (.008, .020, .030)), .020)                                      # the cleft
-    c.add(limb((-.056, -.326, 2.318), (.056, -.326, 2.318), .017, .017), .016)                    # lower lip
-    c.cut(limb((-.082, -.312, 2.338), (0, -.346, 2.343), .0055, .0065), .010)                     # a shut mouth, turned down
-    c.cut(limb((.082, -.312, 2.338), (0, -.346, 2.343), .0055, .0065), .010)
+    c.both(lambda s: ball((s * .152, -.095, 2.352), (.040, .078, .098), (-14, 0, 0)), .040)       # corner of the jaw, below the ear
+    c.both(lambda s: limb((s * .160, -.110, 2.296), (s * .112, -.272, 2.254), .056, .060), .036)  # the long side of it
+    c.add(ball((0, -.272, 2.246), (.138, .082, .064)), .040)                                      # chin, square and forward
+    c.both(lambda s: ball((s * .058, -.330, 2.240), (.050, .030, .040)), .036)
+    c.cut(ball((0, -.372, 2.236), (.007, .018, .026)), .024)                                      # the cleft
+    c.add(ball((0, -.314, 2.312), (.066, .026, .015)), .034)                    # lower lip
+    c.cut(limb((-.088, -.296, 2.330), (0, -.338, 2.340), .0045, .0060), .014)                     # a shut mouth, turned down
+    c.cut(limb((.088, -.296, 2.330), (0, -.338, 2.340), .0045, .0060), .014)
     c.both(lambda s: ball((s * .156, -.070, 2.452), (.017, .036, .046), (0, 0, s * 18)), .012)    # small ears
     # Shoulders: plates of the same black stone, stacked like slate and split at the edges.
     for i, (x, z, w, d, lean) in enumerate(((.700, 2.205, .195, .235, 16), (.835, 2.135, .190, .245, 40), (.935, 2.000, .165, .225, 64), (.975, 1.865, .120, .185, 78))):
@@ -310,7 +310,7 @@ def metalwork(bronze, ember, eye):
         frame = Matrix((along, outward.cross(along), outward)).transposed().to_4x4()
         new_object(f"Link {k}", v, f, bronze, Matrix.Translation(p) @ frame @ Matrix.Rotation(math.radians(24 if k % 2 else -52), 4, "X"))
     for s in (1, -1):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.0185, location=(s * .062, -.288, 2.466), scale=(1.2, .8, .62), rotation=(0, math.radians(s * 14), 0))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.0185, location=(s * .062, -.284, 2.464), scale=(1.2, .8, .62), rotation=(0, math.radians(s * 14), 0))
         bpy.context.object.data.materials.append(eye)
         bpy.ops.object.shade_smooth()
 
@@ -337,9 +337,9 @@ if __name__ == "__main__":
     out = pathlib.Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     build(float(args[1]) if len(args) > 1 else .006)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v05.blend"))
-    portrait(str(out / "tollwarden_v05.png"), (0, 0, 1.32), 6.6, 26, (900, 1100))
-    portrait(str(out / "tollwarden_v05_head.png"), (0, -.12, 2.40), 2.3, 32, (800, 700), height=.02)
-    portrait(str(out / "tollwarden_v05_foot.png"), (.36, -.12, .22), 2.2, 24, (800, 560), height=.30)
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v06.blend"))
+    portrait(str(out / "tollwarden_v06.png"), (0, 0, 1.32), 6.6, 26, (900, 1100))
+    portrait(str(out / "tollwarden_v06_head.png"), (0, -.12, 2.40), 2.3, 32, (800, 700), height=.02)
+    portrait(str(out / "tollwarden_v06_foot.png"), (.36, -.12, .22), 2.2, 24, (800, 560), height=.30)
     sys.stdout.flush()
     os._exit(0)   # bpy as a module can hang while shutting down.
