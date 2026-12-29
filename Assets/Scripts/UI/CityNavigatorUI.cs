@@ -1,0 +1,215 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Finding your way in a whole city: a round-cornered minimap with the time, weather and district,
+/// and a waypoint that points to the current chapter from anywhere.
+/// </summary>
+[DefaultExecutionOrder(210)]
+[DisallowMultipleComponent]
+public sealed class CityNavigatorUI : MonoBehaviour
+{
+    private const float MapSize = 212f;
+    private const float ViewMetres = 190f;
+    private const int BlipCount = 10;
+
+    private readonly List<Image> blips = new List<Image>();
+    private readonly List<Vector3> threats = new List<Vector3>();
+
+    private ActionPlayerController player;
+    private QuestAndStoryManager quests;
+    private AtmosphereAndWeather sky;
+    private Camera view;
+
+    private GameObject mapRoot;
+    private RawImage map;
+    private RectTransform arrow;
+    private RectTransform goalBlip;
+    private Text place;
+    private Text clock;
+    private RectTransform waypoint;
+    private Text distanceText;
+    private RectTransform pointer;
+    private float nextScan;
+
+    private void Start()
+    {
+        Transform canvas = UITheme.MakeCanvas(transform, "NavigatorCanvas", 92, false);
+        BuildMinimap(canvas);
+        BuildWaypoint(canvas);
+    }
+
+    private void BuildMinimap(Transform canvas)
+    {
+        Image card = UITheme.Card(canvas, UITheme.Ink);
+        UITheme.Pin(card, new Vector2(1f, 0f), new Vector2(-32f, 138f), new Vector2(MapSize + 20f, MapSize + 66f));
+        mapRoot = card.gameObject;
+
+        RectTransform window = UITheme.Group(card.transform, "Window");
+        UITheme.Pin(window, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(MapSize, MapSize));
+        window.gameObject.AddComponent<RectMask2D>();
+
+        map = new GameObject("City", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+        map.transform.SetParent(window, false);
+        map.texture = CityMap.Picture;
+        map.raycastTarget = false;
+        UITheme.Stretch(map);
+
+        for (int i = 0; i < BlipCount; i++)
+        {
+            Image blip = UITheme.Box(window, UIArt.Disc, UITheme.Danger);
+            UITheme.At(blip, 0f, 0f, 9f, 9f);
+            blip.gameObject.SetActive(false);
+            blips.Add(blip);
+        }
+
+        Image goal = UITheme.Box(window, UITheme.Diamond, UITheme.Gold);
+        goalBlip = UITheme.At(goal, 0f, 0f, 20f, 20f);
+        Image self = UITheme.Box(window, UITheme.Arrow, UITheme.White);
+        arrow = UITheme.At(self, 0f, 0f, 20f, 20f);
+
+        UITheme.At(UITheme.Shade(UITheme.Label(window, "N", 14, UITheme.Gold)), 0f, MapSize * 0.5f - 12f, 20f, 18f);
+
+        place = UITheme.Label(card.transform, string.Empty, 17, UITheme.White, TextAnchor.MiddleLeft);
+        UITheme.Pin(place, Vector2.zero, new Vector2(14f, 26f), new Vector2(MapSize, 22f));
+        clock = UITheme.Label(card.transform, string.Empty, 14, UITheme.Muted, TextAnchor.MiddleLeft);
+        UITheme.Pin(clock, Vector2.zero, new Vector2(14f, 8f), new Vector2(MapSize, 18f));
+    }
+
+    private void BuildWaypoint(Transform canvas)
+    {
+        RectTransform root = UITheme.Group(canvas, "Waypoint");
+        waypoint = UITheme.Pin(root, Vector2.zero, Vector2.zero, new Vector2(40f, 40f));
+        waypoint.pivot = new Vector2(0.5f, 0.5f);
+
+        UITheme.At(UIArt.Light(root, UIArt.Glow, UITheme.Gold * new Color(1f, 1f, 1f, 0.5f)), 0f, 0f, 90f, 90f);
+        UITheme.At(UITheme.Box(root, UITheme.Diamond, UITheme.InkSolid), 0f, 0f, 40f, 40f);
+        UITheme.At(UITheme.Box(root, UITheme.DiamondFrame, UITheme.Gold), 0f, 0f, 40f, 40f);
+        UITheme.At(UITheme.Box(root, UITheme.Diamond, UITheme.Gold), 0f, 0f, 12f, 12f);
+        distanceText = UITheme.Shade(UITheme.Label(root, string.Empty, 17, UITheme.White));
+        UITheme.At(distanceText, 0f, -34f, 120f, 22f);
+
+        RectTransform pivot = UITheme.Group(root, "Pointer");
+        pointer = UITheme.At(pivot, 0f, 0f, 10f, 10f);
+        UITheme.At(UITheme.Box(pivot, UITheme.Arrow, UITheme.Gold), 0f, 34f, 18f, 18f);
+        root.gameObject.SetActive(false);
+    }
+
+    private void LateUpdate()
+    {
+        if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
+        if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
+        if (sky == null) sky = FindAnyObjectByType<AtmosphereAndWeather>();
+        if (view == null) view = Camera.main;
+        if (player == null || view == null) return;
+
+        if (Time.unscaledTime >= nextScan)
+        {
+            nextScan = Time.unscaledTime + 0.35f;
+            ScanThreats();
+            place.text = CityMap.DistrictName(player.transform.position);
+            int minutes = Mathf.FloorToInt(BellwoodClock.Hour * 60f);
+            clock.text = $"{minutes / 60:00}:{minutes % 60:00}   {(sky != null ? sky.Weather.ToString() : string.Empty)}";
+        }
+
+        bool hasGoal = CityMap.TryGetObjective(quests, out Vector3 goal);
+        mapRoot.SetActive(UISettings.IsVisible(UIElement.Minimap));
+        if (mapRoot.activeSelf) DrawMinimap(hasGoal, goal);
+        DrawWaypoint(hasGoal && UISettings.IsVisible(UIElement.Waypoint), goal);
+    }
+
+    // ---------------------------------------------------------------- Minimap
+
+    private void DrawMinimap(bool hasGoal, Vector3 goal)
+    {
+        Vector3 here = player.transform.position;
+        Vector2 middle = CityMap.ToUv(here);
+        float span = ViewMetres / (CityMap.Extent * 2f);
+        map.uvRect = new Rect(middle.x - span * 0.5f, middle.y - span * 0.5f, span, span);
+        arrow.localRotation = Quaternion.Euler(0f, 0f, -view.transform.eulerAngles.y);
+
+        goalBlip.gameObject.SetActive(hasGoal);
+        if (hasGoal)
+        {
+            Vector2 spot = ToMinimap(goal - here);
+            float edge = MapSize * 0.5f - 12f;
+            float far = Mathf.Max(Mathf.Abs(spot.x), Mathf.Abs(spot.y));
+            goalBlip.anchoredPosition = far > edge ? spot * (edge / far) : spot;   // Slides along the rim.
+        }
+
+        for (int i = 0; i < blips.Count; i++)
+        {
+            Vector2 spot = i < threats.Count ? ToMinimap(threats[i] - here) : Vector2.one * MapSize;
+            bool inside = Mathf.Abs(spot.x) < MapSize * 0.5f && Mathf.Abs(spot.y) < MapSize * 0.5f;
+            blips[i].gameObject.SetActive(inside);
+            if (inside) blips[i].rectTransform.anchoredPosition = spot;
+        }
+    }
+
+    private static Vector2 ToMinimap(Vector3 offset)
+    {
+        return new Vector2(offset.x, offset.z) * (MapSize / ViewMetres);
+    }
+
+    private void ScanThreats()
+    {
+        threats.Clear();
+        GameObject[] found;
+        try
+        {
+            found = GameObject.FindGameObjectsWithTag("Enemy");
+        }
+        catch (UnityException)
+        {
+            return;   // The tag has not been created yet.
+        }
+
+        Vector3 here = player.transform.position;
+        foreach (GameObject enemy in found)
+        {
+            if (threats.Count >= BlipCount) break;
+            if ((enemy.transform.position - here).sqrMagnitude > ViewMetres * ViewMetres * 0.5f) continue;
+            if (enemy.TryGetComponent(out IHealthBarSource source) && source.HealthNormalized <= 0f) continue;
+
+            threats.Add(enemy.transform.position);
+        }
+    }
+
+    // ---------------------------------------------------------------- Waypoint
+
+    private void DrawWaypoint(bool show, Vector3 goal)
+    {
+        float distance = Vector3.Distance(player.transform.position, goal);
+        show &= distance > 12f;   // Close enough to see the place itself.
+        waypoint.gameObject.SetActive(show);
+        if (!show) return;
+
+        Vector3 screen = view.WorldToScreenPoint(goal + Vector3.up * 4f);
+        if (screen.z < 0f)
+        {
+            // Behind the camera the projection is mirrored.
+            screen.x = Screen.width - screen.x;
+            screen.y = 0f;
+        }
+
+        // Keeps clear of the HUD panels along the edges.
+        float marginX = Screen.width * 0.16f;
+        float marginY = Screen.height * 0.2f;
+        Vector2 clamped = new Vector2(Mathf.Clamp(screen.x, marginX, Screen.width - marginX),
+            Mathf.Clamp(screen.y, marginY, Screen.height - marginY));
+        waypoint.position = clamped;
+
+        Vector2 push = new Vector2(screen.x, screen.y) - clamped;
+        bool offScreen = push.sqrMagnitude > 4f;
+        pointer.gameObject.SetActive(offScreen);
+        if (offScreen)
+        {
+            pointer.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(push.y, push.x) * Mathf.Rad2Deg - 90f);
+        }
+
+        distanceText.text = Mathf.RoundToInt(distance) + " m";
+        float pulse = 1f + Mathf.Sin(Time.unscaledTime * 3f) * 0.04f;
+        waypoint.localScale = new Vector3(pulse, pulse, 1f);
+    }
+}

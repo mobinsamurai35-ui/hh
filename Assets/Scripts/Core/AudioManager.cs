@@ -1,0 +1,193 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// Pooled SFX, voice, loops and music crossfade. Assign clips by key in the Inspector,
+/// or drop files with the same names into Resources/Audio. Missing clips stay silent. [N] mutes.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class AudioManager : MonoBehaviour
+{
+    [Serializable]
+    public sealed class NamedClip
+    {
+        public string key;
+        public AudioClip clip;
+        [Range(0f, 1f)] public float volume = 1f;
+    }
+
+    [Tooltip("Music keys: city, car_radio, boss, rex_battle")]
+    [SerializeField] private List<NamedClip> clips = new List<NamedClip>();
+    [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.9f;
+    [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
+    [SerializeField, Range(0f, 1f)] private float musicVolume = 0.5f;
+    [SerializeField] private float crossfadeSeconds = 2f;
+
+    private readonly Dictionary<string, NamedClip> lookup = new Dictionary<string, NamedClip>();
+    private readonly Dictionary<string, AudioSource> loops = new Dictionary<string, AudioSource>();
+    private readonly AudioSource[] flat = new AudioSource[8];
+    private readonly AudioSource[] spatial = new AudioSource[12];
+    private readonly AudioSource[] music = new AudioSource[2];
+
+    private AudioSource voice;
+    private string battleKey;
+    private string musicKey = string.Empty;
+    private int nextFlat;
+    private int nextSpatial;
+    private int activeMusic;
+    private bool driving;
+
+    public static AudioManager Instance { get; private set; }
+    public bool Muted { get; private set; }
+
+    private void Awake()
+    {
+        Instance = this;
+        foreach (NamedClip entry in clips)
+        {
+            if (entry != null && !string.IsNullOrEmpty(entry.key) && entry.clip != null) lookup[entry.key] = entry;
+        }
+
+        for (int i = 0; i < flat.Length; i++) flat[i] = CreateSource("Sfx", 0f);
+        for (int i = 0; i < spatial.Length; i++) spatial[i] = CreateSource("Sfx3D", 1f);
+        for (int i = 0; i < music.Length; i++)
+        {
+            music[i] = CreateSource("Music", 0f);
+            music[i].loop = true;
+            music[i].volume = 0f;
+        }
+
+        voice = CreateSource("Voice", 0f);
+    }
+
+    private void OnDestroy()
+    {
+        AudioListener.volume = 1f;
+        if (Instance == this) Instance = null;
+    }
+
+    private AudioSource CreateSource(string sourceName, float spatialBlend)
+    {
+        GameObject go = new GameObject(sourceName);
+        go.transform.SetParent(transform, false);
+        AudioSource source = go.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.spatialBlend = spatialBlend;
+        source.minDistance = 3f;
+        source.maxDistance = 45f;
+        return source;
+    }
+
+    private NamedClip Find(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        if (lookup.TryGetValue(key, out NamedClip entry)) return entry;
+
+        // Cache misses too, so a missing file is only searched once.
+        AudioClip clip = Resources.Load<AudioClip>("Audio/" + key);
+        entry = clip != null ? new NamedClip { key = key, clip = clip } : null;
+        lookup[key] = entry;
+        return entry;
+    }
+
+    public void PlaySfx(string key, float volume = 1f)
+    {
+        NamedClip entry = Find(key);
+        if (entry == null) return;
+
+        AudioSource source = flat[nextFlat++ % flat.Length];
+        source.PlayOneShot(entry.clip, entry.volume * volume * sfxVolume);
+    }
+
+    public void PlaySfx3D(string key, Vector3 position, float volume = 1f)
+    {
+        NamedClip entry = Find(key);
+        if (entry == null) return;
+
+        AudioSource source = spatial[nextSpatial++ % spatial.Length];
+        source.transform.position = position;
+        source.clip = entry.clip;
+        source.volume = entry.volume * volume * sfxVolume;
+        source.Play();
+    }
+
+    /// <summary>One voice line at a time: a new line cuts off the old one.</summary>
+    public void PlayVoice(string key)
+    {
+        NamedClip entry = Find(key);
+        if (entry == null) return;
+
+        voice.Stop();
+        voice.clip = entry.clip;
+        voice.volume = entry.volume * voiceVolume;
+        voice.Play();
+    }
+
+    public void StartLoop(string key)
+    {
+        NamedClip entry = Find(key);
+        if (entry == null) return;
+
+        if (!loops.TryGetValue(key, out AudioSource source))
+        {
+            source = CreateSource("Loop " + key, 0f);
+            source.loop = true;
+            loops.Add(key, source);
+        }
+
+        source.clip = entry.clip;
+        source.volume = entry.volume * sfxVolume;
+        if (!source.isPlaying) source.Play();
+    }
+
+    public void StopLoop(string key)
+    {
+        if (loops.TryGetValue(key, out AudioSource source)) source.Stop();
+    }
+
+    /// <summary>"boss" or "rex_battle" overrides the city music. Null returns to it.</summary>
+    public void SetBattleMusic(string key)
+    {
+        battleKey = key;
+    }
+
+    public void SetDrivingRadio(bool isDriving)
+    {
+        driving = isDriving;
+    }
+
+    public void ToggleMute()
+    {
+        Muted = !Muted;
+        AudioListener.volume = Muted ? 0f : 1f;
+    }
+
+    private void Update()
+    {
+        Keyboard keys = Keyboard.current;
+        if (keys != null && keys.nKey.wasPressedThisFrame) ToggleMute();
+
+        string wanted = !string.IsNullOrEmpty(battleKey) ? battleKey : driving ? "car_radio" : "city";
+        NamedClip entry = Find(wanted);
+        if (wanted != musicKey)
+        {
+            musicKey = wanted;
+            activeMusic = 1 - activeMusic;
+            music[activeMusic].Stop();
+            if (entry != null)
+            {
+                music[activeMusic].clip = entry.clip;
+                music[activeMusic].Play();
+            }
+        }
+
+        float step = Time.unscaledDeltaTime / Mathf.Max(0.1f, crossfadeSeconds) * musicVolume;
+        float target = entry != null ? entry.volume * musicVolume : 0f;
+        music[activeMusic].volume = Mathf.MoveTowards(music[activeMusic].volume, target, step);
+        AudioSource old = music[1 - activeMusic];
+        old.volume = Mathf.MoveTowards(old.volume, 0f, step);
+        if (old.volume <= 0f && old.isPlaying) old.Stop();
+    }
+}

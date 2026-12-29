@@ -1,0 +1,592 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+/// <summary>Implement on anything that can be slowed or snared.</summary>
+public interface ISlowable
+{
+    void ApplySlow(float speedMultiplier, float duration);
+}
+
+/// <summary>Everything a projectile needs to know.</summary>
+[Serializable]
+public struct ProjectileSpec
+{
+    public float Speed;
+    [Tooltip("Downward acceleration. 0 flies straight.")]
+    public float Gravity;
+    public float Damage;
+    public float PoiseDamage;
+    public float Knockback;
+    public bool IsHeavy;
+    [Tooltip("If false the hit has no Source, so it can be guarded but not parried.")]
+    public bool Parryable;
+    public float Lifetime;
+    public float Radius;
+    public LayerMask HitMask;
+    public LayerMask ObstacleMask;
+    public float SplashRadius;
+    public float SlowMultiplier;
+    public float SlowDuration;
+    public int Pierce;
+    public Color Color;
+
+    public static ProjectileSpec Create(float speed, float damage, LayerMask hitMask, Color color)
+    {
+        return new ProjectileSpec
+        {
+            Speed = speed,
+            Damage = damage,
+            PoiseDamage = damage,
+            Knockback = 2f,
+            Lifetime = 4f,
+            Radius = 0.2f,
+            HitMask = hitMask,
+            ObstacleMask = 1,
+            SlowMultiplier = 1f,
+            Color = color
+        };
+    }
+}
+
+/// <summary>Pooled projectile with a procedural glowing fallback visual.</summary>
+[DisallowMultipleComponent]
+public sealed class Projectile3D : MonoBehaviour
+{
+    private sealed class HitOrder : IComparer<RaycastHit>
+    {
+        public static readonly HitOrder Instance = new HitOrder();
+
+        public int Compare(RaycastHit a, RaycastHit b)
+        {
+            return a.distance.CompareTo(b.distance);
+        }
+    }
+
+    private static readonly Stack<Projectile3D> Pool = new Stack<Projectile3D>();
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Pool.Clear();
+    }
+
+    private readonly RaycastHit[] hits = new RaycastHit[24];
+    private readonly HashSet<IDamageable> struck = new HashSet<IDamageable>();
+
+    private ProjectileSpec spec;
+    private Transform source;
+    private Vector3 velocity;
+    private Transform core;
+    private TrailRenderer trail;
+    private float age;
+    private int pierceLeft;
+    private bool live;
+
+    public event Action<Projectile3D, IDamageable> HitTarget;
+    public event Action<Projectile3D, Vector3> Exploded;
+
+    public static Projectile3D Spawn(ProjectileSpec spec, Vector3 position, Vector3 direction, Transform source)
+    {
+        Projectile3D projectile = null;
+        while (Pool.Count > 0 && projectile == null)
+        {
+            projectile = Pool.Pop();   // Entries destroyed by a scene load are skipped.
+        }
+
+        if (projectile == null)
+        {
+            projectile = new GameObject("Projectile").AddComponent<Projectile3D>();
+        }
+
+        projectile.Setup(spec, position, direction.normalized * spec.Speed, source);
+        return projectile;
+    }
+
+    /// <summary>Launch velocity that lands on a point under the given gravity.</summary>
+    public static Vector3 ArcVelocity(Vector3 from, Vector3 to, float speed, float gravity)
+    {
+        float time = Mathf.Max(0.15f, Vector3.Distance(from, to) / Mathf.Max(0.1f, speed));
+        return (to - from) / time + Vector3.up * (0.5f * gravity * time);
+    }
+
+    public void Setup(ProjectileSpec newSpec, Vector3 position, Vector3 launchVelocity, Transform owner)
+    {
+        spec = newSpec;
+        source = owner;
+        velocity = launchVelocity;
+        age = 0f;
+        pierceLeft = spec.Pierce;
+        live = true;
+        struck.Clear();
+        transform.position = position;
+        gameObject.SetActive(true);
+        BuildVisual();
+    }
+
+    public void SetVelocity(Vector3 newVelocity)
+    {
+        velocity = newVelocity;
+    }
+
+    private void BuildVisual()
+    {
+        Material material = CombatVfx.GetMaterial(spec.Color);
+        if (core == null)
+        {
+            core = CombatVfx.CreateOrb(transform, Vector3.zero, 1f, spec.Color).transform;
+            trail = gameObject.AddComponent<TrailRenderer>();
+            trail.time = 0.18f;
+            trail.endWidth = 0f;
+        }
+
+        core.localScale = Vector3.one * (spec.Radius * 2f);
+        core.GetComponent<MeshRenderer>().sharedMaterial = material;
+        trail.sharedMaterial = material;
+        trail.startWidth = spec.Radius * 1.6f;
+        trail.Clear();
+    }
+
+    private void Update()
+    {
+        float delta = Time.deltaTime;
+        if (!live || delta <= 0f)
+        {
+            return;
+        }
+
+        age += delta;
+        if (age >= spec.Lifetime)
+        {
+            Finish(transform.position);
+            return;
+        }
+
+        velocity += Vector3.down * (spec.Gravity * delta);
+        Vector3 from = transform.position;
+        Vector3 step = velocity * delta;
+        float distance = step.magnitude;
+
+        if (distance > 0.0001f)
+        {
+            int count = Physics.SphereCastNonAlloc(from, spec.Radius, step / distance, hits, distance,
+                spec.HitMask | spec.ObstacleMask, QueryTriggerInteraction.Ignore);
+            Array.Sort(hits, 0, count, HitOrder.Instance);
+
+            for (int i = 0; i < count && live; i++)
+            {
+                HandleHit(hits[i], from);
+            }
+        }
+
+        if (live)
+        {
+            transform.position = from + step;
+        }
+    }
+
+    private void HandleHit(RaycastHit hit, Vector3 from)
+    {
+        Collider other = hit.collider;
+        if (source != null && other.transform.IsChildOf(source))
+        {
+            return;
+        }
+
+        Vector3 point = hit.distance > 0f ? hit.point : from;
+        IDamageable target = other.GetComponentInParent<IDamageable>();
+        int bit = 1 << other.gameObject.layer;
+
+        if (target == null)
+        {
+            if ((spec.ObstacleMask.value & bit) != 0)
+            {
+                Finish(point - velocity.normalized * 0.2f);
+            }
+
+            return;
+        }
+
+        if ((spec.HitMask.value & bit) == 0 || !struck.Add(target))
+        {
+            return;
+        }
+
+        if (spec.SplashRadius > 0f)
+        {
+            Finish(point);
+            return;
+        }
+
+        DamageInfo info = BuildInfo(point, velocity.normalized);
+        if (!target.TakeDamage(info))
+        {
+            return;   // Dodged: the shot flies on.
+        }
+
+        ApplyEffects(target);
+        if (pierceLeft-- <= 0)
+        {
+            Release();
+        }
+    }
+
+    private DamageInfo BuildInfo(Vector3 point, Vector3 direction)
+    {
+        return new DamageInfo
+        {
+            Damage = spec.Damage,
+            PoiseDamage = spec.PoiseDamage,
+            Knockback = spec.Knockback,
+            IsHeavy = spec.IsHeavy,
+            Point = point,
+            Direction = direction,
+            Source = spec.Parryable ? source : null
+        };
+    }
+
+    private void ApplyEffects(IDamageable target)
+    {
+        if (spec.SlowDuration > 0f && target is ISlowable slowable)
+        {
+            slowable.ApplySlow(spec.SlowMultiplier, spec.SlowDuration);
+        }
+
+        HitTarget?.Invoke(this, target);
+    }
+
+    private void Finish(Vector3 point)
+    {
+        live = false;
+        if (spec.SplashRadius > 0f)
+        {
+            CombatUtility.DamageArea(point, spec.SplashRadius, spec.HitMask, spec.ObstacleMask,
+                BuildInfo(point, velocity.normalized), source, ApplyEffects);
+            CombatVfx.Ring(point, 0.3f, spec.SplashRadius, spec.Color, 0.3f);
+            Exploded?.Invoke(this, point);
+        }
+
+        Release();
+    }
+
+    private void Release()
+    {
+        live = false;
+        HitTarget = null;   // Never carry subscribers into the next use.
+        Exploded = null;
+        source = null;
+        gameObject.SetActive(false);
+        Pool.Push(this);
+    }
+}
+
+/// <summary>Shared queries used by abilities, bosses and allies.</summary>
+public static class CombatUtility
+{
+    private static TargetLockCamera cameraRig;
+
+    public static LayerMask EnemyMask()
+    {
+        int mask = LayerMask.GetMask("Enemy");
+        return mask != 0 ? mask : ~0;
+    }
+
+    public static Vector3 Center(Transform target)
+    {
+        Collider body = target.GetComponentInChildren<Collider>();
+        return body != null && body.enabled ? body.bounds.center : target.position + Vector3.up;
+    }
+
+    public static void Shake(float strength, float duration)
+    {
+        if (cameraRig == null)
+        {
+            cameraRig = UnityEngine.Object.FindAnyObjectByType<TargetLockCamera>();
+        }
+
+        if (cameraRig != null)
+        {
+            cameraRig.AddShake(strength, duration);
+        }
+    }
+
+    public static bool HasLineOfSight(Vector3 from, Vector3 to, LayerMask obstacles)
+    {
+        Vector3 offset = to - from;
+        foreach (RaycastHit hit in Physics.RaycastAll(from, offset.normalized, offset.magnitude,
+                     obstacles, QueryTriggerInteraction.Ignore))
+        {
+            if (hit.collider.GetComponentInParent<IDamageable>() == null)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>Hits each target once in a sphere, or in a cone when halfAngle is under 180.</summary>
+    public static int DamageArea(Vector3 center, float radius, LayerMask targets, LayerMask obstacles,
+        DamageInfo template, Transform ignore, Action<IDamageable> onHit = null,
+        Vector3 forward = default, float halfAngle = 180f)
+    {
+        HashSet<IDamageable> done = new HashSet<IDamageable>();
+        int applied = 0;
+
+        foreach (Collider other in Physics.OverlapSphere(center, radius, targets, QueryTriggerInteraction.Ignore))
+        {
+            IDamageable target = other.GetComponentInParent<IDamageable>();
+            if (target == null || (ignore != null && other.transform.IsChildOf(ignore)) || !done.Add(target))
+            {
+                continue;
+            }
+
+            Vector3 toTarget = other.bounds.center - center;
+            Vector3 flat = new Vector3(toTarget.x, 0f, toTarget.z);
+            if (halfAngle < 180f && Vector3.Angle(forward, flat) > halfAngle)
+            {
+                continue;
+            }
+
+            if (!HasLineOfSight(center, other.bounds.center, obstacles))
+            {
+                continue;
+            }
+
+            DamageInfo info = template;
+            info.Point = other.ClosestPointOnBounds(center);
+            info.Direction = flat.sqrMagnitude > 0.001f ? flat.normalized : Vector3.forward;
+            if (target.TakeDamage(info))
+            {
+                applied++;
+                onHit?.Invoke(target);
+            }
+        }
+
+        return applied;
+    }
+
+    public static bool TryFindTarget(Vector3 origin, Vector3 forward, float range, float halfAngle,
+        LayerMask targets, Transform ignore, out Transform result, HashSet<Transform> exclude = null)
+    {
+        result = null;
+        float best = float.MaxValue;
+
+        foreach (Collider other in Physics.OverlapSphere(origin, range, targets, QueryTriggerInteraction.Ignore))
+        {
+            IDamageable target = other.GetComponentInParent<IDamageable>();
+            if (target == null || (ignore != null && other.transform.IsChildOf(ignore)))
+            {
+                continue;
+            }
+
+            Transform candidate = ((Component)target).transform;
+            if ((exclude != null && exclude.Contains(candidate)) ||
+                (target is IHealthBarSource health && health.HealthNormalized <= 0f))
+            {
+                continue;
+            }
+
+            Vector3 offset = other.bounds.center - origin;
+            float distance = offset.magnitude;
+            if (distance >= best || (halfAngle < 180f && Vector3.Angle(forward, offset) > halfAngle) ||
+                !HasLineOfSight(origin, other.bounds.center, 1))
+            {
+                continue;
+            }
+
+            best = distance;
+            result = candidate;
+        }
+
+        return result != null;
+    }
+}
+
+/// <summary>Procedural glow effects, so nothing depends on imported art.</summary>
+public static class CombatVfx
+{
+    private static readonly Dictionary<Color, Material> Materials = new Dictionary<Color, Material>();
+    private static Mesh sphere;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        Materials.Clear();
+        sphere = null;
+    }
+
+    public static Material GetMaterial(Color color)
+    {
+        if (Materials.TryGetValue(color, out Material material) && material != null)
+        {
+            return material;
+        }
+
+        Shader shader = Shader.Find("Universal Render Pipeline/Unlit");
+        if (shader == null)
+        {
+            shader = Shader.Find("Sprites/Default");
+        }
+
+        material = new Material(shader) { color = color * 2.5f };
+        Materials[color] = material;
+        return material;
+    }
+
+    public static GameObject CreateOrb(Transform parent, Vector3 localPosition, float size, Color color)
+    {
+        if (sphere == null)
+        {
+            sphere = Resources.GetBuiltinResource<Mesh>("Sphere.fbx");
+        }
+
+        GameObject orb = new GameObject("Orb", typeof(MeshFilter), typeof(MeshRenderer));
+        orb.transform.SetParent(parent, false);
+        orb.transform.localPosition = localPosition;
+        orb.transform.localScale = Vector3.one * size;
+        orb.GetComponent<MeshFilter>().sharedMesh = sphere;
+        orb.GetComponent<MeshRenderer>().sharedMaterial = GetMaterial(color);
+        return orb;
+    }
+
+    public static LineRenderer CreateCircle(Transform parent, float radius, Color color, float width)
+    {
+        LineRenderer line = CreateLine(color, width);
+        line.transform.SetParent(parent, false);
+        line.useWorldSpace = false;
+        line.loop = true;
+        line.positionCount = 40;
+        for (int i = 0; i < 40; i++)
+        {
+            float angle = i / 40f * Mathf.PI * 2f;
+            line.SetPosition(i, new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius);
+        }
+
+        return line;
+    }
+
+    public static void Beam(Vector3 from, Vector3 to, Color color, float width, float duration)
+    {
+        LineRenderer line = CreateLine(color, width);
+        line.positionCount = 2;
+        line.SetPosition(0, from);
+        line.SetPosition(1, to);
+        line.gameObject.AddComponent<TransientVfx>().Begin(line, duration, 0f, 0f);
+    }
+
+    public static void Ring(Vector3 center, float startRadius, float endRadius, Color color, float duration)
+    {
+        LineRenderer line = CreateCircle(null, 1f, color, 0.2f);
+        line.transform.position = center;
+        line.gameObject.AddComponent<TransientVfx>().Begin(line, duration, startRadius, endRadius);
+    }
+
+    private static LineRenderer CreateLine(Color color, float width)
+    {
+        LineRenderer line = new GameObject("Line").AddComponent<LineRenderer>();
+        line.sharedMaterial = GetMaterial(color);
+        line.widthMultiplier = width;
+        line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        return line;
+    }
+}
+
+/// <summary>Fades a line, optionally growing it as a ring, then destroys it.</summary>
+public sealed class TransientVfx : MonoBehaviour
+{
+    private LineRenderer line;
+    private float duration;
+    private float startRadius;
+    private float endRadius;
+    private float width;
+    private float age;
+
+    public void Begin(LineRenderer target, float life, float fromRadius, float toRadius)
+    {
+        line = target;
+        duration = Mathf.Max(0.01f, life);
+        startRadius = fromRadius;
+        endRadius = toRadius;
+        width = target.widthMultiplier;
+        Update();
+    }
+
+    private void Update()
+    {
+        age += Time.deltaTime;
+        float t = Mathf.Clamp01(age / duration);
+        line.widthMultiplier = width * (1f - t * 0.8f);
+        if (endRadius > 0f)
+        {
+            float radius = Mathf.Lerp(startRadius, endRadius, t);
+            transform.localScale = new Vector3(radius, 1f, radius);
+        }
+
+        if (age >= duration)
+        {
+            Destroy(gameObject);
+        }
+    }
+}
+
+/// <summary>Brief freeze-frame that never fights the dial slow-motion or a pause menu.</summary>
+public sealed class Hitstop : MonoBehaviour
+{
+    private const float Slow = 0.05f;
+    private static Hitstop instance;
+    private float until;
+    private bool active;
+
+    public static void Request(float duration)
+    {
+        if (duration <= 0f)
+        {
+            return;
+        }
+
+        if (instance == null)
+        {
+            instance = new GameObject("Hitstop").AddComponent<Hitstop>();
+        }
+
+        if (!instance.active && !Mathf.Approximately(Time.timeScale, 1f))
+        {
+            return;
+        }
+
+        instance.active = true;
+        instance.until = Time.unscaledTime + duration;
+        Time.timeScale = Slow;
+    }
+
+    public static void Cancel()
+    {
+        if (instance == null || !instance.active)
+        {
+            return;
+        }
+
+        instance.active = false;
+        if (Mathf.Approximately(Time.timeScale, Slow))
+        {
+            Time.timeScale = 1f;
+        }
+    }
+
+    private void Update()
+    {
+        if (active && Time.unscaledTime >= until)
+        {
+            Cancel();
+        }
+    }
+
+    private void OnDestroy()
+    {
+        if (active)
+        {
+            Time.timeScale = 1f;
+        }
+    }
+}
