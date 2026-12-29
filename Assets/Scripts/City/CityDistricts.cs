@@ -921,8 +921,9 @@ public sealed class CityDistricts
             float away = Range(e + 40f, e + 170f);
             Vector3 size = new Vector3(Range(16f, 34f), Range(4f, 15f) * 3.6f, Range(16f, 34f));
             Vector3 foot = i % 3 == 0 ? new Vector3(-away, 0f, along) : new Vector3(along, 0f, i % 3 == 1 ? away : -away);
-            Far(skyline).Box(foot + Vector3.up * (size.y * 0.5f), size, 0f, CityFacades.Tile,
-                new Vector2(random.Next(8), random.Next(8)) / 8f);
+            Vector2 bay = new Vector2(random.Next(8), random.Next(8)) / 8f;
+            if (foot.z > 0f && Mathf.Abs(foot.x + 20f) < 285f && foot.z > e + 60f) continue;   // The palace stands here.
+            Far(skyline).Box(foot + Vector3.up * (size.y * 0.5f), size, 0f, CityFacades.Tile, bay);
         }
 
         GameObject root = new GameObject("Horizon");

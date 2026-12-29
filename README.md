@@ -29,5 +29,6 @@ set-up. There are no other finished models yet, and no audio. Everything else fa
 - `README_QA.md`: controls and what to test first.
 - `CLAUDE.md`: pipeline rules.
 - `WHAT_IS_WHERE_FA.md`: which branch and folder holds what, in Persian.
-- Cars: `build_car.py`. The hero's design sculpt: `sculpt_kian.py`.
+- Cars: `build_car.py`. The hero's design sculpt: `sculpt_kian.py`. The other seven beings: `sculpt_beings.py NAME OUT`.
+- The palace is built in code: `City/PalaceMesh.cs` (both states) and `City/KingPalace.cs`. The interface's metal: `Resources/LampForge.hlsl`.
 - Tollwarden's tools, in order: `sculpt_tollwarden.py`, `tollwarden_stages.py`, `game_tollwarden.py`, `animate_tollwarden.py`.

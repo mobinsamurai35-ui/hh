@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-/// <summary>Self-building HUD: energy core, vitals, boss and target bars. Add it to an empty GameObject.</summary>
+/// <summary>Self-building HUD: one forged piece for energy and vitals, boss and target bars. Add it to an empty GameObject.</summary>
 [DefaultExecutionOrder(200)]
 public sealed class LampHUD : MonoBehaviour
 {
@@ -10,21 +10,16 @@ public sealed class LampHUD : MonoBehaviour
 
     private Texture2D vignetteTexture;
 
-    private UILiquidBar healthBar;
-    private UILiquidBar staminaBar;
-    private UILiquidBar bossBar;
+    private UIForge forge;
+    private UIForge bossForge;
     private UILiquidBar targetBar;
-    private UILiquidBar timerBar;
-    private UIEnergyCore energyCore;
-    private UIAura timerAura;
-    private UIAura bossAura;
-    private GameObject energyRoot;
+    private Text energyLabel;
+    private int shownEnergy = -1;
 
     private Text formLabel;
     private Text bossLabel;
     private Text dialName;
     private Text dialInfo;
-    private GameObject vitals;
     private GameObject bossRoot;
     private GameObject dialRoot;
     private RectTransform lockMarker;
@@ -94,8 +89,8 @@ public sealed class LampHUD : MonoBehaviour
         bossHealth = bossMax;
         bossLabel.text = name.ToUpperInvariant();
         bossActive = true;
-        bossBar.Snap(1f);
-        bossAura.Paint(UIFormStyles.Boss);
+        bossForge.Snap(1f);
+        bossForge.Paint(UIFormStyles.Boss);
     }
 
     public void SetBossHealth(float health)
@@ -122,8 +117,9 @@ public sealed class LampHUD : MonoBehaviour
 
     private void LateUpdate()
     {
-        vitals.SetActive(player != null && UISettings.IsVisible(UIElement.Vitals));
-        energyRoot.SetActive(formManager != null && UISettings.IsVisible(UIElement.EnergyRing));
+        bool vitals = player != null && UISettings.IsVisible(UIElement.Vitals);
+        forge.gameObject.SetActive(vitals);
+        energyLabel.enabled = vitals && formManager != null && UISettings.IsVisible(UIElement.EnergyRing);
         formLabel.enabled = UISettings.IsVisible(UIElement.FormName);
 
         if (player != null)
@@ -140,7 +136,7 @@ public sealed class LampHUD : MonoBehaviour
         bossRoot.SetActive(bossActive && UISettings.IsVisible(UIElement.BossBar));
         if (bossRoot.activeSelf)
         {
-            bossBar.Set(bossHealth / bossMax);
+            bossForge.SetHealth(bossHealth / bossMax);
         }
 
         float t = flashDuration > 0f ? (Time.unscaledTime - flashStart) / flashDuration : 1f;
@@ -154,8 +150,8 @@ public sealed class LampHUD : MonoBehaviour
     private void UpdateVitals()
     {
         float health = player.HealthNormalized;
-        healthBar.Set(health);
-        staminaBar.Set(player.StaminaNormalized);
+        forge.SetHealth(health);
+        forge.SetStamina(player.StaminaNormalized);
 
         if (shownFormName != player.FormName)
         {
@@ -181,14 +177,17 @@ public sealed class LampHUD : MonoBehaviour
             shownStyle = key;
             FxStyle style = UIFormStyles.For(form.id, formManager.IsAwakened);
             formLabel.color = Color.Lerp(style.Bright, Color.white, 0.55f);
-            FxStyle shown = low ? UIFormStyles.LowEnergy : style;
-            energyCore.Paint(shown, formManager.IsAwakened);
-            timerBar.Paint(shown);
-            timerAura.Paint(shown);
+            forge.Paint(style, formManager.IsAwakened);
+            energyLabel.color = low ? UITheme.Danger : UITheme.White;
         }
 
-        energyCore.Set(formManager.EnergyNormalized);
-        timerBar.Set(formManager.EnergyNormalized);
+        forge.SetEnergy(formManager.EnergyNormalized);
+        int percent = Mathf.RoundToInt(formManager.EnergyNormalized * 100f);
+        if (percent != shownEnergy)
+        {
+            shownEnergy = percent;
+            energyLabel.text = percent.ToString();
+        }
     }
 
     private void UpdateLockMarker()
@@ -283,20 +282,13 @@ public sealed class LampHUD : MonoBehaviour
         vignette.enabled = false;
         UITheme.Stretch(vignette);
 
-        energyRoot = UITheme.Group(root, "Energy").gameObject;
-        timerBar = CreateBar(energyRoot.transform, "Timer", Vector2.zero, new Vector2(196f, 108f),
-            new Vector2(340f, 20f), UIFormStyles.For(null), 10, 12);
-        timerAura = UIAura.Behind(timerBar.Root, 40);
-        energyCore = UIEnergyCore.Create(energyRoot.transform);
-
-        vitals = UITheme.Group(root, "Vitals").gameObject;
-        healthBar = CreateBar(vitals.transform, "Health", Vector2.zero, new Vector2(196f, 78f),
-            new Vector2(340f, 18f), UIFormStyles.Health, 10, 10);
-        staminaBar = CreateBar(vitals.transform, "Stamina", Vector2.zero, new Vector2(196f, 60f),
-            new Vector2(250f, 9f), UIFormStyles.Stamina, 1, 4);
+        forge = UIForge.Vitals(root, Vector2.zero, new Vector2(122f, 124f));
+        forge.Paint(UIFormStyles.For(null));
 
         formLabel = UITheme.Shade(UITheme.Label(root, string.Empty, 26, UITheme.White, TextAnchor.LowerLeft, 5f));
-        UITheme.Pin(formLabel, Vector2.zero, new Vector2(198f, 138f), new Vector2(360f, 32f));
+        UITheme.Pin(formLabel, Vector2.zero, new Vector2(232f, 176f), new Vector2(360f, 32f));
+        energyLabel = UITheme.Shade(UITheme.Label(root, string.Empty, 22, UITheme.White, TextAnchor.LowerRight));
+        UITheme.Pin(energyLabel, Vector2.zero, new Vector2(486f, 176f), new Vector2(70f, 28f));
 
         BuildBossBar(root);
 
@@ -331,9 +323,9 @@ public sealed class LampHUD : MonoBehaviour
         bossLabel = UITheme.Shade(UITheme.Label(bossRoot.transform, string.Empty, 24, UITheme.White,
             TextAnchor.MiddleCenter, 10f));
         UITheme.Pin(bossLabel, top, new Vector2(0f, -28f), new Vector2(900f, 32f));
-        bossBar = CreateBar(bossRoot.transform, "BossHealth", top, new Vector2(0f, -64f),
-            new Vector2(720f, 22f), UIFormStyles.Boss, 20, 22);
-        bossAura = UIAura.Behind(bossBar.Root, 46);
+        bossForge = UIForge.Boss(bossRoot.transform, top, new Vector2(0f, -100f), 760f);
+        bossForge.Paint(UIFormStyles.Boss);
+        bossLabel.transform.SetAsLastSibling();
         bossRoot.SetActive(false);
     }
 

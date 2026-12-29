@@ -38,8 +38,8 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private GameObject dialog;
     private RectTransform content;
     private Image accentBar;
-    private UIAura windowAura;
-    private UIAura dialogAura;
+    private UIForge windowForge;
+    private UIForge dialogForge;
     private CanvasGroup windowGroup;
     private GameObject dock;
     private GameObject dockHint;
@@ -116,7 +116,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
         dialogLines.Clear();
         foreach (string line in lines) dialogLines.Enqueue(line);
         speakerText.text = speaker.ToUpperInvariant();
-        dialogAura.Paint(Glow(UITheme.Gold));
+        dialogForge.Paint(CurrentLook());
         NextLine();
         return true;
     }
@@ -360,14 +360,14 @@ public sealed partial class FullMenusUI : MonoBehaviour
         UITheme.Clear(content);
         title.text = heading;
         accentBar.color = accent;
-        windowAura.Paint(Glow(accent));
+        windowForge.Paint(CurrentLook());
         footer.text = footnote;
     }
 
-    private static FxStyle Glow(Color accent)
+    /// <summary>Menus are framed in whatever he is carrying.</summary>
+    private FxStyle CurrentLook()
     {
-        return new FxStyle(accent * 0.25f, accent, Color.white, FxMotion.None, 0.8f, AuraKind.Comets,
-            AuraKind.Motes);
+        return UIFormStyles.For(forms != null && forms.CurrentForm != null ? forms.CurrentForm.id : null);
     }
 
     private void BuildShop(string message)
@@ -771,7 +771,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         content = UITheme.Group(window.transform, "Content");
         UITheme.MakeButton(window.transform, 480f, 295f, 84f, 40f, "ESC", UITheme.Muted, Close, 15);
-        windowAura = UIAura.Over(window.transform, 18);
+        windowForge = UIForge.Window(window.transform, new Vector2(1100f, 680f));
     }
 
     private void BuildDialog(Transform root)
@@ -793,7 +793,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
         continueHint = UITheme.Label(dialog.transform, "CLICK  /  SPACE  /  ENTER", 13, UITheme.Lime,
             TextAnchor.MiddleRight, 2f);
         UITheme.At(continueHint, 0f, -76f, 1040f, 24f);
-        dialogAura = UIAura.Over(dialog.transform, 10);
+        dialogForge = UIForge.Window(dialog.transform, new Vector2(1100f, 200f));
     }
 
     private void BuildAnnouncements(Transform root)

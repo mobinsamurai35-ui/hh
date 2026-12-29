@@ -115,6 +115,8 @@ public sealed class QuestAndStoryManager : MonoBehaviour
     public IReadOnlyList<Vector3> Landmarks => landmarks;
     public IReadOnlyList<int> SignalSpots => signalSpots;
     public bool StoryComplete => chapterIndex >= Chapters.Length;
+    /// <summary>The King is dead, and his palace shows it.</summary>
+    public bool KingFallen => defeatedBosses.Contains("KING") || StoryComplete;
     public Chapter CurrentChapter => StoryComplete ? null : Chapters[chapterIndex];
     public int ChapterNumber => Mathf.Min(chapterIndex + 1, Chapters.Length);
     public int ChapterProgress => chapterProgress;

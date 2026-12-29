@@ -100,7 +100,7 @@ public sealed class CityBuilder : MonoBehaviour
         PropLod.OptimizeChildren(world);   // Before the districts, which bring their own LODGroups.
         if (buildWholeCity)
         {
-            new GameObject("KingSpire").AddComponent<KingSpire>();
+            new GameObject("KingPalace").AddComponent<KingPalace>();
             new GameObject("DistrictAir").AddComponent<DistrictAir>();
             new CityDistricts(world, generated, seed, asphalt, puddle, paintWhite, paintYellow)
             {
@@ -1445,7 +1445,7 @@ public sealed class CityBuilder : MonoBehaviour
             cameraObject.AddComponent<AudioListener>();
         }
 
-        view.farClipPlane = 1100f;
+        view.farClipPlane = 1300f;
         view.fieldOfView = 65f;
         view.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         if (view.GetComponent<TargetLockCamera>() == null)

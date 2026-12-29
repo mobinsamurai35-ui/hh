@@ -16,6 +16,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         public Text Initials;
         public Text Name;
         public Text Drain;
+        public UIForge Forge;
         public readonly List<Image> Chips = new List<Image>();
         public readonly List<Text> ChipLabels = new List<Text>();
     }
@@ -238,6 +239,8 @@ public sealed class GuestWheelUI : MonoBehaviour
         {
             return;
         }
+
+        card.Forge.Paint(UIFormStyles.For(form.id));
 
         float drain = formManager.GetDrainPerSecond(false);
         card.Drain.text = human
@@ -480,6 +483,7 @@ public sealed class GuestWheelUI : MonoBehaviour
                 card.ChipLabels.Add(CreateText(chip.transform, Vector2.zero, new Vector2(82f, 22f), 13, Emerald));
             }
 
+            card.Forge = UIForge.Window(fill.transform, size);
             card.Drain = CreateText(fill.transform, new Vector2(0f, -94f), new Vector2(360f, 24f), 16, Muted);
             AddButton(fill, border, () => formManager.ConfirmTransform());
         }

@@ -57,16 +57,19 @@ def head(voxel):
     c.add(ball((0, .014, 1.716), (.077, .096, .086)), .02)
     c.add(ball((0, -.026, 1.658), (.061, .068, .083)), .03)
     c.add(ball((0, -.036, 1.606), (.048, .054, .036)), .025)
-    c.both(lambda s: limb((s * .062, .004, 1.655), (s * .030, -.066, 1.592), .014, .012), .025)      # jaw line
-    c.both(lambda s: ball((s * .043, -.056, 1.664), (.021, .021, .015), (0, s * 14, 0)), .022)       # cheekbone
-    c.both(lambda s: limb((s * .012, -.088, 1.704), (s * .049, -.071, 1.707), .0085, .0075), .012)   # brow
+    c.both(lambda s: limb((s * .064, .002, 1.648), (s * .034, -.068, 1.588), .015, .014), .018)      # jaw line
+    c.both(lambda s: ball((s * .045, -.054, 1.668), (.021, .021, .012), (0, s * 16, 0)), .016)       # cheekbone
+    c.both(lambda s: ball((s * .046, -.066, 1.640), (.018, .012, .020), (0, s * 10, s * -20)), .020, True)   # hollow of the cheek
+    c.both(lambda s: limb((s * .010, -.0905, 1.7015), (s * .050, -.071, 1.7085), .0100, .0080), .011)   # brow
     c.both(lambda s: ball((s * .031, -.094, 1.686), (.019, .015, .012)), .011, True)                 # socket
-    c.both(lambda s: ball((s * .031, -.0735, 1.686), (.0150, .0150, .0145)), .004)                   # lids...
-    c.both(lambda s: ball((s * .0315, -.093, 1.6846), (.0136, .016, .0043), (0, s * -8, 0)), .0022, True)   # ...and the opening
+    c.both(lambda s: ball((s * .031, -.0722, 1.686), (.0146, .0146, .0140)), .009)                   # lids...
+    c.both(lambda s: ball((s * .0312, -.093, 1.6838), (.0132, .016, .0036), (0, s * -11, 0)), .0020, True)   # ...and the opening
     c.add(limb((0, -.085, 1.700), (0, -.107, 1.660), .0070, .0100), .010)                            # nose
     c.add(ball((0, -.108, 1.655), (.0105, .0105, .0090)), .006)
     c.both(lambda s: ball((s * .0115, -.099, 1.6515), (.0075, .0095, .0068)), .005)
     c.both(lambda s: ball((s * .0065, -.104, 1.6455), (.0035, .0050, .0040)), .003, True)
+    c.both(lambda s: limb((s * .0055, -.101, 1.7075), (s * .0075, -.0985, 1.7185), .0012, .0008), .0035, True)      # two lines between the brows
+    c.both(lambda s: limb((s * .0170, -.0915, 1.6740), (s * .0330, -.0850, 1.6680), .0010, .0008), .0040, True)     # tired under the eyes
     c.both(lambda s: ball((s * .078, .014, 1.677), (.0075, .019, .031), (12, s * -14, 0)), .006)
     c.both(lambda s: ball((s * .086, .008, 1.681), (.0055, .011, .019), (12, s * -14, 0)), .004, True)
     c.add(limb((0, .022, 1.44), (0, -.002, 1.62), .060, .054), .03)
@@ -74,31 +77,67 @@ def head(voxel):
 
 
 def hair(voxel):
-    c = Clay((-.14, -.16, 1.60), (.14, .16, 1.88), voxel)
-    c.add(ball((0, .022, 1.726), (.080, .097, .084)), .01)
-    c.cut(slab(lambda p: (p[..., 2] - (1.742 + .10 * np.clip(-p[..., 1] - .055, -.2, .1) - 1.05 * np.clip(p[..., 1] + .03, 0, .2))), (-.14, -.16, 1.60), (.14, .16, 1.88)), .006)
+    c = Clay((-.16, -.17, 1.50), (.16, .18, 1.86), voxel)
+    centre, size = np.array([0, .017, 1.718]), np.array([.0815, .1000, .0890])
+    c.add(ball(centre + (0, .004, .004), size * (1.02, 1.0, 1.045)), .01)
+    c.cut(slab(lambda p: np.where(p[..., 1] < .018, p[..., 2] - 1.738 - .050 * np.clip((-.020 - p[..., 1]) / .050, 0, 1) * np.clip((.072 - np.abs(p[..., 0])) / .030, 0, 1), p[..., 2] - (1.738 - 1.35 * (p[..., 1] - .018))), (-.16, -.17, 1.50), (.16, .18, 1.86)), .006)
     golden = math.pi * (3 - math.sqrt(5))
-    for i in range(520):   # Locks swept back and to his left, a few falling over the brow.
-        up = 1 - i / 520 * 1.18
+    count = 700
+    for i in range(count):
+        # Every lock starts high, near the parting, and runs the whole way down. Tips only show at the hem,
+        # which is what makes hair read as straight.
+        up = 1 - i / count * .72
         a = i * golden
         flat = math.sqrt(max(0, 1 - up * up))
         n = np.array([math.cos(a) * flat, math.sin(a) * flat, up])
-        root = np.array([0, .020, 1.722]) + n * (.074, .092, .082)
-        if root[2] < 1.738 - 1.0 * max(-.0, root[1] + .03) or (n[1] < -.62 and up < .42):
+        if n[1] < -.62 and up < .60:
             continue
-        sweep = np.array([.34 + .35 * n[0], .95, .05]) + n * .26 + RNG.normal(0, .15, 3)
-        if n[1] < -.45:
-            sweep = np.array([.55 + .5 * n[0], -.25, -.10 + .5 * up]) + n * .28 + RNG.normal(0, .16, 3)
-        sweep /= np.linalg.norm(sweep)
-        length = RNG.uniform(.028, .050)
-        mid = root + sweep * length * .55 + n * .010
-        tip = mid + (sweep + np.array([0, .1, -.42])) * length * .55
-        c.add(limb(root, mid, .0098, .0072), .006)
-        c.add(limb(mid, tip, .0075, .0016), .004)
+        q = centre + n * size * 1.0
+        side = 1 if q[0] > -.024 + .20 * (q[1] + .03) else -1
+        front = float(np.clip((-n[1] - .05) / .6, 0, 1))
+        loose = front > .55 and side > 0 and RNG.random() < .24        # A few fall forward on one side.
+        at = np.array([side * (.95 if front > .2 else .62), .75 - .55 * front, .06]) + RNG.normal(0, .035, 3)
+        if n[1] > -.10:                    # The back is combed straight down, not to the sides.
+            at = np.array([n[0] * 1.1 + RNG.normal(0, .05), .95, .0])
+        if loose:
+            at = np.array([side * .75, -.30, -.05])
+        at /= np.linalg.norm(at)
+        r = RNG.uniform(.0050, .0072)
+        lift = 1.035 + .060 * RNG.random()
+        hem = 1.640 - .034 * np.clip((q[1] - .0) / .08, 0, 1) + RNG.normal(0, .0065) + (.014 if loose else 0)
+        path = [q]
+        for k in range(40):
+            local = (q - centre) / size
+            out = local / size
+            out /= np.linalg.norm(out)
+            below = q[2] < centre[2] - .012
+            at = at + np.array([0, .012 if not loose else 0, -.115])                     # Weight.
+            if np.linalg.norm(local) < 1.20 and not below:
+                at = at - out * (at @ out) * (1 if at @ out < 0 else .85)                     # It lies along the head...
+            if below:
+                at = at + np.array([-.10 * np.sign(q[0]) * (abs(q[0]) > .070), -.05 * (q[1] > .085), 0])   # ...and falls straight, tucked in a little.
+                at[:2] *= .80
+            at /= np.linalg.norm(at)
+            nxt = q + at * .0088
+            local = (nxt - centre) / size
+            d = np.linalg.norm(local)
+            if d < lift:
+                nxt = centre + local / d * lift * size
+            if -.040 < nxt[0] < (.040 if loose else .058) and nxt[1] < -.066 and nxt[2] < 1.716:       # Never over the eyes.
+                break
+            q = nxt
+            path.append(q)
+            if q[2] < hem:
+                break
+        n_ = len(path) - 1
+        for k in range(n_):
+            t0, t1 = k / n_, (k + 1) / n_
+            thin = lambda t: r * (.70 + .30 * min(1, t * 5)) * (1 - .82 * max(0, t - .72) / .28)
+            c.add(limb(path[k], path[k + 1], thin(t0), thin(t1)), .0022)
     for s in (1, -1):
-        for t in np.linspace(0, 1, 9):   # Eyebrows.
-            p = np.array([s * (.013 + .037 * t), -.0965 + .0235 * t ** 1.6, 1.7065 + .006 * math.sin(t * 2.4)])
-            c.add(limb(p, p + np.array([s * .009, .003, .0018]), .0032 - .0012 * t, .0014), .002)
+        for t in np.linspace(0, 1, 13):   # Low, straight brows.
+            p = np.array([s * (.0105 + .040 * t), -.1010 + .0270 * t ** 1.5, 1.7010 + .0080 * t - .0035 * t ** 3])
+            c.add(limb(p, p + np.array([s * .010, .003, .0030 - .003 * t]), .0036 - .0014 * t, .0014), .002)
     return c.mesh()
 
 
@@ -300,7 +339,7 @@ def main():
     canvas = paint("Canvas", (.021, .021, .022), .82, bump=.5, scale=700)
     leather = paint("Leather", (.016, .012, .010), .44, bump=.4, scale=260)
     skin = paint("Skin", (.42, .235, .150), .50, bump=.10, scale=900, sub=.16)
-    lock = paint("Hair", (.010, .008, .007), .42, bump=.3, scale=400)
+    lock = paint("Hair", (.0085, .0070, .0065), .34, bump=.2, scale=700)
     iron = paint("Iron", (.050, .050, .054), .38, 1.0, bump=.2, scale=140)
     brass = paint("Brass", (.36, .20, .075), .30, 1.0)
     ember = paint("Ember", (1, .42, .10), .3, glow=((1, .33, .06), 7))
@@ -324,7 +363,7 @@ def main():
     # Eyes.
     for s in (1, -1):
         for name, r, at, mat in (("Eyeball", .0132, (0, 0, 0), white), ("Iris", .0072, (-.0005 * s, -.0079, -.0008), iris), ("Pupil", .0032, (-.0005 * s, -.01235, -.0008), black)):
-            bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r, location=(s * .031 + at[0], -.0735 + at[1], 1.686 + at[2]))
+            bpy.ops.mesh.primitive_uv_sphere_add(segments=40, ring_count=20, radius=r, location=(s * .031 + at[0], -.0722 + at[1], 1.686 + at[2]))
             o = bpy.context.object
             o.name = name
             if name != "Eyeball":
@@ -375,7 +414,7 @@ def main():
 
     total = sum(len(p.vertices) - 2 for o in bpy.data.objects if o.type == "MESH" for p in o.data.polygons)
     print(f"TOTAL {total:,} triangles", flush=True)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "kian_sculpt_v01.blend"))
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "kian_sculpt_v03.blend"))
     from look import portrait
     quick = "--quick" in sys.argv
     s = 14 if quick else 36
