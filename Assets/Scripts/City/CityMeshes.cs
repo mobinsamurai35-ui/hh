@@ -210,7 +210,7 @@ public static class CityFacades
         }
 
         // The corner texel is what roofs sample, so keep it plain and unlit.
-        Material material = BellwoodPrims.NewLit(name, Color.white, metallic, smoothness);
+        Material material = Prims.NewLit(name, Color.white, metallic, smoothness);
         material.SetTexture("_BaseMap", Texture(owned, name + " Base", size, albedo));
         material.EnableKeyword("_EMISSION");
         material.SetTexture("_EmissionMap", Texture(owned, name + " Glow", size, glow));

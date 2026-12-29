@@ -9,14 +9,14 @@ public sealed class BondEntry
     public int points;
     public long lastChatUnix;
     public long lastGiftUnix;
-    public long lastAppleUnix;
+    public long lastTeaUnix;
 }
 
 [Serializable]
 public sealed class RelationshipData
 {
     public List<BondEntry> entries = new List<BondEntry>();
-    public bool applesBroken;
+    public bool cartBroken;
 }
 
 /// <summary>Bond levels 0-5 (100 points each) with gameplay perks. Cooldowns use real time.</summary>
@@ -27,19 +27,19 @@ public sealed class RelationshipSystem : MonoBehaviour
     public const int GiftCost = 6;
     private const int ChatCooldown = 60;
     private const int GiftCooldown = 30;
-    private const int AppleCooldown = 120;
+    private const int TeaCooldown = 120;
 
-    public static readonly string[] Ids = { "gwen", "kevin", "max", "julie", "rex", "jimmy", "baumann" };
+    public static readonly string[] Ids = { "tara", "ilse", "adaeze", "mina", "sable", "pim", "yun" };
 
     private static readonly Dictionary<string, string[]> Lines = new Dictionary<string, string[]>
     {
-        { "gwen", new[] { "You saved me a seat? Suspiciously thoughtful.", "Your energy readings are all over the place. Drink some water." } },
-        { "kevin", new[] { "Touch the paint and we have a problem.", "That watch of yours could use a proper tune-up." } },
-        { "max", new[] { "Stay sharp, kiddo. The quiet days worry me.", "A good Plumber checks his gear twice." } },
-        { "julie", new[] { "Ship missed you. So did I, a little.", "Tennis later, if the city stays in one piece." } },
-        { "rex", new[] { "Your watch beeps a lot. Is that normal?", "Back home we punch first and label it later." } },
-        { "jimmy", new[] { "Hold still! This one is going on my channel!", "My followers want more alien footage!" } },
-        { "baumann", new[] { "No aliens in my store today. Please.", "You break it, you buy it. All of it." } }
+        { "tara", new[] { "Twelve calls tonight. Nine of them were weighed too hard.", "Come home before the lamps go blue. That is all I ask." } },
+        { "ilse", new[] { "Trams, hearts, same rule. If it squeaks, it still works.", "You want it stronger or you want it comfortable? Pick." } },
+        { "adaeze", new[] { "Dark matter has no smell. The Court does.", "I named a star after my mother. The King bought it." } },
+        { "mina", new[] { "Wick sleeps in the oil can. Do not tell the inspector.", "People buy less oil when they are frightened. Odd, no?" } },
+        { "sable", new[] { "I weighed people for nine years. I still guess, when they walk in.", "The Court taught me to take. You are a strange lesson." } },
+        { "pim", new[] { "You are listening to the only station the King cannot find.", "A caller says her lamp said thank you. Was that you?" } },
+        { "yun", new[] { "Sit. Drink. The end of the world keeps.", "I have served tea to three kings. They all tip badly." } }
     };
 
     private readonly Dictionary<string, BondEntry> entries = new Dictionary<string, BondEntry>();
@@ -47,8 +47,8 @@ public sealed class RelationshipSystem : MonoBehaviour
     private LevelSystem level;
     private QuestAndStoryManager quests;
     private ActionPlayerController player;
-    private RexEventAndAllyAI rex;
-    private float nextShipHeal;
+    private RivalEncounterAI rival;
+    private float nextWickHeal;
     private float nextSync;
 
     public event Action<string, int> BondChanged;          // (id, points)
@@ -56,14 +56,14 @@ public sealed class RelationshipSystem : MonoBehaviour
     public event Action<string, string> Chatted;           // (id, line)
     public event Action<string> PerkTriggered;             // (message)
 
-    public float GwenRegenBonus => GetLevel("gwen") * 0.08f;
-    public float KevinDamageBonus => GetLevel("kevin") * 0.03f;
-    public float CarSpeedMultiplier => 1f + GetLevel("kevin") * 0.06f +
+    public float TaraRegenBonus => GetLevel("tara") * 0.08f;
+    public float IlseDamageBonus => GetLevel("ilse") * 0.03f;
+    public float CarSpeedMultiplier => 1f + GetLevel("ilse") * 0.06f +
                                        (quests != null && quests.HasNitro ? 0.15f : 0f);
-    public float MaxHealthBonus => GetLevel("max") * 10f;
-    public float FameMultiplier => 1f + GetLevel("jimmy") * 0.1f;
-    public bool IsBaumannCalm => !BellwoodBridge.BaumannApplesBroken;
-    public bool HasRexSwordAura => GetLevel("rex") >= 2;
+    public float MaxHealthBonus => GetLevel("adaeze") * 10f;
+    public float HopeMultiplier => 1f + GetLevel("pim") * 0.1f;
+    public bool IsYunCalm => !GameBridge.YunCartBroken;
+    public bool HasRivalBlade => GetLevel("sable") >= 2;
 
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
 
@@ -86,7 +86,7 @@ public sealed class RelationshipSystem : MonoBehaviour
 
     private static void OnSideQuest(QuestAndStoryManager.SideQuest quest)
     {
-        if (quest.Id == "baumann") BellwoodBridge.BaumannApplesBroken = false;   // Clearing the alley squares it.
+        if (quest.Id == "yun") GameBridge.YunCartBroken = false;   // Clearing the alley squares it.
     }
 
     public int GetPoints(string id)
@@ -136,17 +136,17 @@ public sealed class RelationshipSystem : MonoBehaviour
         line = options[UnityEngine.Random.Range(0, options.Length)];
         AddPoints(id, 20);
 
-        if (id == "jimmy" && level != null)
+        if (id == "pim" && level != null)
         {
             int tip = 2 + GetLevel(id);
             level.AddMoney(tip);
-            level.AddFame(3 + GetLevel(id));
-            PerkTriggered?.Invoke("Selfie tip: $" + tip);
+            level.AddHope(3 + GetLevel(id));
+            PerkTriggered?.Invoke("A listener sent $" + tip);
         }
 
-        if (id == "baumann")
+        if (id == "yun")
         {
-            TryClaimFreeApple();
+            TryClaimFreeTea();
         }
 
         Chatted?.Invoke(id, line);
@@ -162,35 +162,35 @@ public sealed class RelationshipSystem : MonoBehaviour
         }
 
         entry.lastGiftUnix = Now;
-        if (id == "baumann") BellwoodBridge.BaumannApplesBroken = false;   // An apology he accepts.
+        if (id == "yun") GameBridge.YunCartBroken = false;   // An apology he accepts.
         AddPoints(id, 35);
         return true;
     }
 
-    public bool TryClaimFreeApple()
+    public bool TryClaimFreeTea()
     {
-        BondEntry entry = entries["baumann"];
-        if (player == null || player.IsDead || BellwoodBridge.BaumannApplesBroken || GetLevel("baumann") < 2 || Now - entry.lastAppleUnix < AppleCooldown)
+        BondEntry entry = entries["yun"];
+        if (player == null || player.IsDead || GameBridge.YunCartBroken || GetLevel("yun") < 2 || Now - entry.lastTeaUnix < TeaCooldown)
         {
             return false;
         }
 
-        entry.lastAppleUnix = Now;
+        entry.lastTeaUnix = Now;
         player.Heal(25f);
-        PerkTriggered?.Invoke("Mr. Baumann tossed you a free apple. +25 HP");
+        PerkTriggered?.Invoke("Master Yun pours you a cup. +25 HP");
         return true;
     }
 
     public RelationshipData Capture()
     {
-        RelationshipData data = new RelationshipData { applesBroken = BellwoodBridge.BaumannApplesBroken };
+        RelationshipData data = new RelationshipData { cartBroken = GameBridge.YunCartBroken };
         data.entries.AddRange(entries.Values);
         return data;
     }
 
     public void Restore(RelationshipData data)
     {
-        BellwoodBridge.BaumannApplesBroken = data != null && data.applesBroken;
+        GameBridge.YunCartBroken = data != null && data.cartBroken;
         entries.Clear();
         foreach (string id in Ids)
         {
@@ -222,16 +222,16 @@ public sealed class RelationshipSystem : MonoBehaviour
 
         nextSync = Time.time + 0.5f;
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
-        if (rex == null) rex = FindAnyObjectByType<RexEventAndAllyAI>();
-        if (rex != null) rex.SetBondLevel(Mathf.Max(1, GetLevel("rex")));
+        if (rival == null) rival = FindAnyObjectByType<RivalEncounterAI>();
+        if (rival != null) rival.SetBondLevel(Mathf.Max(1, GetLevel("sable")));
 
-        bool hasShip = GetLevel("julie") >= 1 || (quests != null && quests.HasShipAlly);
-        if (hasShip && player != null && !player.IsDead && player.HealthNormalized < 0.35f &&
-            Time.time >= nextShipHeal)
+        bool hasWick = GetLevel("mina") >= 1 || (quests != null && quests.HasWick);
+        if (hasWick && player != null && !player.IsDead && player.HealthNormalized < 0.35f &&
+            Time.time >= nextWickHeal)
         {
-            nextShipHeal = Time.time + 45f;
-            player.Heal(10f + GetLevel("julie") * 5f);
-            PerkTriggered?.Invoke("Ship patches you up!");
+            nextWickHeal = Time.time + 45f;
+            player.Heal(10f + GetLevel("mina") * 5f);
+            PerkTriggered?.Invoke("Wick warms you back up.");
         }
     }
 }

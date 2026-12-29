@@ -3,10 +3,10 @@ using UnityEngine.UI;
 
 /// <summary>Self-building HUD: energy core, vitals, boss and target bars. Add it to an empty GameObject.</summary>
 [DefaultExecutionOrder(200)]
-public sealed class MinimalUltimatrixHUD : MonoBehaviour
+public sealed class LampHUD : MonoBehaviour
 {
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private UltimatrixFormManager formManager;
+    [SerializeField] private GuestManager formManager;
 
     private Texture2D vignetteTexture;
 
@@ -54,7 +54,7 @@ public sealed class MinimalUltimatrixHUD : MonoBehaviour
 
         if (formManager == null)
         {
-            formManager = FindAnyObjectByType<UltimatrixFormManager>();
+            formManager = FindAnyObjectByType<GuestManager>();
         }
 
         EnsureBuilt();
@@ -175,14 +175,14 @@ public sealed class MinimalUltimatrixHUD : MonoBehaviour
     {
         FormDefinition form = formManager.CurrentForm;
         bool low = formManager.IsLowEnergy;
-        string key = form.id + (formManager.IsUltimate ? "+" : string.Empty) + (low ? "!" : string.Empty);
+        string key = form.id + (formManager.IsAwakened ? "+" : string.Empty) + (low ? "!" : string.Empty);
         if (key != shownStyle)
         {
             shownStyle = key;
-            FxStyle style = UIFormStyles.For(form.id, formManager.IsUltimate);
+            FxStyle style = UIFormStyles.For(form.id, formManager.IsAwakened);
             formLabel.color = Color.Lerp(style.Bright, Color.white, 0.55f);
             FxStyle shown = low ? UIFormStyles.LowEnergy : style;
-            energyCore.Paint(shown, formManager.IsUltimate);
+            energyCore.Paint(shown, formManager.IsAwakened);
             timerBar.Paint(shown);
             timerAura.Paint(shown);
         }
@@ -242,7 +242,7 @@ public sealed class MinimalUltimatrixHUD : MonoBehaviour
         rect.localScale = Vector3.one * scale;
     }
 
-    /// <summary>Set by UltimatrixDialMenuUI, which draws its own carousel.</summary>
+    /// <summary>Set by GuestWheelUI, which draws its own carousel.</summary>
     public bool SuppressDialPreview { get; set; }
 
     private void OnPreviewChanged(FormDefinition form, int index, int total)

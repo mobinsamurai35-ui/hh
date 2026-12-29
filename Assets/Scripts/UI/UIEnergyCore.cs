@@ -107,10 +107,10 @@ public sealed class UIEnergyCore : MonoBehaviour
         return image;
     }
 
-    public void Paint(FxStyle style, bool ultimate)
+    public void Paint(FxStyle style, bool awakened)
     {
         bright = style.Bright;
-        spin = ultimate ? 110f : 24f * style.Speed;
+        spin = awakened ? 110f : 24f * style.Speed;
         liquidGradient.Set(style.Deep, style.Bright, true);
         wave.color = Color.Lerp(style.Bright, style.Accent, 0.5f);
         churn.color = new Color(style.Accent.r, style.Accent.g, style.Accent.b, 0.6f);

@@ -19,7 +19,7 @@ public sealed class DestructibleAndActivities : MonoBehaviour
     }
 }
 
-public enum PropKind { Crate, TrashCan, AppleCart }
+public enum PropKind { Crate, TrashCan, LanternCart }
 
 /// <summary>Breakable prop on the Enemy layer, so existing attacks and car ramming can hit it.</summary>
 public sealed class DestructibleProp : MonoBehaviour, IDamageable, IHealthBarSource
@@ -64,14 +64,14 @@ public sealed class DestructibleProp : MonoBehaviour, IDamageable, IHealthBarSou
                 maxHealth = 20f;
                 box.size = Vector3.one * 0.9f;
                 box.center = Vector3.up * 0.45f;
-                BellwoodPrims.Part(transform, "Cube", box.center, box.size, wood);
+                Prims.Part(transform, "Cube", box.center, box.size, wood);
                 break;
 
             case PropKind.TrashCan:
                 maxHealth = 12f;
                 box.size = new Vector3(0.7f, 1f, 0.7f);
                 box.center = Vector3.up * 0.5f;
-                BellwoodPrims.Part(transform, "Cylinder", box.center, new Vector3(0.7f, 0.5f, 0.7f),
+                Prims.Part(transform, "Cylinder", box.center, new Vector3(0.7f, 0.5f, 0.7f),
                     new Color(0.3f, 0.34f, 0.36f));
                 break;
 
@@ -79,18 +79,18 @@ public sealed class DestructibleProp : MonoBehaviour, IDamageable, IHealthBarSou
                 maxHealth = 30f;
                 box.size = new Vector3(1.8f, 1.2f, 1f);
                 box.center = Vector3.up * 0.6f;
-                BellwoodPrims.Part(transform, "Cube", new Vector3(0f, 0.65f, 0f),
+                Prims.Part(transform, "Cube", new Vector3(0f, 0.65f, 0f),
                     new Vector3(1.8f, 0.4f, 1f), wood);
                 for (int i = 0; i < 10; i++)
                 {
                     Vector3 spot = new Vector3(-0.64f + i % 5 * 0.32f, 0.95f, i < 5 ? -0.2f : 0.2f);
-                    BellwoodPrims.Part(transform, "Sphere", spot, Vector3.one * 0.25f,
+                    Prims.Part(transform, "Sphere", spot, Vector3.one * 0.25f,
                         new Color(0.8f, 0.05f, 0.05f));
                 }
 
                 foreach (float x in new[] { -0.65f, 0.65f })
                 {
-                    BellwoodPrims.Part(transform, "Sphere", new Vector3(x, 0.25f, 0f),
+                    Prims.Part(transform, "Sphere", new Vector3(x, 0.25f, 0f),
                         new Vector3(0.5f, 0.5f, 1.15f), new Color(0.05f, 0.05f, 0.05f));
                 }
 
@@ -123,17 +123,17 @@ public sealed class DestructibleProp : MonoBehaviour, IDamageable, IHealthBarSou
         SetIntact(false);
         SpawnDebris(info.Direction);
 
-        // Only Ben (on foot or driving) gets blamed, not bosses or allies.
-        bool byBen = info.Source != null && info.Source.GetComponentInParent<ActionPlayerController>() != null;
-        if (kind == PropKind.AppleCart && byBen)
+        // Only the hero (on foot or driving) gets blamed, not bosses or allies.
+        bool byHero = info.Source != null && info.Source.GetComponentInParent<ActionPlayerController>() != null;
+        if (kind == PropKind.LanternCart && byHero)
         {
-            BellwoodBridge.BaumannApplesBroken = true;
-            BellwoodBridge.ChangeBond("baumann", -20);
-            BellwoodBridge.Notify("Baumann bond -20");
+            GameBridge.YunCartBroken = true;
+            GameBridge.ChangeBond("yun", -20);
+            GameBridge.Notify("Yun bond -20");
             CitizenAndNPCSpawner spawner = FindAnyObjectByType<CitizenAndNPCSpawner>();
             if (spawner != null)
             {
-                spawner.Say(NpcRole.Baumann, "MY APPLES!!! TENNYSOOOON!");
+                spawner.Say(NpcRole.Yun, "MY LANTERNS! KIAN!");
             }
 
             CombatUtility.Shake(0.25f, 0.4f);
@@ -144,19 +144,19 @@ public sealed class DestructibleProp : MonoBehaviour, IDamageable, IHealthBarSou
 
     private void SpawnDebris(Vector3 direction)
     {
-        bool apples = kind == PropKind.AppleCart;
-        Color color = apples ? new Color(0.8f, 0.05f, 0.05f) : new Color(0.34f, 0.22f, 0.11f);
+        bool lanterns = kind == PropKind.LanternCart;
+        Color color = lanterns ? new Color(0.8f, 0.05f, 0.05f) : new Color(0.34f, 0.22f, 0.11f);
         if (kind == PropKind.TrashCan)
         {
             color = new Color(0.3f, 0.34f, 0.36f);
         }
 
-        for (int i = 0; i < (apples ? 14 : 6); i++)
+        for (int i = 0; i < (lanterns ? 14 : 6); i++)
         {
-            GameObject piece = BellwoodPrims.Part(null, apples ? "Sphere" : "Cube",
+            GameObject piece = Prims.Part(null, lanterns ? "Sphere" : "Cube",
                 transform.position + Vector3.up * 0.7f + Random.insideUnitSphere * 0.4f,
-                Vector3.one * (apples ? 0.22f : 0.25f), color);
-            if (apples)
+                Vector3.one * (lanterns ? 0.22f : 0.25f), color);
+            if (lanterns)
             {
                 piece.AddComponent<SphereCollider>();
             }
@@ -216,14 +216,14 @@ public sealed class ActivitySpot : MonoBehaviour, IInteractable
     }
 }
 
-/// <summary>Fountain wishes, basketball, soccer and bench rest. Jimmy's photos live in QuestAndStoryManager.</summary>
+/// <summary>Fountain wishes, basketball, soccer and bench rest. Pim's signals live in QuestAndStoryManager.</summary>
 public sealed class ParkActivities : MonoBehaviour
 {
     public event Action<int> BasketScored;           // total baskets
 
     private ActionPlayerController player;
-    private UltimatrixFormManager forms;
-    private MinimalUltimatrixHUD hud;
+    private GuestManager forms;
+    private LampHUD hud;
     private PhysicsMaterial bouncy;
     private Transform rim;
     private float nextShot;
@@ -233,8 +233,8 @@ public sealed class ParkActivities : MonoBehaviour
     private void Start()
     {
         player = FindAnyObjectByType<ActionPlayerController>();
-        forms = FindAnyObjectByType<UltimatrixFormManager>();
-        hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+        forms = FindAnyObjectByType<GuestManager>();
+        hud = FindAnyObjectByType<LampHUD>();
 
         bouncy = new PhysicsMaterial("ParkBall")
         {
@@ -249,7 +249,7 @@ public sealed class ParkActivities : MonoBehaviour
         DestructibleProp.Create(PropKind.TrashCan, transform, new Vector3(1.4f, 0f, 2.5f));
         DestructibleProp.Create(PropKind.Crate, transform, new Vector3(-0.9f, 0f, 19f));
         DestructibleProp.Create(PropKind.Crate, transform, new Vector3(0.2f, 0f, 19.2f));
-        DestructibleProp.Create(PropKind.AppleCart, transform, new Vector3(0f, 0f, 22f));
+        DestructibleProp.Create(PropKind.LanternCart, transform, new Vector3(0f, 0f, 22f));
     }
 
     private void OnDestroy()
@@ -275,7 +275,7 @@ public sealed class ParkActivities : MonoBehaviour
 
     private void Solid(string mesh, Vector3 position, Vector3 scale, Vector3 colliderSize, Color color)
     {
-        BellwoodPrims.Part(transform, mesh, position, scale, color);
+        Prims.Part(transform, mesh, position, scale, color);
         GameObject go = new GameObject("Blocker");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = position;
@@ -287,7 +287,7 @@ public sealed class ParkActivities : MonoBehaviour
         Color stone = new Color(0.55f, 0.55f, 0.58f);
         Solid("Cylinder", at + Vector3.up * 0.25f, new Vector3(2.2f, 0.25f, 2.2f),
             new Vector3(1.9f, 0.5f, 1.9f), stone);
-        BellwoodPrims.Part(transform, "Cylinder", at + Vector3.up * 0.52f, new Vector3(1.9f, 0.02f, 1.9f),
+        Prims.Part(transform, "Cylinder", at + Vector3.up * 0.52f, new Vector3(1.9f, 0.02f, 1.9f),
             new Color(0.15f, 0.55f, 0.9f), 0.5f);
         Solid("Cylinder", at + Vector3.up * 0.9f, new Vector3(0.3f, 0.45f, 0.3f),
             new Vector3(0.3f, 0.9f, 0.3f), stone);
@@ -299,7 +299,7 @@ public sealed class ParkActivities : MonoBehaviour
         Color wood = new Color(0.34f, 0.22f, 0.11f);
         Solid("Cube", at + new Vector3(-0.9f, 0.3f, 0f), new Vector3(0.6f, 0.6f, 2f),
             new Vector3(0.6f, 0.6f, 2f), wood);
-        BellwoodPrims.Part(transform, "Cube", at + new Vector3(-1.2f, 0.85f, 0f), new Vector3(0.12f, 0.6f, 2f), wood);
+        Prims.Part(transform, "Cube", at + new Vector3(-1.2f, 0.85f, 0f), new Vector3(0.12f, 0.6f, 2f), wood);
         Spot("Bench", at + Vector3.right * -0.6f, new Vector3(1.4f, 1.2f, 2f), () => "Rest (+2 hours)", Rest);
     }
 
@@ -315,7 +315,7 @@ public sealed class ParkActivities : MonoBehaviour
         for (int i = 0; i < 16; i++)
         {
             float angle = i * Mathf.PI / 8f;
-            BellwoodPrims.Part(transform, "Sphere",
+            Prims.Part(transform, "Sphere",
                 rimPosition + new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * 0.27f,
                 Vector3.one * 0.07f, orange);
         }
@@ -324,7 +324,7 @@ public sealed class ParkActivities : MonoBehaviour
         rim.SetParent(transform, false);
         rim.localPosition = rimPosition;
 
-        BellwoodPrims.Part(transform, "Cylinder", shootingSpot + Vector3.up * 0.02f,
+        Prims.Part(transform, "Cylinder", shootingSpot + Vector3.up * 0.02f,
             new Vector3(1f, 0.01f, 1f), orange);
         Spot("ShootingSpot", shootingSpot, new Vector3(1.2f, 1.2f, 1.2f), () => "Shoot hoops", Shoot);
     }
@@ -334,8 +334,8 @@ public sealed class ParkActivities : MonoBehaviour
         GameObject go = new GameObject("SoccerBall");
         go.transform.SetParent(transform, false);
         go.transform.localPosition = at;
-        BellwoodPrims.Part(go.transform, "Sphere", Vector3.zero, Vector3.one * 0.44f, Color.white);
-        BellwoodPrims.Part(go.transform, "Cube", new Vector3(0f, 0f, 0.2f), Vector3.one * 0.12f, Color.black);
+        Prims.Part(go.transform, "Sphere", Vector3.zero, Vector3.one * 0.44f, Color.white);
+        Prims.Part(go.transform, "Cube", new Vector3(0f, 0f, 0.2f), Vector3.one * 0.12f, Color.black);
 
         SphereCollider sphere = go.AddComponent<SphereCollider>();
         sphere.radius = 0.22f;
@@ -354,16 +354,16 @@ public sealed class ParkActivities : MonoBehaviour
 
     private void Wish(GameObject actor)
     {
-        if (!BellwoodBridge.TrySpendCash(2))
+        if (!GameBridge.TrySpendCash(2))
         {
-            BellwoodBridge.Notify("You need $2 to make a wish");
+            GameBridge.Notify("You need $2 to make a wish");
             return;
         }
 
         float roll = Random.value;
         if (roll < 0.45f)
         {
-            BellwoodBridge.Notify("Splash. Nothing happens... yet.");
+            GameBridge.Notify("Splash. Nothing happens... yet.");
         }
         else if (roll < 0.65f)
         {
@@ -372,12 +372,12 @@ public sealed class ParkActivities : MonoBehaviour
                 player.Heal(35f);
             }
 
-            BellwoodBridge.Notify("Wish: you feel better");
+            GameBridge.Notify("Wish: you feel better");
         }
         else if (roll < 0.8f)
         {
-            BellwoodBridge.Reward(0, 8);
-            BellwoodBridge.Notify("Wish: you found $8!");
+            GameBridge.Reward(0, 8);
+            GameBridge.Notify("Wish: you found $8!");
         }
         else if (roll < 0.92f)
         {
@@ -386,17 +386,17 @@ public sealed class ParkActivities : MonoBehaviour
                 forms.AddEnergy(50f);
             }
 
-            BellwoodBridge.Notify("Wish: the Ultimatrix hums");
+            GameBridge.Notify("Wish: the Tidewrist hums");
         }
         else if (roll < 0.99f)
         {
-            BellwoodBridge.Reward(15, 0);
-            BellwoodBridge.Notify("Wish: +15 Fame");
+            GameBridge.Reward(15, 0);
+            GameBridge.Notify("Wish: +15 Hope");
         }
         else
         {
-            BellwoodBridge.Reward(50, 25);
-            BellwoodBridge.Notify("JACKPOT WISH! +50 Fame, +$25");
+            GameBridge.Reward(50, 25);
+            GameBridge.Notify("JACKPOT WISH! +50 Hope, +$25");
         }
     }
 
@@ -404,12 +404,12 @@ public sealed class ParkActivities : MonoBehaviour
     {
         if (Time.time < nextRest)
         {
-            BellwoodBridge.Notify("You're already rested");
+            GameBridge.Notify("You're already rested");
             return;
         }
 
         nextRest = Time.time + 10f;
-        BellwoodClock.Advance(2f);
+        CityClock.Advance(2f);
         if (player != null)
         {
             player.Heal(10000f);   // Clamped to max by the controller.
@@ -425,7 +425,7 @@ public sealed class ParkActivities : MonoBehaviour
             hud.ShowTransformFlash(Color.black, 1.2f);
         }
 
-        BellwoodBridge.Notify($"Rested. It's now {Mathf.FloorToInt(BellwoodClock.Hour):00}:00");
+        GameBridge.Notify($"Rested. It's now {Mathf.FloorToInt(CityClock.Hour):00}:00");
     }
 
     private void Shoot(GameObject actor)
@@ -449,7 +449,7 @@ public sealed class ParkActivities : MonoBehaviour
 
         GameObject ball = new GameObject("Basketball");
         ball.transform.position = start;
-        BellwoodPrims.Part(ball.transform, "Sphere", Vector3.zero, Vector3.one * 0.26f,
+        Prims.Part(ball.transform, "Sphere", Vector3.zero, Vector3.one * 0.26f,
             new Color(0.85f, 0.35f, 0.05f));
         SphereCollider sphere = ball.AddComponent<SphereCollider>();
         sphere.radius = 0.13f;
@@ -470,8 +470,8 @@ public sealed class ParkActivities : MonoBehaviour
     internal void Score()
     {
         baskets++;
-        BellwoodBridge.Reward(5, 0);
-        BellwoodBridge.Notify($"SWISH! Baskets: {baskets} (+5 Fame)");
+        GameBridge.Reward(5, 0);
+        GameBridge.Notify($"SWISH! Baskets: {baskets} (+5 Hope)");
         BasketScored?.Invoke(baskets);
     }
 }

@@ -25,20 +25,20 @@ public sealed class LevelSystem : MonoBehaviour
 
     private static readonly string[] Ranks =
     {
-        "Rookie Hero", "Neighborhood Hero", "City Guardian", "Plumber Ace", "Planetary Champion",
-        "Hero of the Universe"
+        "Weightless", "Lamp Hand", "Night Warden", "Street Legend", "Court Breaker",
+        "Keeper of Vesper"
     };
 
     private static readonly int[] RankLevels = { 1, 3, 6, 10, 15, 22 };
 
     private LevelData data = new LevelData();
     private ActionPlayerController player;
-    private UltimatrixFormManager forms;
-    private AlienAbilityController abilities;
-    private RexEventAndAllyAI rex;
+    private GuestManager forms;
+    private GuestAbilityController abilities;
+    private RivalEncounterAI rival;
     private RelationshipSystem bonds;
     private QuestAndStoryManager quests;
-    private SmoothyShopAndBuffs shop;
+    private FoodStallsAndBuffs shop;
     private float nextSync;
 
     public event Action<int> LeveledUp;
@@ -51,7 +51,7 @@ public sealed class LevelSystem : MonoBehaviour
     public int SkillPoints => data.skillPoints;
     public int XpToNext => 100 + (data.level - 1) * 60;
     public int Money { get; private set; } = 35;
-    public int Fame { get; private set; } = 10;
+    public int Hope { get; private set; } = 10;
 
     public string RankName
     {
@@ -75,8 +75,8 @@ public sealed class LevelSystem : MonoBehaviour
     public float EnergyBonus => data.en * 10f;
     public float DamageMultiplier => 1f + data.dmg * 0.05f;
     public float SpeedMultiplier => 1f + data.agi * 0.03f;
-    public float UltimateDamageMultiplier => 1f + data.ult * 0.05f;
-    public float UltimateDrainMultiplier => 1f - data.ult * 0.04f;
+    public float AwakenedDamageMultiplier => 1f + data.ult * 0.05f;
+    public float AwakenedDrainMultiplier => 1f - data.ult * 0.04f;
 
     public int GetRank(HeroSkill skill)
     {
@@ -153,10 +153,10 @@ public sealed class LevelSystem : MonoBehaviour
         return true;
     }
 
-    public void AddFame(int amount)
+    public void AddHope(int amount)
     {
-        float bonus = bonds != null ? bonds.FameMultiplier : 1f;
-        Fame = Mathf.Max(0, Fame + Mathf.RoundToInt(amount * bonus));
+        float bonus = bonds != null ? bonds.HopeMultiplier : 1f;
+        Hope = Mathf.Max(0, Hope + Mathf.RoundToInt(amount * bonus));
         WalletChanged?.Invoke();
     }
 
@@ -165,12 +165,12 @@ public sealed class LevelSystem : MonoBehaviour
         return JsonUtility.FromJson<LevelData>(JsonUtility.ToJson(data));
     }
 
-    public void Restore(LevelData saved, int money, int fame)
+    public void Restore(LevelData saved, int money, int hope)
     {
         data = saved ?? new LevelData();
         data.level = Mathf.Clamp(data.level, 1, MaxLevel);
         Money = Mathf.Max(0, money);
-        Fame = Mathf.Max(0, fame);
+        Hope = Mathf.Max(0, hope);
         XpChanged?.Invoke(data.xp, XpToNext, data.level);
         StatsChanged?.Invoke();
         WalletChanged?.Invoke();
@@ -197,12 +197,12 @@ public sealed class LevelSystem : MonoBehaviour
     private void Resolve()
     {
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
-        if (forms == null) forms = FindAnyObjectByType<UltimatrixFormManager>();
-        if (abilities == null) abilities = FindAnyObjectByType<AlienAbilityController>();
-        if (rex == null) rex = FindAnyObjectByType<RexEventAndAllyAI>();
+        if (forms == null) forms = FindAnyObjectByType<GuestManager>();
+        if (abilities == null) abilities = FindAnyObjectByType<GuestAbilityController>();
+        if (rival == null) rival = FindAnyObjectByType<RivalEncounterAI>();
         if (bonds == null) bonds = FindAnyObjectByType<RelationshipSystem>();
         if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
-        if (shop == null) shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        if (shop == null) shop = FindAnyObjectByType<FoodStallsAndBuffs>();
     }
 
     private void ApplyStats()
@@ -217,8 +217,8 @@ public sealed class LevelSystem : MonoBehaviour
         if (bonds != null)
         {
             health += bonds.MaxHealthBonus;
-            damage *= 1f + bonds.KevinDamageBonus;
-            recharge += bonds.GwenRegenBonus;
+            damage *= 1f + bonds.IlseDamageBonus;
+            recharge += bonds.TaraRegenBonus;
         }
 
         if (quests != null)
@@ -234,14 +234,28 @@ public sealed class LevelSystem : MonoBehaviour
             drain = shop.DrainMultiplier;
         }
 
-        if (forms != null && forms.IsUltimate)
+        MassProgression growth = MassProgression.Instance;
+        if (growth != null) health += growth.HealthBonus;
+
+        float abilityDamage = 1f;
+        if (BodySystem.Instance != null)
         {
-            damage *= UltimateDamageMultiplier;
+            BodyMods mods = BodySystem.Instance.Mods;
+            health += mods.Health;
+            health = (100f + health) * mods.HealthScale - 100f;   // Overload eats into the whole bar.
+            speed *= mods.MoveSpeed;
+            drain *= mods.Drain;
+            if (forms != null && forms.IsTransformed) abilityDamage = mods.BeingPower;
+        }
+
+        if (forms != null && forms.IsAwakened)
+        {
+            damage *= AwakenedDamageMultiplier;
         }
 
         if (player != null) player.SetExternalStats(health, speed, damage);
-        if (forms != null) forms.SetExternalStats(energy, recharge, drain, drain * UltimateDrainMultiplier);
-        if (abilities != null) abilities.ExternalDamageMultiplier = damage;
-        if (rex != null) rex.SetPlayerLevel(data.level);
+        if (forms != null) forms.SetExternalStats(energy, recharge, drain, drain * AwakenedDrainMultiplier);
+        if (abilities != null) abilities.ExternalDamageMultiplier = damage * abilityDamage;
+        if (rival != null) rival.SetPlayerLevel(data.level);
     }
 }

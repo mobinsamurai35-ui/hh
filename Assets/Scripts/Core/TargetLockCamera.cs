@@ -7,7 +7,7 @@ public sealed class TargetLockCamera : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private UltimatrixFormManager formManager;
+    [SerializeField] private GuestManager formManager;
 
     [Header("Collision")]
     [Tooltip("Layers the camera passes through. Select Player and Enemy.")]
@@ -55,7 +55,7 @@ public sealed class TargetLockCamera : MonoBehaviour
 
         if (formManager == null)
         {
-            formManager = FindAnyObjectByType<UltimatrixFormManager>();
+            formManager = FindAnyObjectByType<GuestManager>();
         }
 
         if (excludedLayers.value == 0)

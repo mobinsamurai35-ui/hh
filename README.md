@@ -1,44 +1,28 @@
-# Ben10BellwoodUnity
+# Lamplit
 
-Fan project. Unity 7.0 beta, URP, C#. Needs the Input System and uGUI packages.
+An open-world action RPG. Unity 7.0 beta, URP, C#. Needs the Input System and uGUI packages.
+
+In Vesper, dark matter is power, and everyone is weighed by it. The King carries more than anyone alive.
+Kian Daryan was born weighing nothing, which leaves room for the beings of the dark to live in him.
 
 ## Install
 
-1. Close Unity. In your project, delete the older copies of these scripts, then copy `Assets/` and `Tools/` in.
-2. Open the project and run `Ben10 > Set Up URP For The City` once.
-3. Run `Ben10 > Build Vertical Slice Scene`, then press Play. The city is generated on Play.
+1. Start from an empty Unity 7 URP project and copy `Assets/` and `Tools/` in. Do not mix it with the Ben 10 version:
+   several class names are the same.
+2. Run `Lamplit > Set Up URP For The City` once.
+3. Run `Lamplit > Build Vertical Slice Scene`, then press Play. The city is generated on Play.
 
-This repository holds scripts, one shader and tools. It has no models, textures, HDRIs, audio, `ProjectSettings`
-or `Packages`, because they were not in the archive it was made from. Keep yours.
+This repository has no models, textures, audio, `ProjectSettings` or `Packages`. Everything falls back to generated
+stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
 
-## Heavy props
+## Status
 
-Best quality, with your Blender 5.x:
-
-```
-blender --background --factory-startup --python Tools/decimate_lods.py -- Assets/Models LOD_Output --only heavy --format fbx
-```
-
-Keeps 25% of the triangles at LOD0, 6% at LOD1 and 1.5% at LOD2. Import the results and Unity builds the LODGroup
-from the names. Without Blender, use `Ben10 > Bake Prop LODs`.
-
-## Your own packs
-
-- `Ben10 > Link Character Packs` finds character packs already in the project, builds an animator for each and dresses
-  the enemies and bosses with them. Check the choices in `Assets/Resources/CharacterModels`.
-- Select a city pack's prefab folder, then `Ben10 > Link Selected City Buildings`. The city uses each model where it fits.
-
-Without packs, everything falls back to generated stand-ins.
+- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 54 files.
+- Progression, grafts, styles and saving were tested outside Unity.
+- **Not yet run in the Unity Editor.** The feel of the styles, the new menu page and the frame rate are untested.
 
 ## Documents
 
-- `CLAUDE.md`: pipeline rules for later sessions.
-- `Tools/assets_specs`: part files for nine original designs. `python Tools/check_gaps.py --math` prints the height math.
-
-- `DEVLOG_FA.md`: everything that changed, in Persian.
-- `AUDIT.md`: the engineering audit and the Phase 0 toolchain plan.
-- `README_QA.md`: controls and the QA handoff.
-- `Tools/check_environment.ps1`: read-only check of Blender, GPU, Python and Unity on Windows.
-
-`Previews/city_*.jpg` are drawn from the real generated city geometry in a separate viewer, not in Unity.
-`Previews/mock_*.png` and `preview_aura.png` show the older interface.
+- `GAME_DESIGN_FA.md`: world, story, systems and open ideas, in Persian.
+- `README_QA.md`: controls and what to test first.
+- `CLAUDE.md`: pipeline rules.

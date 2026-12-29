@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum ShopVenue { MrSmoothy, BurgerShack, CoffeeCart }
+public enum ShopVenue { CloudCup, ThirdRail, TeaCart }
 
 public enum BuffType { Speed, Damage, Chili, EnergySaver }
 
@@ -29,22 +29,22 @@ public sealed class ShopItem
 
 /// <summary>Food vendors and timed buffs. Buff timers stop while the game is paused.</summary>
 [DisallowMultipleComponent]
-public sealed class SmoothyShopAndBuffs : MonoBehaviour
+public sealed class FoodStallsAndBuffs : MonoBehaviour
 {
     public const float VipDiscount = 0.3f;
 
     public static readonly ShopItem[] Items =
     {
-        Item("strawberry", "Strawberry Blast", ShopVenue.MrSmoothy, 6, "+35 HP", "Classic. Never lets me down.", heal: 35f),
-        Item("mango", "Mango Rush", ShopVenue.MrSmoothy, 8, "Speed 60s", "Okay, my legs are buzzing.", buff: BuffType.Speed, duration: 60f),
-        Item("golden", "Golden Smoothy", ShopVenue.MrSmoothy, 18, "Damage 60s", "Liquid victory!", heal: 20f, buff: BuffType.Damage, duration: 60f),
-        Item("banana", "Banana Charger", ShopVenue.MrSmoothy, 10, "Energy saver 90s", "The watch likes potassium. Who knew?", buff: BuffType.EnergySaver, duration: 90f),
-        Item("bluetofu", "Blueberry-Tofu", ShopVenue.MrSmoothy, 7, "+50 energy", "Blueberry and TOFU? My tongue wants a lawyer!", energy: 50f),
-        Item("chilifries", "Chili Fries", ShopVenue.BurgerShack, 9, "Chili fire 75s", "Extra chili, zero regrets.", heal: 20f, buff: BuffType.Chili, duration: 75f),
-        Item("burger", "Double Burger", ShopVenue.BurgerShack, 12, "+70 HP", "Now that is a meal.", heal: 70f),
-        Item("shake", "Malt Shake", ShopVenue.BurgerShack, 8, "+35 energy", "Brain freeze! Worth it.", energy: 35f),
-        Item("espresso", "Espresso", ShopVenue.CoffeeCart, 5, "Speed 40s", "I can hear colors.", buff: BuffType.Speed, duration: 40f),
-        Item("pretzel", "Warm Pretzel", ShopVenue.CoffeeCart, 4, "+20 HP", "Salty, twisty, perfect.", heal: 20f)
+        Item("strawberry", "Strawberry Cloud", ShopVenue.CloudCup, 6, "+35 HP", "Pink and honest.", heal: 35f),
+        Item("mango", "Mango Rush", ShopVenue.CloudCup, 8, "Speed 60s", "Okay, my legs are buzzing.", buff: BuffType.Speed, duration: 60f),
+        Item("golden", "Golden Hour", ShopVenue.CloudCup, 18, "Damage 60s", "Tastes like four in the afternoon.", heal: 20f, buff: BuffType.Damage, duration: 60f),
+        Item("banana", "Banana Night Shift", ShopVenue.CloudCup, 10, "Energy saver 90s", "They like it too. All of them.", buff: BuffType.EnergySaver, duration: 90f),
+        Item("bluetofu", "Blueberry Static", ShopVenue.CloudCup, 7, "+50 energy", "My teeth can hear the radio.", energy: 50f),
+        Item("chilifries", "Chili Fries", ShopVenue.ThirdRail, 9, "Chili fire 75s", "Extra chili, zero regrets.", heal: 20f, buff: BuffType.Chili, duration: 75f),
+        Item("burger", "Double Burger", ShopVenue.ThirdRail, 12, "+70 HP", "Now that is a meal.", heal: 70f),
+        Item("shake", "Malt Shake", ShopVenue.ThirdRail, 8, "+35 energy", "Brain freeze! Worth it.", energy: 35f),
+        Item("espresso", "Black Leaf Tea", ShopVenue.TeaCart, 5, "Speed 40s", "Awake. Extremely awake.", buff: BuffType.Speed, duration: 40f),
+        Item("pretzel", "Sesame Bun", ShopVenue.TeaCart, 4, "+20 HP", "Still warm.", heal: 20f)
     };
 
     private readonly float[] remaining = new float[4];
@@ -52,7 +52,7 @@ public sealed class SmoothyShopAndBuffs : MonoBehaviour
     private LevelSystem level;
     private QuestAndStoryManager quests;
     private ActionPlayerController player;
-    private UltimatrixFormManager forms;
+    private GuestManager forms;
 
     public event Action<ShopItem, int> Purchased;   // (item, price paid)
     public event Action BuffsChanged;
@@ -73,7 +73,7 @@ public sealed class SmoothyShopAndBuffs : MonoBehaviour
 
     public int GetPrice(ShopItem item)
     {
-        bool vip = item.Venue == ShopVenue.MrSmoothy && quests != null && quests.HasVipDiscount;
+        bool vip = item.Venue == ShopVenue.CloudCup && quests != null && quests.HasVipDiscount;
         return vip ? Mathf.CeilToInt(item.Price * (1f - VipDiscount)) : item.Price;
     }
 
@@ -139,7 +139,7 @@ public sealed class SmoothyShopAndBuffs : MonoBehaviour
         if (level == null) level = FindAnyObjectByType<LevelSystem>();
         if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
-        if (forms == null) forms = FindAnyObjectByType<UltimatrixFormManager>();
+        if (forms == null) forms = FindAnyObjectByType<GuestManager>();
     }
 
     private void Start()

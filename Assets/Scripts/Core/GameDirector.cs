@@ -10,16 +10,16 @@ using UnityEngine.InputSystem;
 /// INSPECTOR SETUP CHECKLIST
 /// 1. Layers: Default (world), Player, Enemy. Tag: Enemy.
 /// 2. Player: ActionPlayerController (enemyMask = Enemy, obstacleMask = Default),
-///    UltimatrixFormManager, AlienAbilityController.
+///    GuestManager, GuestAbilityController.
 /// 3. Main Camera (tag MainCamera): TargetLockCamera (excludedLayers = Player, Enemy).
-/// 4. UI object: MinimalUltimatrixHUD, UltimatrixDialMenuUI, BellwoodWorldUI, FullMenusUI.
+/// 4. UI object: LampHUD, GuestWheelUI, WorldUI, FullMenusUI.
 ///    UITheme, UISettings and UIEffects only need to be in Assets/Scripts/UI (no scene object).
 ///    In game: F1 switches interface parts on and off, F2 hides the whole HUD.
 /// 5. Systems object: LevelSystem, RelationshipSystem, QuestAndStoryManager,
-///    SmoothyShopAndBuffs, SaveManager, AudioManager, AtmosphereAndWeather, GameDirector.
-/// 6. Rex: empty object with RexEventAndAllyAI at the breach point.
-/// 7. AudioManager clips (or Resources/Audio): city, car_radio, boss, rex_battle, dial_open,
-///    dial_hum, dial_tick, transform, ultimate_evolve, voice_heatblast, timeout_beep, revert, rain, thunder.
+///    FoodStallsAndBuffs, SaveManager, AudioManager, AtmosphereAndWeather, GameDirector.
+/// 6. Rival: empty object with RivalEncounterAI at the breach point.
+/// 7. AudioManager clips (or Resources/Audio): city, car_radio, boss, rival_battle, dial_open,
+///    dial_hum, dial_tick, transform, awaken, voice_tollwarden, timeout_beep, revert, rain, thunder.
 /// Empty slots below are found automatically.
 /// </summary>
 [DisallowMultipleComponent]
@@ -27,35 +27,36 @@ public sealed class GameDirector : MonoBehaviour
 {
     [Header("Player")]
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private UltimatrixFormManager forms;
-    [SerializeField] private AlienAbilityController abilities;
+    [SerializeField] private GuestManager forms;
+    [SerializeField] private GuestAbilityController abilities;
 
     [Header("Systems")]
     [SerializeField] private LevelSystem level;
     [SerializeField] private RelationshipSystem bonds;
     [SerializeField] private QuestAndStoryManager quests;
-    [SerializeField] private SmoothyShopAndBuffs shop;
+    [SerializeField] private FoodStallsAndBuffs shop;
     [SerializeField] private SaveManager saves;
     [SerializeField] private AudioManager sound;
     [SerializeField] private FullMenusUI menus;
-    [SerializeField] private RexEventAndAllyAI rex;
+    [SerializeField] private RivalEncounterAI rival;
 
-    [Header("Story Boss Spawns (chapters 4, 5, 6)")]
-    [SerializeField] private Vector3 psyphonSpawn = CityMap.ParkGreen;
-    [SerializeField] private Vector3 sevenSevenSpawn = CityMap.OldTownCourt;
-    [SerializeField] private Vector3 aggregorSpawn = CityMap.CivicSquare;
+    [Header("Story Boss Spawns (chapters 4, 6, 7, 8)")]
+    [SerializeField] private Vector3 auctioneerSpawn = CityMap.ParkGreen;
+    [SerializeField] private Vector3 latchmotherSpawn = CityMap.OldTownCourt;
+    [SerializeField] private Vector3 appraiserSpawn = CityMap.CivicSquare;
+    [SerializeField] private Vector3 kingSpawn = CityMap.HarborYard;
 
     [Header("Quest Enemy Spawns (all clear of the traffic lanes)")]
-    [SerializeField] private Vector3[] knightSpawns =
+    [SerializeField] private Vector3[] raiderSpawns =
     {
         CityMap.HarborYard, CityMap.HarborYard + new Vector3(-5f, 0f, 4f),
         CityMap.HarborYard + new Vector3(5f, 0f, 4f)
     };
-    [SerializeField] private Vector3[] scoutSpawns =
+    [SerializeField] private Vector3[] lampfliesSpawns =
     {
         new Vector3(-5.2f, 0.1f, -9f), new Vector3(-5.2f, 0.1f, -12.5f), new Vector3(-5.2f, 0.1f, -16f)
     };
-    [SerializeField] private Vector3[] thugSpawns =
+    [SerializeField] private Vector3[] wreckerSpawns =
     {
         CityMap.BackLot + new Vector3(-3f, 0f, -2f), CityMap.BackLot + new Vector3(3f, 0f, -2f),
         CityMap.BackLot + new Vector3(-3f, 0f, 3f), CityMap.BackLot + new Vector3(3f, 0f, 3f)
@@ -74,7 +75,7 @@ public sealed class GameDirector : MonoBehaviour
     private float nextScan;
     private bool wired;
     private bool sideEnemiesSpawned;
-    private bool knightsChecked;
+    private bool raidersChecked;
 
     /// <summary>Finds a script class by name, so optional systems need no compile-time reference.</summary>
     public static Type FindGameType(string typeName)
@@ -92,21 +93,21 @@ public sealed class GameDirector : MonoBehaviour
         yield return null;   // Everything else has finished Start by now.
 
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
-        if (forms == null) forms = FindAnyObjectByType<UltimatrixFormManager>();
-        if (abilities == null) abilities = FindAnyObjectByType<AlienAbilityController>();
+        if (forms == null) forms = FindAnyObjectByType<GuestManager>();
+        if (abilities == null) abilities = FindAnyObjectByType<GuestAbilityController>();
         if (level == null) level = FindAnyObjectByType<LevelSystem>();
         if (bonds == null) bonds = FindAnyObjectByType<RelationshipSystem>();
         if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
-        if (shop == null) shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        if (shop == null) shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         if (saves == null) saves = FindAnyObjectByType<SaveManager>();
         if (sound == null) sound = FindAnyObjectByType<AudioManager>();
         if (menus == null) menus = FindAnyObjectByType<FullMenusUI>();
-        if (rex == null) rex = FindAnyObjectByType<RexEventAndAllyAI>();
+        if (rival == null) rival = FindAnyObjectByType<RivalEncounterAI>();
 
         WireBridge();
         WireProgression();
         WireAudio();
-        FeedRex();
+        FeedRival();
         wired = true;
     }
 
@@ -116,30 +117,30 @@ public sealed class GameDirector : MonoBehaviour
         unsubscribers.Clear();
     }
 
-    /// <summary>Points the world scripts' BellwoodBridge at the real progression systems.</summary>
+    /// <summary>Points the world scripts' GameBridge at the real progression systems.</summary>
     private void WireBridge()
     {
         if (bonds != null)
         {
-            BellwoodBridge.BondProvider = id => bonds.GetLevel(id.ToLowerInvariant());
-            BellwoodBridge.BondChanger = (id, delta) => bonds.AddPoints(id.ToLowerInvariant(), delta);
+            GameBridge.BondProvider = id => bonds.GetLevel(id.ToLowerInvariant());
+            GameBridge.BondChanger = (id, delta) => bonds.AddPoints(id.ToLowerInvariant(), delta);
         }
 
         if (level != null)
         {
-            BellwoodBridge.CashSpender = amt => level.TrySpend(amt);
-            BellwoodBridge.Rewarder = (fame, cash) => { level.AddFame(fame); level.AddMoney(cash); };
+            GameBridge.CashSpender = amt => level.TrySpend(amt);
+            GameBridge.Rewarder = (hope, cash) => { level.AddHope(hope); level.AddMoney(cash); };
         }
 
         Action<string> onMessage = msg => { if (menus != null) menus.ShowToast(msg); };
-        BellwoodBridge.Message += onMessage;
+        GameBridge.Message += onMessage;
         unsubscribers.Add(() =>
         {
-            BellwoodBridge.Message -= onMessage;
-            BellwoodBridge.BondProvider = null;
-            BellwoodBridge.BondChanger = null;
-            BellwoodBridge.CashSpender = null;
-            BellwoodBridge.Rewarder = null;
+            GameBridge.Message -= onMessage;
+            GameBridge.BondProvider = null;
+            GameBridge.BondChanger = null;
+            GameBridge.CashSpender = null;
+            GameBridge.Rewarder = null;
         });
     }
 
@@ -149,7 +150,7 @@ public sealed class GameDirector : MonoBehaviour
         {
             Action<int> onLevel = value =>
             {
-                FeedRex();
+                FeedRival();
                 Sfx("level_up");
                 QueueSave();
             };
@@ -161,7 +162,7 @@ public sealed class GameDirector : MonoBehaviour
         {
             Action<string, int> onBond = (id, value) =>
             {
-                FeedRex();
+                FeedRival();
                 QueueSave();
             };
             bonds.BondLeveledUp += onBond;
@@ -173,6 +174,7 @@ public sealed class GameDirector : MonoBehaviour
             Action<int> onChapter = number =>
             {
                 QueueSave();
+                tale = QuestAndStoryManager.Chapters[number - 1];
                 SpawnBossForCurrentChapter();   // ChapterNumber already points at the next chapter.
             };
             Action<QuestAndStoryManager.SideQuest> onSide = quest => QueueSave();
@@ -185,17 +187,17 @@ public sealed class GameDirector : MonoBehaviour
             });
         }
 
-        if (rex != null)
+        if (rival != null)
         {
-            Action<RexEventAndAllyAI.RexState> onRex = state =>
+            Action<RivalEncounterAI.RivalState> onRival = state =>
             {
-                if (state == RexEventAndAllyAI.RexState.Truce || state == RexEventAndAllyAI.RexState.Ally)
+                if (state == RivalEncounterAI.RivalState.Truce || state == RivalEncounterAI.RivalState.Ally)
                 {
                     QueueSave();
                 }
             };
-            rex.StateChanged += onRex;
-            unsubscribers.Add(() => rex.StateChanged -= onRex);
+            rival.StateChanged += onRival;
+            unsubscribers.Add(() => rival.StateChanged -= onRival);
         }
 
         if (shop != null)
@@ -215,10 +217,10 @@ public sealed class GameDirector : MonoBehaviour
             Action opened = () => sound.PlaySfx("dial_open");
             Action<bool> idle = on => Loop("dial_hum", on);
             Action ticked = () => sound.PlaySfx("dial_tick");
-            Action<string, bool> transformed = (id, ultimate) =>
+            Action<string, bool> transformed = (id, awakened) =>
             {
-                sound.PlaySfx(ultimate ? "ultimate_evolve" : "transform");
-                sound.PlayVoice("voice_" + id + (ultimate ? "_ult" : string.Empty));
+                sound.PlaySfx(awakened ? "awaken" : "transform");
+                sound.PlayVoice("voice_" + id + (awakened ? "_ult" : string.Empty));
             };
             Action<bool> low = on => Loop("timeout_beep", on);
             Action reverted = () => sound.PlaySfx("revert");
@@ -242,7 +244,7 @@ public sealed class GameDirector : MonoBehaviour
 
         if (abilities != null)
         {
-            // "humungousaur+:q" becomes "ability_humungousaur_ult_q".
+            // "tollwarden+:q" becomes "ability_tollwarden_ult_q".
             Action<string> ability = key =>
                 sound.PlaySfx("ability_" + key.Replace("+", "_ult").Replace(':', '_'));
             abilities.AbilitySfxRequested += ability;
@@ -266,12 +268,12 @@ public sealed class GameDirector : MonoBehaviour
         saveAt = Time.unscaledTime + 1f;   // Groups several milestones into one write.
     }
 
-    private void FeedRex()
+    private void FeedRival()
     {
-        if (rex == null) return;
+        if (rival == null) return;
 
-        if (level != null) rex.SetPlayerLevel(level.Level);
-        if (bonds != null) rex.SetBondLevel(Mathf.Max(1, bonds.GetLevel("rex")));
+        if (level != null) rival.SetPlayerLevel(level.Level);
+        if (bonds != null) rival.SetBondLevel(Mathf.Max(1, bonds.GetLevel("sable")));
     }
 
     private void Update()
@@ -294,6 +296,36 @@ public sealed class GameDirector : MonoBehaviour
             WatchBosses();
             FeedVehicles();
             UpdateMusic();
+            TellStory();
+        }
+    }
+
+    private QuestAndStoryManager.Chapter tale;
+
+    /// <summary>Waits until the fight and any open menu are over, then plays the chapter's closing scene.</summary>
+    private void TellStory()
+    {
+        if (menus == null || menus.IsOpen || player == null || player.IsDead || player.InputBlocked) return;
+
+        MassProgression growth = MassProgression.Instance;
+        if (tale != null)
+        {
+            QuestAndStoryManager.Chapter told = tale;
+            if (told.Lines == null) tale = null;
+            else if (menus.ShowDialog(told.Speaker, told.Lines)) tale = null;
+            return;
+        }
+
+        if (growth != null && growth.PendingCore > 0)
+        {
+            menus.OpenCore();
+            return;
+        }
+
+        if (quests != null && quests.StoryComplete && growth != null && growth.TellEnding(out string speaker, out string[] lines))
+        {
+            menus.ShowDialog(speaker, lines);
+            QueueSave();
         }
     }
 
@@ -302,7 +334,7 @@ public sealed class GameDirector : MonoBehaviour
         Keyboard keys = Keyboard.current;
         if (keys == null || player == null || player.InputBlocked || Time.timeScale <= 0f) return;
 
-        if (keys.vKey.wasPressedThisFrame) TriggerRexEvent();
+        if (keys.vKey.wasPressedThisFrame) TriggerRivalEvent();
 
         if (!debugKeys || !Debug.isDebugBuild) return;
 
@@ -315,21 +347,21 @@ public sealed class GameDirector : MonoBehaviour
         }
     }
 
-    private void TriggerRexEvent()
+    private void TriggerRivalEvent()
     {
-        if (rex == null) return;
+        if (rival == null) return;
 
-        FeedRex();
-        if (!rex.StartEncounter() && menus != null)
+        FeedRival();
+        if (!rival.StartEncounter() && menus != null)
         {
-            menus.ShowToast(rex.State == RexEventAndAllyAI.RexState.Locked
-                ? "Nanite Breach unlocks at level " + RexEventAndAllyAI.UnlockLevel
-                : "The breach is already open or closed.");
+            menus.ShowToast(rival.State == RivalEncounterAI.RivalState.Locked
+                ? "The Ember Rift opens at level " + RivalEncounterAI.UnlockLevel
+                : "The rift is already open or closed.");
         }
     }
 
     /// <summary>
-    /// Makes the story boss in the world match the chapter: 4 Psyphon, 5 SevenSeven, 6 Aggregor.
+    /// Makes the story boss in the world match the chapter: 4 Auctioneer, 6 Madame Latch, 7 Appraiser, 8 the King.
     /// Safe to call repeatedly. Any other number removes a boss this director spawned.
     /// </summary>
     public void SpawnBossForChapter(int chapterNumber)
@@ -338,9 +370,10 @@ public sealed class GameDirector : MonoBehaviour
         Vector3 position;
         switch (chapterNumber)
         {
-            case 4: id = "psyphon"; position = psyphonSpawn; break;
-            case 5: id = "sevenseven"; position = sevenSevenSpawn; break;
-            case 6: id = "aggregor"; position = aggregorSpawn; break;
+            case 4: id = "auctioneer"; position = auctioneerSpawn; break;
+            case 6: id = "latch"; position = latchmotherSpawn; break;
+            case 7: id = "appraiser"; position = appraiserSpawn; break;
+            case 8: id = "king"; position = kingSpawn; break;
             default: id = null; position = Vector3.zero; break;
         }
 
@@ -395,7 +428,7 @@ public sealed class GameDirector : MonoBehaviour
     }
 
     /// <summary>
-    /// Side quest enemies appear once, after the save has loaded. Knights appear in the harbor yard when
+    /// Side quest enemies appear once, after the save has loaded. Dock raiders appear in the harbor yard when
     /// chapter 2 begins, so kills made earlier cannot stall it.
     /// </summary>
     private void SpawnQuestEnemies()
@@ -405,27 +438,27 @@ public sealed class GameDirector : MonoBehaviour
         if (!sideEnemiesSpawned)
         {
             sideEnemiesSpawned = true;
-            if (!quests.IsCompleted("julie")) SpawnGroup("Scout Bot", scoutSpawns, new Color(0.15f, 0.45f, 0.6f));
-            if (!quests.IsCompleted("baumann")) SpawnGroup("Alley Thug", thugSpawns, new Color(0.45f, 0.3f, 0.15f));
+            if (!quests.IsCompleted("mina")) SpawnGroup("Lampfly", lampfliesSpawns, new Color(0.15f, 0.45f, 0.6f));
+            if (!quests.IsCompleted("yun")) SpawnGroup("Alley Wrecker", wreckerSpawns, new Color(0.45f, 0.3f, 0.15f));
         }
 
         if (quests.StoryComplete || quests.ChapterNumber != 2)
         {
-            knightsChecked = false;
+            raidersChecked = false;
             return;
         }
 
-        if (knightsChecked) return;
-        knightsChecked = true;
+        if (raidersChecked) return;
+        raidersChecked = true;
 
         int living = 0;
         foreach (TestEnemySouls enemy in SceneQuery.All<TestEnemySouls>())
         {
-            // Only knights count. Counting the street grunts left the harbor yard empty.
-            if (enemy.HealthNormalized > 0f && enemy.name == "Knight") living++;
+            // Only dock raiders count. Counting the street grunts left the harbor yard empty.
+            if (enemy.HealthNormalized > 0f && enemy.name == "Dock Raider") living++;
         }
 
-        if (living == 0) SpawnGroup("Knight", knightSpawns, new Color(0.4f, 0.42f, 0.48f));
+        if (living == 0) SpawnGroup("Dock Raider", raiderSpawns, new Color(0.4f, 0.42f, 0.48f));
     }
 
     /// <summary>Same tag and layer setup as the slice builder. QuestAndStoryManager matches the name.</summary>
@@ -467,7 +500,7 @@ public sealed class GameDirector : MonoBehaviour
         if (storyBoss != null && storyBoss.HealthNormalized > 0f)
         {
             Destroy(storyBoss.gameObject);
-            MinimalUltimatrixHUD hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+            LampHUD hud = FindAnyObjectByType<LampHUD>();
             if (hud != null) hud.HideBoss();
         }
 
@@ -518,9 +551,9 @@ public sealed class GameDirector : MonoBehaviour
     {
         if (sound == null) return;
 
-        bool rexFight = rex != null && rex.State == RexEventAndAllyAI.RexState.Hostile;
+        bool rivalFight = rival != null && rival.State == RivalEncounterAI.RivalState.Hostile;
         bool bossFight = Time.time < bossMusicUntil && player != null && !player.IsDead;
-        sound.SetBattleMusic(rexFight ? "rex_battle" : bossFight ? "boss" : null);
+        sound.SetBattleMusic(rivalFight ? "rival_battle" : bossFight ? "boss" : null);
     }
 
     private void FeedVehicles()

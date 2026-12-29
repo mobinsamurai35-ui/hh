@@ -18,7 +18,7 @@ public sealed class AudioManager : MonoBehaviour
         [Range(0f, 1f)] public float volume = 1f;
     }
 
-    [Tooltip("Music keys: city, car_radio, boss, rex_battle")]
+    [Tooltip("Music keys: city, car_radio, boss, rival_battle")]
     [SerializeField] private List<NamedClip> clips = new List<NamedClip>();
     [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.9f;
     [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
@@ -147,7 +147,7 @@ public sealed class AudioManager : MonoBehaviour
         if (loops.TryGetValue(key, out AudioSource source)) source.Stop();
     }
 
-    /// <summary>"boss" or "rex_battle" overrides the city music. Null returns to it.</summary>
+    /// <summary>"boss" or "rival_battle" overrides the city music. Null returns to it.</summary>
     public void SetBattleMusic(string key)
     {
         battleKey = key;

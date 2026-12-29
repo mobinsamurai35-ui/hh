@@ -104,7 +104,7 @@ public sealed class CityDistricts
     private Material Mat(string name, Color color, float metallic, float smoothness, float glow = 0f,
         bool castsShadows = true)
     {
-        Material material = BellwoodPrims.NewLit(name, color, metallic, smoothness, glow);
+        Material material = Prims.NewLit(name, color, metallic, smoothness, glow);
         owned.Add(material);
         if (!castsShadows || glow > 0f) flat.Add(material);
         return material;
@@ -923,7 +923,7 @@ public sealed class CityLightPool : MonoBehaviour
             Assign(view.transform.position);
         }
 
-        bool night = BellwoodClock.IsNight;
+        bool night = CityClock.IsNight;
         for (int i = 0; i < pool.Length; i++)
         {
             float wanted = 0f;

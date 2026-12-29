@@ -3,14 +3,14 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// Rex's Nanite Breach event. Locked until player level 5, then boss fight, truce and ally.
+/// Sable Rook, a deserter guarding the Ember Rift. Locked until player level 5, then boss fight, truce and ally.
 /// Put it on an empty object at the breach location.
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController))]
-public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, ISlowable
+public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, ISlowable
 {
-    public enum RexState { Locked, Available, Hostile, Truce, Ally }
+    public enum RivalState { Locked, Available, Hostile, Truce, Ally }
 
     private enum Move { Chase, Windup, Strike, Recover }
 
@@ -19,8 +19,8 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
     [Header("Progression")]
     [Tooltip("Call SetPlayerLevel from your XP system. This is the starting value.")]
     [SerializeField, Min(1)] private int playerLevel = 1;
-    [Tooltip("Each level above 1 adds 20% ally damage. Big Fat Sword unlocks at 2.")]
-    [SerializeField, Range(1, 5)] private int rexBondLevel = 1;
+    [Tooltip("Each level above 1 adds 20% ally damage. The oath blade unlocks at 2.")]
+    [SerializeField, Range(1, 5)] private int rivalBondLevel = 1;
 
     [Header("Boss Fight")]
     [SerializeField] private float maxHealth = 600f;
@@ -34,11 +34,11 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
     [SerializeField] private float targetRadius = 40f;
     [SerializeField] private float cannonDamage = 14f;
     [SerializeField] private float swordDamage = 22f;
-    [SerializeField] private Key followToggleKey = Key.X;
+    [SerializeField] private Key followToggleKey = Key.Y;
 
     [Header("References (found automatically)")]
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private MinimalUltimatrixHUD hud;
+    [SerializeField] private LampHUD hud;
 
     private const float TruceFloor = 0.35f;
 
@@ -47,10 +47,10 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     private static readonly string[] Banter =
     {
-        "So that watch does everything except come with instructions?",
-        "I've got the big metal fists. You keep the glowy stuff.",
-        "Next breach, lunch is on you.",
-        "Still standing? Good. I hate doing this solo."
+        "You carry eight of them and still ask permission. Ridiculous.",
+        "I will take the heavy ones. You talk to the lamps.",
+        "I deserted for this. Do not make it dull.",
+        "Still standing. Good. I was almost worried."
     };
 
     private CharacterController controller;
@@ -77,19 +77,19 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
     private bool useCannon;
     private bool struck;
 
-    public event Action<RexState> StateChanged;
+    public event Action<RivalState> StateChanged;
     public event Action TruceTriggered;
     public event Action<string> BanterSpoken;
     public event Action<bool> FollowModeChanged;     // true = holding position
-    public event Action<Vector3> BigFatSwordSlashed;
+    public event Action<Vector3> BladeSwung;
 
-    public RexState State { get; private set; }
+    public RivalState State { get; private set; }
     public bool IsHolding { get; private set; }
-    public int RexBondLevel => rexBondLevel;
+    public int RivalBondLevel => rivalBondLevel;
     public float HealthNormalized => maxHealth > 0f ? health / maxHealth : 0f;
     public Vector3 HealthBarAnchor => transform.position + Vector3.up * 2.5f;
 
-    private float BondMultiplier => 1f + 0.2f * (rexBondLevel - 1);
+    private float BondMultiplier => 1f + 0.2f * (rivalBondLevel - 1);
     private float Pace => Time.time < slowUntil ? slowMultiplier : 1f;
 
     private void Awake()
@@ -122,7 +122,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
         if (hud == null)
         {
-            hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+            hud = FindAnyObjectByType<LampHUD>();
         }
 
         if (player != null)
@@ -130,14 +130,14 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
             player.Died += OnPlayerDied;
         }
 
-        SetState(playerLevel >= UnlockLevel ? RexState.Available : RexState.Locked);
+        SetState(playerLevel >= UnlockLevel ? RivalState.Available : RivalState.Locked);
         IsReady = true;
     }
 
     public bool IsReady { get; private set; }
 
     /// <summary>For save loading. An ally stays an ally only if the level lock is met.</summary>
-    public void RestoreState(RexState saved, bool holding, int level)
+    public void RestoreState(RivalState saved, bool holding, int level)
     {
         if (!IsReady)
         {
@@ -147,16 +147,16 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         playerLevel = Mathf.Max(1, level);
         health = maxHealth;
         bool unlocked = playerLevel >= UnlockLevel;
-        bool wasAlly = unlocked && (saved == RexState.Ally || saved == RexState.Truce);
+        bool wasAlly = unlocked && (saved == RivalState.Ally || saved == RivalState.Truce);
         IsHolding = wasAlly && holding;
         nextBanterAt = Time.time + 20f;
 
-        if (hud != null && State == RexState.Hostile)
+        if (hud != null && State == RivalState.Hostile)
         {
             hud.HideBoss();
         }
 
-        SetState(wasAlly ? RexState.Ally : unlocked ? RexState.Available : RexState.Locked);
+        SetState(wasAlly ? RivalState.Ally : unlocked ? RivalState.Available : RivalState.Locked);
     }
 
     private void OnDestroy()
@@ -182,24 +182,24 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
             return;   // Called before Awake: Start applies the level.
         }
 
-        if (State == RexState.Locked && playerLevel >= UnlockLevel)
+        if (State == RivalState.Locked && playerLevel >= UnlockLevel)
         {
-            SetState(RexState.Available);
+            SetState(RivalState.Available);
         }
-        else if (State == RexState.Available && playerLevel < UnlockLevel)
+        else if (State == RivalState.Available && playerLevel < UnlockLevel)
         {
-            SetState(RexState.Locked);
+            SetState(RivalState.Locked);
         }
     }
 
     public void SetBondLevel(int level)
     {
-        rexBondLevel = Mathf.Clamp(level, 1, 5);
+        rivalBondLevel = Mathf.Clamp(level, 1, 5);
     }
 
     public bool StartEncounter()
     {
-        if (State != RexState.Available || playerLevel < UnlockLevel || player == null)
+        if (State != RivalState.Available || playerLevel < UnlockLevel || player == null)
         {
             return false;
         }
@@ -207,10 +207,10 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         health = maxHealth;
         move = Move.Chase;
         nextAttackAt = Time.time + 1.5f;
-        SetState(RexState.Hostile);
+        SetState(RivalState.Hostile);
         if (hud != null)
         {
-            hud.ShowBoss("REX", maxHealth);
+            hud.ShowBoss("SABLE ROOK", maxHealth);
         }
 
         return true;
@@ -219,21 +219,21 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
     /// <summary>Only valid after the truce, so the level lock cannot be skipped.</summary>
     public bool JoinAsAlly()
     {
-        if (State != RexState.Truce)
+        if (State != RivalState.Truce)
         {
             return false;
         }
 
         nextBanterAt = Time.time + 12f;
-        SetState(RexState.Ally);
-        Say("Alright, truce. Try to keep up.");
+        SetState(RivalState.Ally);
+        Say("Then I am done weighing people. Keep up.");
         return true;
     }
 
-    private void SetState(RexState next)
+    private void SetState(RivalState next)
     {
         State = next;
-        bool present = next == RexState.Hostile || next == RexState.Truce || next == RexState.Ally;
+        bool present = next == RivalState.Hostile || next == RivalState.Truce || next == RivalState.Ally;
         controller.enabled = present;
         foreach (Renderer item in bodyRenderers)
         {
@@ -244,20 +244,20 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         }
 
         // Ally sits on the Player layer: no friendly fire and no camera collision.
-        int layer = LayerMask.NameToLayer(next == RexState.Hostile ? "Enemy" : "Player");
+        int layer = LayerMask.NameToLayer(next == RivalState.Hostile ? "Enemy" : "Player");
         gameObject.layer = layer >= 0 ? layer : 0;
 
-        // Tag scanners should only see Rex while he is hostile.
+        // Tag scanners should only see Rival while he is hostile.
         try
         {
-            gameObject.tag = next == RexState.Hostile ? "Enemy" : "Untagged";
+            gameObject.tag = next == RivalState.Hostile ? "Enemy" : "Untagged";
         }
         catch (UnityException)
         {
             Debug.LogWarning("Add an 'Enemy' tag in Project Settings > Tags and Layers.", this);
         }
 
-        if (present && next != RexState.Hostile && player != null)
+        if (present && next != RivalState.Hostile && player != null)
         {
             CharacterController playerBody = player.GetComponent<CharacterController>();
             if (playerBody != null && playerBody.enabled)
@@ -287,7 +287,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         Vector3 velocity = Vector3.zero;
         switch (State)
         {
-            case RexState.Available:
+            case RivalState.Available:
                 if (!player.IsDead &&
                     (player.transform.position - home).sqrMagnitude <= breachTriggerRadius * breachTriggerRadius)
                 {
@@ -295,17 +295,17 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
                 }
 
                 return;
-            case RexState.Hostile:
+            case RivalState.Hostile:
                 velocity = TickHostile();
                 break;
-            case RexState.Truce:
+            case RivalState.Truce:
                 if (autoJoinAfterTruce && Time.time >= joinAt)
                 {
                     JoinAsAlly();
                 }
 
                 break;
-            case RexState.Ally:
+            case RivalState.Ally:
                 velocity = TickAlly();
                 break;
             default:
@@ -417,12 +417,12 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     public bool TakeDamage(DamageInfo info)
     {
-        if (State != RexState.Hostile)
+        if (State != RivalState.Hostile)
         {
             return false;
         }
 
-        // Rex never drops below the truce threshold, so he cannot die.
+        // Rival never drops below the truce threshold, so he cannot die.
         health = Mathf.Max(maxHealth * TruceFloor, health - Mathf.Max(0f, info.Damage));
         if (hud != null)
         {
@@ -432,13 +432,13 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         if (health <= maxHealth * TruceFloor)
         {
             joinAt = Time.time + truceDuration;
-            SetState(RexState.Truce);
+            SetState(RivalState.Truce);
             if (hud != null)
             {
                 hud.HideBoss();
             }
 
-            Say("Okay, okay! You're not what did this. Truce?");
+            Say("Enough. You had me, and you stopped. Why?");
             TruceTriggered?.Invoke();
         }
 
@@ -447,7 +447,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     public void OnParried()
     {
-        if (State == RexState.Hostile && move == Move.Strike && !useCannon)
+        if (State == RivalState.Hostile && move == Move.Strike && !useCannon)
         {
             Recover(1.8f);
             Hitstop.Request(0.1f);
@@ -462,12 +462,12 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     private void OnPlayerDied()
     {
-        if (State != RexState.Hostile)
+        if (State != RivalState.Hostile)
         {
             return;
         }
 
-        SetState(RexState.Available);
+        SetState(RivalState.Available);
         transform.position = home;
         health = maxHealth;
         if (hud != null)
@@ -486,7 +486,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         {
             IsHolding = !IsHolding;
             FollowModeChanged?.Invoke(IsHolding);
-            Say(IsHolding ? "Holding here." : "Right behind you.");
+            Say(IsHolding ? "I will hold here." : "Behind you.");
         }
 
         if (Time.time >= nextScanAt)
@@ -523,9 +523,9 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
         Vector3 toTarget = Flat(target.position - transform.position);
         float distance = toTarget.magnitude;
         Face(toTarget);
-        bool sword = rexBondLevel >= 2;
+        bool sword = rivalBondLevel >= 2;
 
-        // Close in for a sword swing only while staying near Ben.
+        // Close in for a sword swing only while staying near the hero.
         if (sword && !IsHolding && distance > 2.8f && distance < 8f && toPlayer.magnitude < 9f)
         {
             velocity = toTarget.normalized * 6f;
@@ -603,7 +603,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
             previous = point;
         }
 
-        BigFatSwordSlashed?.Invoke(center);
+        BladeSwung?.Invoke(center);
     }
 
     private void FireCannon(Transform victim, float damage, LayerMask mask, bool hostile)
@@ -651,7 +651,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     private void BuildBreach()
     {
-        breach = new GameObject("NaniteBreach").transform;
+        breach = new GameObject("EmberRift").transform;
         breach.position = home + Vector3.up * 2f;
 
         breachRings = new LineRenderer[3];
@@ -673,11 +673,11 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
     private void ApplyBreachLook()
     {
-        bool visible = State == RexState.Locked || State == RexState.Available || State == RexState.Hostile;
+        bool visible = State == RivalState.Locked || State == RivalState.Available || State == RivalState.Hostile;
         breach.gameObject.SetActive(visible);
 
-        bool locked = State == RexState.Locked;
-        breach.localScale = Vector3.one * (locked ? 0.35f : State == RexState.Available ? 1.5f : 0.8f);
+        bool locked = State == RivalState.Locked;
+        breach.localScale = Vector3.one * (locked ? 0.35f : State == RivalState.Available ? 1.5f : 0.8f);
         breachLight.color = Orange;
         breachLight.intensity = locked ? 1f : 30f;
 
@@ -702,7 +702,7 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
             return;
         }
 
-        float speed = State == RexState.Locked ? 0.3f : 2.2f;
+        float speed = State == RivalState.Locked ? 0.3f : 2.2f;
         float time = Time.time * speed;
 
         for (int i = 0; i < breachRings.Length; i++)

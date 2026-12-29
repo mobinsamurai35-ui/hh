@@ -10,7 +10,7 @@ using UnityEngine;
 /// Puts the asset packs you already own to work: finds their characters, builds an animator for each
 /// from the clips in the same pack, and links them to the game's enemies. Pack files are never changed.
 /// </summary>
-public static class Ben10PackMenu
+public static class LamplitPackMenu
 {
     private const string LibraryPath = "Assets/Resources/CharacterModels.asset";
     private const string Output = "Assets/Generated/Animators";
@@ -21,9 +21,10 @@ public static class Ben10PackMenu
         ("latch_raider", new[] { "bounty hunter", "bountyhunter", "mercenary", "spikarian" }),
         ("kiln_brute", new[] { "war veteran", "warveteran", "lacertarian", "infantry trooper" }),
         ("needle_warden", new[] { "alien warrior", "alienwarrior", "arkhrin" }),
-        ("psyphon", new[] { "special forces psych", "psych" }),
-        ("sevenseven", new[] { "infantry trooper", "infantrytrooper", "mercenary" }),
-        ("aggregor", new[] { "lacertarian", "war veteran", "enemy pack" })
+        ("auctioneer", new[] { "special forces psych", "psych" }),
+        ("latch", new[] { "infantry trooper", "infantrytrooper", "mercenary" }),
+        ("appraiser", new[] { "lacertarian", "war veteran", "enemy pack" }),
+        ("king", new[] { "war veteran", "lacertarian", "enemy pack" })
     };
 
     private static readonly (string State, string[] Yes, string[] No)[] States =
@@ -41,7 +42,7 @@ public static class Ben10PackMenu
         ("Death", new[] { "death", "die", "dying" }, new string[0])
     };
 
-    [MenuItem("Ben10/Link Character Packs")]
+    [MenuItem("Lamplit/Link Character Packs")]
     private static void LinkCharacters()
     {
         Directory.CreateDirectory("Assets/Resources");
@@ -144,7 +145,7 @@ public static class Ben10PackMenu
     /// Select folders or prefabs from a city pack in the Project window first. They are sorted by size:
     /// towers, street buildings and houses. The generated city then uses them wherever they fit.
     /// </summary>
-    [MenuItem("Ben10/Link Selected City Buildings")]
+    [MenuItem("Lamplit/Link Selected City Buildings")]
     private static void LinkBuildings()
     {
         const string path = "Assets/Resources/CityBuildings.asset";

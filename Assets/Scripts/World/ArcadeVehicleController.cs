@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-public enum VehicleKind { DxMark10, KevinMuscleCar }
+public enum VehicleKind { MeridianGT, TramTug }
 
 /// <summary>
 /// Arcade car. WASD drive, Space handbrake, LShift nitro, L headlights, H horn.
@@ -63,7 +63,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     public event Action<ArcadeVehicleController> Exited;
     public event Action<Transform> HornSounded;
 
-    /// <summary>Set by GameDirector from Kevin's bond and the nitro reward.</summary>
+    /// <summary>Set by GameDirector from Ilse's bond and the nitro reward.</summary>
     public float ExternalSpeedMultiplier { get; set; } = 1f;
 
     public bool IsOccupied => driver != null;
@@ -71,7 +71,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     public float ForwardSpeed => forwardSpeed;
     public float NitroNormalized => nitro;
     public Transform Transform => transform;
-    public string DisplayName => kind == VehicleKind.DxMark10 ? "DX Mark 10" : "Kevin's Muscle Car";
+    public string DisplayName => kind == VehicleKind.MeridianGT ? "Meridian GT" : "Ilse's Tram Tug";
 
     public string PromptText
     {
@@ -84,7 +84,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
 
             if (forms != null && forms.IsTransformed)
             {
-                return "Revert to Ben (T) to drive";
+                return "Return to yourself (T) to drive";
             }
 
             if (player != null && player.LockedTarget != null)
@@ -105,7 +105,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     private AudioSource audioSource;
     private PhysicsMaterial slide;
     private ActionPlayerController player;
-    private UltimatrixFormManager forms;
+    private GuestManager forms;
     private ActionPlayerController driver;
     private CharacterController driverBody;
     private InteractableScanner driverScanner;
@@ -149,10 +149,10 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
 
         if (chassis == null)
         {
-            bool isDx = kind == VehicleKind.DxMark10;
+            bool isCoupe = kind == VehicleKind.MeridianGT;
             Color green = new Color(0.04f, 0.42f, 0.2f);
             Color charcoal = new Color(0.05f, 0.055f, 0.06f);
-            CarRig rig = isDx
+            CarRig rig = isCoupe
                 ? ProceduralCar.Build(transform, green, new Color(0.02f, 0.02f, 0.02f))
                 : ProceduralCar.Build(transform, charcoal, new Color(0.16f, 0.8f, 0.28f));
             chassis = rig.Chassis;
@@ -235,7 +235,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         player = FindAnyObjectByType<ActionPlayerController>();
         if (player != null)
         {
-            forms = player.GetComponent<UltimatrixFormManager>();
+            forms = player.GetComponent<GuestManager>();
         }
     }
 
@@ -268,11 +268,11 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
 
     public bool TryEnter(ActionPlayerController candidate)
     {
-        forms = candidate.GetComponent<UltimatrixFormManager>();
+        forms = candidate.GetComponent<GuestManager>();
         if (driver != null || candidate.IsDead || candidate.LockedTarget != null ||
             (forms != null && forms.IsTransformed))
         {
-            BellwoodBridge.Notify(PromptText);
+            GameBridge.Notify(PromptText);
             return false;
         }
 
@@ -297,7 +297,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
             driverScanner.Pin(this);
         }
 
-        SetHeadlights(BellwoodClock.IsNight);
+        SetHeadlights(CityClock.IsNight);
         Entered?.Invoke(this);
         return true;
     }
@@ -311,7 +311,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
 
         if (!force && Mathf.Abs(forwardSpeed) > maxExitSpeed)
         {
-            BellwoodBridge.Notify("Slow down to get out");
+            GameBridge.Notify("Slow down to get out");
             return false;
         }
 
@@ -319,7 +319,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         {
             if (!force)
             {
-                BellwoodBridge.Notify("No room to get out here");
+                GameBridge.Notify("No room to get out here");
                 return false;
             }
 
@@ -402,7 +402,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
             bool occupied = Physics.CheckCapsule(feet + Vector3.up * (radius + 0.05f),
                 feet + Vector3.up * (height - radius), radius, mask, QueryTriggerInteraction.Ignore);
 
-            // The linecast stops Ben stepping out on the far side of a thin wall.
+            // The linecast stops the hero stepping out on the far side of a thin wall.
             if (!occupied && !Physics.Linecast(from, feet + Vector3.up, mask, QueryTriggerInteraction.Ignore))
             {
                 spot = feet;
@@ -417,9 +417,9 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     private void Update()
     {
         // Follow dusk and dawn while driving. [L] still overrides until the next change.
-        if (wasNight != BellwoodClock.IsNight)
+        if (wasNight != CityClock.IsNight)
         {
-            wasNight = BellwoodClock.IsNight;
+            wasNight = CityClock.IsNight;
             if (driver != null)
             {
                 SetHeadlights(wasNight);
@@ -696,10 +696,10 @@ public static class ProceduralCar
         chassis.localPosition = new Vector3(0f, 0.55f, 0f);
 
         Color glass = new Color(0.08f, 0.14f, 0.2f);
-        BellwoodPrims.Part(chassis, "Cube", new Vector3(0f, 0.1f, 0f), new Vector3(2f, 0.55f, 4.4f), paint);
-        BellwoodPrims.Part(chassis, "Cube", new Vector3(0f, 0.6f, -0.35f), new Vector3(1.7f, 0.45f, 1.9f), glass);
-        BellwoodPrims.Part(chassis, "Cube", new Vector3(0f, 0.85f, -0.45f), new Vector3(1.75f, 0.08f, 1.4f), paint);
-        BellwoodPrims.Part(chassis, "Cube", new Vector3(0f, 0.5f, -2.05f), new Vector3(1.9f, 0.08f, 0.35f), paint);
+        Prims.Part(chassis, "Cube", new Vector3(0f, 0.1f, 0f), new Vector3(2f, 0.55f, 4.4f), paint);
+        Prims.Part(chassis, "Cube", new Vector3(0f, 0.6f, -0.35f), new Vector3(1.7f, 0.45f, 1.9f), glass);
+        Prims.Part(chassis, "Cube", new Vector3(0f, 0.85f, -0.45f), new Vector3(1.75f, 0.08f, 1.4f), paint);
+        Prims.Part(chassis, "Cube", new Vector3(0f, 0.5f, -2.05f), new Vector3(1.9f, 0.08f, 0.35f), paint);
 
         List<Light> lamps = new List<Light>();
         List<Transform> pivots = new List<Transform>();
@@ -707,11 +707,11 @@ public static class ProceduralCar
 
         foreach (float side in new[] { -1f, 1f })
         {
-            BellwoodPrims.Part(chassis, "Cube", new Vector3(side * 0.35f, 0.39f, 1.3f),
+            Prims.Part(chassis, "Cube", new Vector3(side * 0.35f, 0.39f, 1.3f),
                 new Vector3(0.3f, 0.02f, 1.6f), stripe);
-            BellwoodPrims.Part(chassis, "Cube", new Vector3(side * 0.7f, 0.15f, 2.21f),
+            Prims.Part(chassis, "Cube", new Vector3(side * 0.7f, 0.15f, 2.21f),
                 new Vector3(0.4f, 0.16f, 0.04f), new Color(1f, 0.95f, 0.8f), 2f);
-            BellwoodPrims.Part(chassis, "Cube", new Vector3(side * 0.7f, 0.15f, -2.21f),
+            Prims.Part(chassis, "Cube", new Vector3(side * 0.7f, 0.15f, -2.21f),
                 new Vector3(0.45f, 0.14f, 0.04f), new Color(1f, 0.05f, 0.05f), 2f);
 
             Light lamp = new GameObject("Headlight").AddComponent<Light>();
@@ -733,10 +733,10 @@ public static class ProceduralCar
                 Transform spin = new GameObject("Wheel").transform;
                 spin.SetParent(pivot, false);
 
-                GameObject tyre = BellwoodPrims.Part(spin, "Cylinder", Vector3.zero,
+                GameObject tyre = Prims.Part(spin, "Cylinder", Vector3.zero,
                     new Vector3(0.84f, 0.16f, 0.84f), new Color(0.02f, 0.02f, 0.02f));
                 tyre.transform.localRotation = Quaternion.Euler(0f, 0f, 90f);
-                BellwoodPrims.Part(spin, "Cube", new Vector3(side * 0.17f, 0f, 0f),
+                Prims.Part(spin, "Cube", new Vector3(side * 0.17f, 0f, 0f),
                     new Vector3(0.02f, 0.5f, 0.12f), new Color(0.7f, 0.72f, 0.75f));
 
                 wheels.Add(spin);

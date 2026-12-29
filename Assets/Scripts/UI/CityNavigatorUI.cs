@@ -109,7 +109,7 @@ public sealed class CityNavigatorUI : MonoBehaviour
             nextScan = Time.unscaledTime + 0.35f;
             ScanThreats();
             place.text = CityMap.DistrictName(player.transform.position);
-            int minutes = Mathf.FloorToInt(BellwoodClock.Hour * 60f);
+            int minutes = Mathf.FloorToInt(CityClock.Hour * 60f);
             clock.text = $"{minutes / 60:00}:{minutes % 60:00}   {(sky != null ? sky.Weather.ToString() : string.Empty)}";
         }
 

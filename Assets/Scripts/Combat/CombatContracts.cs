@@ -34,8 +34,8 @@ public interface IHealthBarSource
 [Serializable]
 public sealed class FormSettings
 {
-    public string DisplayName = "Ben";
-    public bool IsUltimate;
+    public string DisplayName = "Kian";
+    public bool IsAwakened;
     public GameObject Prefab;
     public float Scale = 1f;
     public float SpeedMultiplier = 1f;

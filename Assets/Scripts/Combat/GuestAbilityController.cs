@@ -7,11 +7,11 @@ using UnityEngine.InputSystem;
 /// <summary>E = ranged primary, Q = special, for every form. Add to the Player.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(ActionPlayerController))]
-public sealed class AlienAbilityController : MonoBehaviour
+public sealed partial class GuestAbilityController : MonoBehaviour
 {
-    private enum AbilityType { Shot, Beam, Area, Cone, Slam, Regen, Shield, Clones, Chain, Dome }
+    internal enum AbilityType { Shot, Beam, Area, Cone, Slam, Regen, Shield, Clones, Chain, Dome }
 
-    private sealed class Ability
+    internal sealed class Ability
     {
         public string Name;
         public AbilityType Type;
@@ -34,6 +34,8 @@ public sealed class AlienAbilityController : MonoBehaviour
         public int Pierce;
         public bool Stored;   // Adds the damage this form has soaked up, then empties it.
 
+        public Ability Copy() => (Ability)MemberwiseClone();
+
         public Ability Evolve(string name, Color color)
         {
             Ability copy = (Ability)MemberwiseClone();
@@ -48,7 +50,7 @@ public sealed class AlienAbilityController : MonoBehaviour
     }
 
     [Header("References (found automatically)")]
-    [SerializeField] private UltimatrixFormManager formManager;
+    [SerializeField] private GuestManager formManager;
     [Tooltip("Optional muzzle. Falls back to a point in front of the chest.")]
     [SerializeField] private Transform spawnPoint;
 
@@ -56,17 +58,9 @@ public sealed class AlienAbilityController : MonoBehaviour
     [SerializeField] private Key primaryKey = Key.E;
     [SerializeField] private Key specialKey = Key.Q;
 
-    [Header("Human Ben")]
-    [Tooltip("Unlocks the Plumber Blaster for the human form.")]
+    [Header("On foot")]
+    [Tooltip("Lets the hero use the Arc Lamp without a being.")]
     [SerializeField] private bool blasterUnlocked;
-
-    private static readonly string[] RathLines =
-    {
-        "Rath has a complaint, and it is YOU!",
-        "This is Rath's calm voice! Enjoy it!",
-        "Rath has had tougher sandwiches than you!",
-        "Nobody tells Rath to use his indoor voice!"
-    };
 
     private readonly Dictionary<string, Ability[]> kits = new Dictionary<string, Ability[]>();
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
@@ -87,7 +81,7 @@ public sealed class AlienAbilityController : MonoBehaviour
     public event Action<string> QuoteSpoken;
     public event Action<float> HitstopRequested;
     public event Action<float, float> ShakeRequested;     // (strength, duration)
-    public event Action<string> AbilitySfxRequested;      // "formId:e" or "formId:q", "+" = Ultimate.
+    public event Action<string> AbilitySfxRequested;      // "formId:e" or "formId:q", "+" = Awakened.
 
     /// <summary>Outside bonuses (level, food buffs, bonds). Scales all ability damage.</summary>
     public float ExternalDamageMultiplier { get; set; } = 1f;
@@ -105,13 +99,14 @@ public sealed class AlienAbilityController : MonoBehaviour
         body = GetComponent<CharacterController>();
         targets = CombatUtility.EnemyMask();
         BuildKits();
+        BuildSigns();
     }
 
     private void Start()
     {
         if (formManager == null)
         {
-            formManager = GetComponent<UltimatrixFormManager>();
+            formManager = GetComponent<GuestManager>();
         }
 
         if (formManager != null)
@@ -147,11 +142,12 @@ public sealed class AlienAbilityController : MonoBehaviour
 
     private void OnDisable()
     {
+        StopWriting();
         StopEffects();
         Hitstop.Cancel();
     }
 
-    public void UnlockPlumberBlaster()
+    public void UnlockArcLamp()
     {
         blasterUnlocked = true;
     }
@@ -180,8 +176,11 @@ public sealed class AlienAbilityController : MonoBehaviour
         if (keys == null || Time.timeScale <= 0f || player.InputBlocked || !player.CanUseAbility ||
             (formManager != null && formManager.IsDialOpen))
         {
+            StopWriting();   // A hit, a roll or a menu breaks the sign.
             return;
         }
+
+        if (TickSigns(keys)) return;
 
         if (primaryKey != Key.None && keys[primaryKey].wasPressedThisFrame)
         {
@@ -196,8 +195,8 @@ public sealed class AlienAbilityController : MonoBehaviour
     private Ability Current(bool special, out string key)
     {
         string id = formManager != null ? formManager.CurrentForm.id : "human";
-        bool ultimate = formManager != null && formManager.IsUltimate;
-        if (ultimate && kits.ContainsKey(id + "+"))
+        bool awakened = formManager != null && formManager.IsAwakened;
+        if (awakened && kits.ContainsKey(id + "+"))
         {
             id += "+";
         }
@@ -225,7 +224,7 @@ public sealed class AlienAbilityController : MonoBehaviour
         float energy = transformed ? ability.Energy : 0f;
         if (transformed && formManager.Energy < energy)
         {
-            AbilityFailed?.Invoke("Low Ultimatrix energy");
+            AbilityFailed?.Invoke("Not enough light");
             return false;
         }
 
@@ -242,7 +241,7 @@ public sealed class AlienAbilityController : MonoBehaviour
 
         readyAt[key] = Time.time + ability.Cooldown;
         AbilitySfxRequested?.Invoke(key);
-        Execute(ability);
+        Execute(ability, special);
         AbilityUsed?.Invoke(ability.Name, special);
         return true;
     }
@@ -334,16 +333,34 @@ public sealed class AlienAbilityController : MonoBehaviour
         }
     }
 
-    private void Execute(Ability a)
+    private void Execute(Ability a, bool special)
     {
+        MassProgression growth = MassProgression.Instance;
+        if (growth != null && formManager != null && formManager.IsTransformed)
+        {
+            string id = formManager.CurrentForm.id;
+            bool deepened = special && growth.HasDeepSpecial(id);
+            float gain = growth.DamageMultiplier(id);
+            a = a.Copy();   // The kit itself never changes.
+            a.Damage *= gain * (deepened ? 1.15f : 1f);
+            a.Heal *= gain;
+            a.Radius *= deepened ? 1.2f : 1f;
+            a.Splash *= deepened ? 1.2f : 1f;
+        }
+
         if (a.Stored)
         {
-            a = a.Evolve(a.Name, a.Color);   // A copy, so the kit itself never changes.
-            a.Damage = a.Damage / 1.4f + stored;
-            a.Radius = a.Radius / 1.25f + stored * 0.03f;
+            a = a.Copy();
+            a.Damage += stored;
+            a.Radius += stored * 0.03f;
             stored = 0f;
         }
 
+        Perform(a);
+    }
+
+    private void Perform(Ability a)
+    {
         Vector3 direction = Aim(a.Range, out Transform target);
         Vector3 chest = transform.TransformPoint(body.center);
 
@@ -406,11 +423,6 @@ public sealed class AlienAbilityController : MonoBehaviour
             case AbilityType.Dome:
                 StartCoroutine(DomeRoutine(a));
                 break;
-        }
-
-        if (a.Name.Contains("Rage"))
-        {
-            QuoteSpoken?.Invoke(RathLines[UnityEngine.Random.Range(0, RathLines.Length)]);
         }
     }
 
@@ -618,176 +630,24 @@ public sealed class AlienAbilityController : MonoBehaviour
 
     private void BuildKits()
     {
-        Color fire = new Color(1f, 0.4f, 0.05f);
-        Color blue = new Color(0.15f, 0.45f, 1f);
         Color ice = new Color(0.55f, 0.9f, 1f);
-        Color green = new Color(0.3f, 1f, 0.3f);
-        Color gold = new Color(1f, 0.8f, 0.2f);
-        Color violet = new Color(0.7f, 0.3f, 1f);
-        Color white = new Color(0.9f, 0.9f, 0.9f);
-
-        Ability blaster = New("Plumber Blaster", AbilityType.Shot, ice, 12f, 0.45f, 0f);
-        blaster.Stamina = 6f;
-        Ability charged = New("Blaster Overcharge", AbilityType.Shot, ice, 30f, 5f, 0f);
+        Ability lamp = New("Arc Lamp", AbilityType.Shot, ice, 12f, 0.45f, 0f);
+        lamp.Stamina = 6f;
+        Ability charged = New("Overcharge", AbilityType.Shot, ice, 30f, 5f, 0f);
         charged.Stamina = 25f;
         charged.Splash = 2.5f;
-        Kit("human", blaster, charged);
+        Kit("human", lamp, charged);
 
-        Ability fireball = New("Fireball", AbilityType.Shot, fire, 18f, 0.6f, 2f);
-        fireball.Splash = 2f;
-        Ability nova = New("Flame Nova", AbilityType.Area, fire, 30f, 7f, 10f);
-        nova.Radius = 5f;
-        Kit("heatblast", fireball, nova);
+        Color flame = Glow("flicker");
+        Ability dart = New("Soot Dart", AbilityType.Shot, flame, 9f, 0.3f, 1f);
+        dart.Speed = 44f;
+        Ability snuff = New("Snuff", AbilityType.Area, flame, 22f, 7f, 8f);
+        snuff.Radius = 4f;
+        snuff.Slow = 0.5f;
+        snuff.SlowTime = 2f;
+        Being("flicker", dart, snuff);
 
-        Ability clap = New("Thunder Clap", AbilityType.Cone, white, 22f, 1.5f, 3f);
-        clap.Range = 7f;
-        Ability pound = New("Ground Pound", AbilityType.Slam, gold, 45f, 8f, 8f);
-        pound.Radius = 5f;
-        pound.Range = 4f;
-        Kit("four_arms", clap, pound);
-
-        Ability wave = New("Sonic Slash", AbilityType.Shot, blue, 11f, 0.35f, 1f);
-        wave.Speed = 45f;
-        wave.Pierce = 2;
-        Ability twister = New("Speed Vortex", AbilityType.Area, blue, 25f, 6f, 8f);
-        twister.Radius = 4.5f;
-        Kit("xlr8", wave, twister);
-
-        Ability shards = New("Shard Volley", AbilityType.Shot, ice, 10f, 0.8f, 3f);
-        shards.Count = 3;
-        Ability eruption = New("Crystal Eruption", AbilityType.Area, ice, 40f, 8f, 10f);
-        eruption.Radius = 5f;
-        Kit("diamondhead", shards, eruption);
-
-        Ability boulder = New("Boulder Toss", AbilityType.Shot, gold, 30f, 1.8f, 4f);
-        boulder.Gravity = 18f;
-        boulder.Splash = 3f;
-        boulder.Speed = 18f;
-        Ability stomp = New("Seismic Stomp", AbilityType.Area, gold, 45f, 8f, 10f);
-        stomp.Radius = 7f;
-        Kit("humungousaur", boulder, stomp);
-        Ability missiles = New("Missile Gauntlets", AbilityType.Shot, fire, 14f, 2f, 6f);
-        missiles.Count = 6;
-        missiles.Spread = 6f;
-        missiles.Splash = 2f;
-        Kit("humungousaur+", missiles, stomp.Evolve("Ultimate Seismic Stomp", gold));
-
-        Ability seed = New("Seed Fireball", AbilityType.Shot, fire, 16f, 0.7f, 2f);
-        seed.Splash = 2f;
-        Ability vines = New("Vine Regeneration", AbilityType.Regen, green, 12f, 14f, 12f);
-        vines.Radius = 4f;
-        vines.Heal = 30f;
-        vines.Duration = 5f;
-        vines.Slow = 0.1f;
-        vines.SlowTime = 2.5f;
-        Kit("swampfire", seed, vines);
-        Ability napalm = New("Blue Napalm", AbilityType.Shot, blue, 32f, 1.4f, 5f);
-        napalm.Gravity = 14f;
-        napalm.Speed = 18f;
-        napalm.Splash = 4f;
-        Kit("swampfire+", napalm, vines.Evolve("Methanosian Bloom", green));
-
-        Ability cryo = New("Cryo Cone", AbilityType.Cone, ice, 12f, 0.9f, 3f);
-        cryo.Range = 8f;
-        cryo.Slow = 0.5f;
-        cryo.SlowTime = 3f;
-        Ability frost = New("Frost Burst", AbilityType.Area, ice, 25f, 9f, 10f);
-        frost.Radius = 5f;
-        frost.Slow = 0.3f;
-        frost.SlowTime = 3f;
-        Kit("big_chill", cryo, frost);
-        Kit("big_chill+", cryo.Evolve("Ultimate Cryo Cone", blue), frost.Evolve("Absolute Zero", blue));
-
-        Ability scream = New("Sonic Scream", AbilityType.Cone, white, 13f, 0.9f, 2f);
-        scream.Range = 8f;
-        Ability echoes = New("Echo Clones", AbilityType.Clones, white, 7f, 14f, 14f);
-        echoes.Count = 3;
-        echoes.Duration = 7f;
-        Kit("echo_echo", scream, echoes);
-        Ability army = echoes.Evolve("AI Clone Array", green);
-        army.Count = 5;
-        Ability doom = New("Sonic Doom", AbilityType.Area, green, 70f, 14f, 18f);
-        doom.Radius = 9f;
-        Kit("echo_echo+", army, doom);
-
-        Ability neuro = New("Neuroshock Beams", AbilityType.Beam, green, 14f, 0.8f, 3f);
-        neuro.Count = 2;
-        neuro.Range = 22f;
-        neuro.Slow = 0.6f;
-        neuro.SlowTime = 1.5f;
-        Ability burst = New("Neuro Burst", AbilityType.Area, green, 25f, 8f, 9f);
-        burst.Radius = 6f;
-        Kit("jetray", neuro, burst);
-        Kit("jetray+", neuro.Evolve("Ultimate Neuroshock", violet), burst.Evolve("Neuro Storm", violet));
-
-        Ability web = New("Web Snare", AbilityType.Shot, white, 6f, 3f, 3f);
-        web.Slow = 0f;
-        web.SlowTime = 2.5f;
-        Ability gorilla = New("Gorilla Slam", AbilityType.Slam, gold, 35f, 8f, 8f);
-        gorilla.Radius = 4f;
-        gorilla.Range = 5f;
-        Kit("spidermonkey", web, gorilla);
-        Ability net = web.Evolve("Ultimate Web Snare", violet);
-        net.Count = 3;
-        Kit("spidermonkey+", net, gorilla.Evolve("Ultimate Gorilla Slam", violet));
-
-        Ability roll = New("Shell Shockwave", AbilityType.Shot, gold, 16f, 1.2f, 2f);
-        roll.Pierce = 3;
-        Ability meteor = New("Meteor Slam", AbilityType.Slam, fire, 45f, 9f, 10f);
-        meteor.Radius = 5f;
-        meteor.Range = 8f;
-        Kit("cannonbolt", roll, meteor);
-        Kit("cannonbolt+", roll.Evolve("Spiked Shockwave", violet), meteor.Evolve("Ultimate Meteor Slam", fire));
-
-        Ability ray = New("Cosmic Ray", AbilityType.Beam, violet, 55f, 4f, 10f);
-        ray.Radius = 1.2f;
-        ray.Range = 45f;
-        Ability cosmic = New("Cosmic Nova", AbilityType.Area, violet, 90f, 16f, 22f);
-        cosmic.Radius = 14f;
-        Kit("way_big", ray, cosmic);
-
-        Ability prism = New("Prism Beam", AbilityType.Beam, violet, 18f, 0.9f, 3f);
-        prism.Range = 20f;
-        Ability shield = New("Prism Shield", AbilityType.Shield, violet, 0f, 15f, 14f);
-        shield.Duration = 5f;
-        shield.Heal = 20f;
-        Kit("chromastone", prism, shield);
-        Kit("chromastone+", prism.Evolve("Full Spectrum Beam", ice), shield.Evolve("Ultimate Prism Shield", ice));
-
-        Ability arc = New("Arc Lightning", AbilityType.Chain, ice, 16f, 1f, 3f);
-        arc.Count = 4;
-        Ability dome = New("Electro-Dome", AbilityType.Dome, ice, 8f, 14f, 14f);
-        dome.Radius = 4.5f;
-        dome.Duration = 4f;
-        Kit("brainstorm", arc, dome);
-        Kit("brainstorm+", arc.Evolve("Ultimate Arc Lightning", blue), dome.Evolve("Ultimate Electro-Dome", blue));
-
-        Ability claw = New("Claw Wave", AbilityType.Shot, fire, 17f, 0.7f, 2f);
-        claw.Pierce = 1;
-        Ability rage = New("Rage Slam", AbilityType.Slam, fire, 50f, 8f, 9f);
-        rage.Radius = 5f;
-        rage.Range = 6f;
-        Kit("rath", claw, rage);
-        Kit("rath+", claw.Evolve("Ultimate Claw Wave", gold), rage.Evolve("Ultimate Rage Slam", gold));
-
-        Ability zap = New("Gadget Zap", AbilityType.Shot, green, 6f, 0.4f, 1f);
-        Ability trap = New("Shock Trap", AbilityType.Dome, green, 5f, 10f, 8f);
-        trap.Radius = 3f;
-        trap.Duration = 4f;
-        Kit("grey_matter", zap, trap);
-
-        // ---- Original forms
-        Color bronze = new Color(1f, 0.68f, 0.3f);
-        Color silk = new Color(1f, 0.72f, 0.8f);
-        Color reef = new Color(0.25f, 0.85f, 0.8f);
-
-        Ability peal = New("Peal", AbilityType.Cone, bronze, 20f, 1.4f, 3f);
-        peal.Range = 7f;
-        Ability toll = New("Great Toll", AbilityType.Area, bronze, 25f, 9f, 10f);
-        toll.Radius = 5f;
-        toll.Stored = true;   // Every hit taken comes back out here.
-        Kit("tollwarden", peal, toll);
-
+        Color silk = Glow("kitewright");
         Ability tether = New("Tether Line", AbilityType.Chain, silk, 12f, 0.9f, 3f);
         tether.Count = 5;
         Ability gale = New("Gale Loom", AbilityType.Dome, silk, 7f, 12f, 11f);
@@ -795,14 +655,71 @@ public sealed class AlienAbilityController : MonoBehaviour
         gale.Duration = 4f;
         gale.Slow = 0.35f;
         gale.SlowTime = 1f;
-        Kit("kitewright", tether, gale);
+        Being("kitewright", tether, gale);
 
-        Ability spikes = New("Coral Lance", AbilityType.Shot, reef, 22f, 1f, 3f);
-        spikes.Pierce = 3;
-        spikes.Speed = 34f;
-        Ability plate = New("Living Bulwark", AbilityType.Shield, reef, 0f, 14f, 12f);
-        plate.Duration = 7f;
-        plate.Heal = 25f;
-        Kit("reefbound", spikes, plate);
+        Color reef = Glow("reefbound");
+        Ability lance = New("Coral Lance", AbilityType.Shot, reef, 22f, 1f, 3f);
+        lance.Pierce = 3;
+        lance.Speed = 34f;
+        Ability bulwark = New("Living Bulwark", AbilityType.Shield, reef, 0f, 14f, 12f);
+        bulwark.Duration = 7f;
+        bulwark.Heal = 25f;
+        Being("reefbound", lance, bulwark);
+
+        Color paper = Glow("palimpsest");
+        Ability pages = New("Torn Pages", AbilityType.Shot, paper, 9f, 0.7f, 3f);
+        pages.Count = 4;
+        pages.Spread = 7f;
+        Ability draft = New("Second Draft", AbilityType.Clones, paper, 8f, 14f, 13f);
+        draft.Count = 3;
+        draft.Duration = 7f;
+        Being("palimpsest", pages, draft);
+
+        Color bronze = Glow("tollwarden");
+        Ability peal = New("Peal", AbilityType.Cone, bronze, 20f, 1.4f, 3f);
+        peal.Range = 7f;
+        Ability toll = New("Great Toll", AbilityType.Area, bronze, 25f, 9f, 10f);
+        toll.Radius = 5f;
+        toll.Stored = true;   // Every hit taken comes back out here.
+        Being("tollwarden", peal, toll);
+
+        Color still = Glow("stillheron");
+        Ability needle = New("Needle Gaze", AbilityType.Beam, still, 26f, 1.1f, 4f);
+        needle.Range = 26f;
+        Ability breath = New("Held Breath", AbilityType.Dome, still, 6f, 15f, 14f);
+        breath.Radius = 7f;
+        breath.Duration = 4f;
+        breath.Slow = 0.12f;
+        breath.SlowTime = 1f;
+        Being("stillheron", needle, breath);
+
+        Color moon = Glow("orrery");
+        Ability fall = New("Falling Moon", AbilityType.Shot, moon, 40f, 1.8f, 5f);
+        fall.Gravity = 18f;
+        fall.Splash = 3.5f;
+        fall.Speed = 18f;
+        Ability well = New("Well", AbilityType.Area, moon, 55f, 11f, 14f);
+        well.Radius = 8f;
+        well.Slow = 0.3f;
+        well.SlowTime = 3f;
+        Being("orrery", fall, well);
+
+        Color night = Glow("oldnight");
+        Ability longDark = New("The Long Dark", AbilityType.Beam, night, 55f, 4f, 10f);
+        longDark.Radius = 1.2f;
+        longDark.Range = 45f;
+        Ability nightfall = New("Nightfall", AbilityType.Area, night, 90f, 16f, 22f);
+        nightfall.Radius = 14f;
+        Being("oldnight", longDark, nightfall);
+    }
+
+    private static Color Glow(string id) => UIFormStyles.For(id).Bright;
+
+    /// <summary>A being's kit, plus the stronger one it uses while Awakened.</summary>
+    private void Being(string id, Ability primary, Ability special)
+    {
+        Color bright = UIFormStyles.For(id, true).Bright;
+        Kit(id, primary, special);
+        Kit(id + "+", primary.Evolve("Awakened " + primary.Name, bright), special.Evolve("Awakened " + special.Name, bright));
     }
 }

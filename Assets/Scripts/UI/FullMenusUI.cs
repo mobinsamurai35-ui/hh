@@ -13,9 +13,9 @@ using UnityEngine.UI;
 /// </summary>
 [DefaultExecutionOrder(300)]
 [DisallowMultipleComponent]
-public sealed class FullMenusUI : MonoBehaviour
+public sealed partial class FullMenusUI : MonoBehaviour
 {
-    private enum MenuKind { None, Dialog, Shop, Skills, Relations, Arcade, Map, Settings }
+    private enum MenuKind { None, Dialog, Shop, Skills, Relations, Arcade, Map, Settings, Body, Core }
 
     private const float ArcadeLength = 15f;
     private const float CharactersPerSecond = 45f;
@@ -27,13 +27,13 @@ public sealed class FullMenusUI : MonoBehaviour
 
     private LevelSystem level;
     private RelationshipSystem bonds;
-    private SmoothyShopAndBuffs shop;
+    private FoodStallsAndBuffs shop;
     private ActionPlayerController player;
     private TargetLockCamera cameraRig;
-    private UltimatrixFormManager forms;
+    private GuestManager forms;
     private QuestAndStoryManager quests;
 
-    private UltimatrixDialMenuUI dialMenu;
+    private GuestWheelUI dialMenu;
     private GameObject window;
     private GameObject dialog;
     private RectTransform content;
@@ -99,24 +99,26 @@ public sealed class FullMenusUI : MonoBehaviour
     {
         if (level == null) level = FindAnyObjectByType<LevelSystem>();
         if (bonds == null) bonds = FindAnyObjectByType<RelationshipSystem>();
-        if (shop == null) shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        if (shop == null) shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
         if (cameraRig == null) cameraRig = FindAnyObjectByType<TargetLockCamera>();
-        if (forms == null) forms = FindAnyObjectByType<UltimatrixFormManager>();
-        if (dialMenu == null) dialMenu = FindAnyObjectByType<UltimatrixDialMenuUI>();
+        if (forms == null) forms = FindAnyObjectByType<GuestManager>();
+        if (dialMenu == null) dialMenu = FindAnyObjectByType<GuestWheelUI>();
     }
 
     // ---------------------------------------------------------------- Public API
 
-    public void ShowDialog(string speaker, params string[] lines)
+    /// <returns>False when another menu or a fight kept it from opening.</returns>
+    public bool ShowDialog(string speaker, params string[] lines)
     {
-        if (lines == null || lines.Length == 0 || !Open(MenuKind.Dialog)) return;
+        if (lines == null || lines.Length == 0 || !Open(MenuKind.Dialog)) return false;
 
         dialogLines.Clear();
         foreach (string line in lines) dialogLines.Enqueue(line);
         speakerText.text = speaker.ToUpperInvariant();
         dialogAura.Paint(Glow(UITheme.Gold));
         NextLine();
+        return true;
     }
 
     public void OpenShop(ShopVenue shopVenue)
@@ -148,6 +150,16 @@ public sealed class FullMenusUI : MonoBehaviour
     public void OpenSettings()
     {
         if (Open(MenuKind.Settings)) BuildSettings();
+    }
+
+    public void OpenBody()
+    {
+        if (Open(MenuKind.Body)) BuildBody(string.Empty);
+    }
+
+    public void OpenCore()
+    {
+        if (Open(MenuKind.Core)) BuildCore();
     }
 
     public void Close()
@@ -227,12 +239,14 @@ public sealed class FullMenusUI : MonoBehaviour
             if (keys.kKey.wasPressedThisFrame) OpenSkills();
             else if (keys.jKey.wasPressedThisFrame) OpenRelationships();
             else if (keys.mKey.wasPressedThisFrame) OpenMap();
+            else if (keys.pKey.wasPressedThisFrame) OpenBody();
             else if (keys.f1Key.wasPressedThisFrame) OpenSettings();
             return;
         }
 
         bool sameKey = (current == MenuKind.Skills && keys.kKey.wasPressedThisFrame) ||
                        (current == MenuKind.Relations && keys.jKey.wasPressedThisFrame) ||
+                       (current == MenuKind.Body && keys.pKey.wasPressedThisFrame) ||
                        (current == MenuKind.Map && keys.mKey.wasPressedThisFrame) ||
                        (current == MenuKind.Settings && keys.f1Key.wasPressedThisFrame);
         if (keys.escapeKey.wasPressedThisFrame || sameKey)
@@ -360,12 +374,12 @@ public sealed class FullMenusUI : MonoBehaviour
     {
         if (shop == null || level == null) return;
 
-        string heading = venue == ShopVenue.MrSmoothy ? "MR. SMOOTHY"
-            : venue == ShopVenue.BurgerShack ? "BURGER SHACK" : "COFFEE CART";
+        string heading = venue == ShopVenue.CloudCup ? "CLOUD CUP"
+            : venue == ShopVenue.ThirdRail ? "THIRD RAIL DINER" : "YUN'S TEA CART";
         Prepare(heading, UITheme.Pink, "CASH  $" + level.Money + "        " + message);
 
         float y = 190f;
-        foreach (ShopItem item in SmoothyShopAndBuffs.Items)
+        foreach (ShopItem item in FoodStallsAndBuffs.Items)
         {
             if (item.Venue != venue) continue;
 
@@ -392,10 +406,10 @@ public sealed class FullMenusUI : MonoBehaviour
     {
         if (level == null) return;
 
-        Prepare("HERO SKILLS", UITheme.Lime,
+        Prepare("SKILLS", UITheme.Lime,
             level.RankName + "     LEVEL " + level.Level + "     SKILL POINTS  " + level.SkillPoints);
-        string[] names = { "Vitality", "Charge", "Power", "Agility", "Ultimate mastery" };
-        string[] effects = { "+10 health", "+10 energy", "+5% damage", "+3% speed", "Stronger evolved forms" };
+        string[] names = { "Vitality", "Charge", "Power", "Agility", "Awakened mastery" };
+        string[] effects = { "+10 health", "+10 energy", "+5% damage", "+3% speed", "Stronger awakened beings" };
 
         for (int i = 0; i < names.Length; i++)
         {
@@ -517,11 +531,11 @@ public sealed class FullMenusUI : MonoBehaviour
         // Numbered pins on the map match the buttons on the right.
         (string Name, Vector3 Place)[] places =
         {
-            ("South Gate", new Vector3(0f, 0.2f, -56f)), ("Mr. Smoothy", new Vector3(8.5f, 0.3f, -37f)),
-            ("Burger Shack", new Vector3(-9f, 0.3f, -20f)), ("Plumber HQ", new Vector3(8.5f, 0.3f, -12f)),
-            ("Arcade", new Vector3(9f, 0.3f, 26f)), ("Coffee Cart", new Vector3(-9f, 0.3f, 34f)),
+            ("South Gate", new Vector3(0f, 0.2f, -56f)), ("Cloud Cup", new Vector3(8.5f, 0.3f, -37f)),
+            ("Third Rail Diner", new Vector3(-9f, 0.3f, -20f)), ("Observatory Annex", new Vector3(8.5f, 0.3f, -12f)),
+            ("Arcade", new Vector3(9f, 0.3f, 26f)), ("Yun's Tea Cart", new Vector3(-9f, 0.3f, 34f)),
             ("Civic Square", CityMap.CivicSquare + Vector3.back * 26f),
-            ("Bellwood Park", CityMap.ParkGreen + Vector3.back * 25f),
+            ("Lantern Park", CityMap.ParkGreen + Vector3.back * 25f),
             ("Old Town", CityMap.OldTownCourt + Vector3.right * 25f),
             ("Beacon Docks", CityMap.HarborYard + Vector3.left * 25f),
             ("Foundry Works", CityMap.BreachYard + Vector3.right * 27f),
@@ -596,12 +610,12 @@ public sealed class FullMenusUI : MonoBehaviour
         Close();
     }
 
-    // ---------------------------------------------------------------- Sumo Slammers
+    // ---------------------------------------------------------------- Arcade
 
     private void BuildArcadeIntro()
     {
         arcadeLeft = 0f;
-        Prepare("SUMO SLAMMERS", UITheme.Gold, "Arrow keys or WASD. Chain hits for a bigger combo.");
+        Prepare("CRANE DANCERS", UITheme.Gold, "Arrow keys or WASD. Chain hits for a bigger combo.");
         AddCentered(0f, 90f, 64, UITheme.White).text = "15 SECONDS";
         AddCentered(0f, 20f, 24, UITheme.Muted).text = "Match each arrow before time runs out.";
         UITheme.MakeButton(content, 0f, -120f, 300f, 70f, "START", UITheme.Lime, StartArcade, 30);
@@ -613,7 +627,7 @@ public sealed class FullMenusUI : MonoBehaviour
         arcadeScore = 0;
         arcadeCombo = 0;
         openedFrame = Time.frameCount;
-        Prepare("SUMO SLAMMERS", UITheme.Gold, "Esc quits (no reward).");
+        Prepare("CRANE DANCERS", UITheme.Gold, "Esc quits (no reward).");
 
         Image track = UITheme.Box(content, null, UITheme.Line);
         UITheme.At(track, 0f, 225f, 800f, 6f);
@@ -681,7 +695,7 @@ public sealed class FullMenusUI : MonoBehaviour
             level.AddXp(Mathf.Min(40, arcadeScore / 200));
         }
 
-        Prepare("SUMO SLAMMERS", UITheme.Gold, "Prizes recharge every 60 seconds.");
+        Prepare("CRANE DANCERS", UITheme.Gold, "Prizes recharge every 60 seconds.");
         AddCentered(0f, 120f, 28, UITheme.Muted).text = "TIME!";
         AddCentered(0f, 40f, 90, UITheme.White).text = arcadeScore.ToString();
         AddCentered(0f, -50f, 30, UITheme.Gold).text = rewarded ? "PRIZE  $" + money : "Prize still recharging";
@@ -704,9 +718,9 @@ public sealed class FullMenusUI : MonoBehaviour
     private void BuildDock(Transform root)
     {
         dock = UITheme.Group(root, "Dock").gameObject;
-        string[] keys = { "K", "J", "M", "B", "F1" };
-        string[] labels = { "SKILLS", "BONDS", "MAP", "ALIENS", "UI" };
-        Action[] actions = { OpenSkills, OpenRelationships, OpenMap, OpenPlaylist, OpenSettings };
+        string[] keys = { "P", "K", "J", "M", "B", "F1" };
+        string[] labels = { "BODY", "SKILLS", "BONDS", "MAP", "BEINGS", "UI" };
+        Action[] actions = { OpenBody, OpenSkills, OpenRelationships, OpenMap, OpenRoster, OpenSettings };
 
         for (int i = 0; i < keys.Length; i++)
         {
@@ -732,10 +746,10 @@ public sealed class FullMenusUI : MonoBehaviour
         dockHint = hint.gameObject;
     }
 
-    private void OpenPlaylist()
+    private void OpenRoster()
     {
         Resolve();
-        if (dialMenu != null) dialMenu.OpenPlaylist();
+        if (dialMenu != null) dialMenu.OpenRoster();
     }
 
     private void BuildWindow(Transform root)

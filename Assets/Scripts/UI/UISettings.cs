@@ -27,7 +27,7 @@ public enum UIElement
 /// <summary>Saved interface toggles, plus the F2 photo mode that hides the whole HUD.</summary>
 public static class UISettings
 {
-    private const string Prefix = "bellwood.ui.";
+    private const string Prefix = "lamplit.ui.";
 
     private static readonly string[] Names =
     {

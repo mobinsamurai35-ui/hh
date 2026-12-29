@@ -11,7 +11,7 @@ public enum WeatherState { Clear, Overcast, Rain, Storm }
 public sealed class AtmosphereAndWeather : MonoBehaviour
 {
     [Header("Time")]
-    [Tooltip("Hour the game starts at. The running time lives in BellwoodClock.")]
+    [Tooltip("Hour the game starts at. The running time lives in CityClock.")]
     [SerializeField, Range(0f, 24f)] private float hour = 17f;
     [Tooltip("Real seconds per in-game day. 0 freezes time.")]
     [SerializeField] private float dayLengthSeconds = 720f;
@@ -47,24 +47,24 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     public event Action<float> HourChanged;
     public event Action<WeatherState> WeatherChanged;
 
-    public float Hour => BellwoodClock.Hour;
+    public float Hour => CityClock.Hour;
     public WeatherState Weather => weather;
-    public bool IsNight => BellwoodClock.IsNight;
+    public bool IsNight => CityClock.IsNight;
 
     private void Awake()
     {
-        BellwoodClock.SetHour(hour);
-        lastHour = BellwoodClock.Hour;
+        CityClock.SetHour(hour);
+        lastHour = CityClock.Hour;
     }
 
     private void OnEnable()
     {
-        BellwoodClock.DrivenExternally = true;   // Stops InteractableScanner advancing time a second time.
+        CityClock.DrivenExternally = true;   // Stops InteractableScanner advancing time a second time.
     }
 
     private void OnDisable()
     {
-        BellwoodClock.DrivenExternally = false;
+        CityClock.DrivenExternally = false;
     }
 
     private void Start()
@@ -173,14 +173,14 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
 
     public void SetHour(float newHour)
     {
-        BellwoodClock.SetHour(newHour);
+        CityClock.SetHour(newHour);
         OnClockJumped();
     }
 
     /// <summary>Relights at once after [O], a bench rest or any other jump in time.</summary>
     private void OnClockJumped()
     {
-        lastHour = BellwoodClock.Hour;
+        lastHour = CityClock.Hour;
         nextApply = 0f;
         nextProbeRefresh = Time.time + 0.5f;
         HourChanged?.Invoke(lastHour);
@@ -213,15 +213,15 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
         Keyboard keys = Keyboard.current;
         if (keys != null && Time.timeScale > 0f)
         {
-            if (keys.oKey.wasPressedThisFrame) SetHour(BellwoodClock.Hour + 3f);
+            if (keys.oKey.wasPressedThisFrame) SetHour(CityClock.Hour + 3f);
             if (keys.gKey.wasPressedThisFrame) SetWeather((WeatherState)(((int)weather + 1) % 4));
         }
 
-        if (dayLengthSeconds > 0f) BellwoodClock.Advance(24f / dayLengthSeconds * Time.deltaTime);
+        if (dayLengthSeconds > 0f) CityClock.Advance(24f / dayLengthSeconds * Time.deltaTime);
 
         // More than 0.1 h since last frame means something else moved the clock (15 degrees = 1 h).
-        if (Mathf.Abs(Mathf.DeltaAngle(lastHour * 15f, BellwoodClock.Hour * 15f)) > 1.5f) OnClockJumped();
-        lastHour = BellwoodClock.Hour;
+        if (Mathf.Abs(Mathf.DeltaAngle(lastHour * 15f, CityClock.Hour * 15f)) > 1.5f) OnClockJumped();
+        lastHour = CityClock.Hour;
 
         float wetTarget = weather == WeatherState.Clear ? 0f : weather == WeatherState.Overcast ? 0.15f : 1f;
         float cloudTarget = weather == WeatherState.Clear ? 0f : weather == WeatherState.Storm ? 1f : 0.65f;
@@ -249,7 +249,7 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
 
     private void Apply()
     {
-        float hour = BellwoodClock.Hour;
+        float hour = CityClock.Hour;
         float elevation = Mathf.Sin((hour - 6f) / 12f * Mathf.PI);   // Positive from 06:00 to 18:00.
         float day = Mathf.Clamp01(elevation * 2.5f);
         float golden = Mathf.Clamp01(1f - Mathf.Abs(elevation) * 2.2f);

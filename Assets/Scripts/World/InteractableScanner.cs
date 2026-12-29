@@ -14,14 +14,14 @@ public interface IInteractable
 
 /// <summary>
 /// Finds the best interactable near the player and triggers it. Put it on the Player.
-/// Also advances the shared BellwoodClock when no AtmosphereAndWeather is driving it.
+/// Also advances the shared CityClock when no AtmosphereAndWeather is driving it.
 /// </summary>
 [DefaultExecutionOrder(150)]
 [DisallowMultipleComponent]
 public sealed class InteractableScanner : MonoBehaviour
 {
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private UltimatrixFormManager formManager;
+    [SerializeField] private GuestManager formManager;
 
     [Header("Scan")]
     [SerializeField] private Key interactKey = Key.F;
@@ -31,7 +31,7 @@ public sealed class InteractableScanner : MonoBehaviour
     [SerializeField] private LayerMask wallMask = 1;
 
     [Header("Misc")]
-    [Tooltip("Draws prompts and messages with IMGUI. BellwoodWorldUI and FullMenusUI show them by default.")]
+    [Tooltip("Draws prompts and messages with IMGUI. WorldUI and FullMenusUI show them by default.")]
     [SerializeField] private bool drawFallbackHud = false;
     [SerializeField] private float dayLengthMinutes = 24f;
 
@@ -74,27 +74,27 @@ public sealed class InteractableScanner : MonoBehaviour
 
         if (formManager == null && player != null)
         {
-            formManager = player.GetComponent<UltimatrixFormManager>();
+            formManager = player.GetComponent<GuestManager>();
         }
     }
 
     private void OnEnable()
     {
-        BellwoodBridge.Message += ShowMessage;
+        GameBridge.Message += ShowMessage;
     }
 
     private void OnDisable()
     {
-        BellwoodBridge.Message -= ShowMessage;
+        GameBridge.Message -= ShowMessage;
         Current = null;
         SetPrompt(string.Empty);
     }
 
     private void Update()
     {
-        if (!BellwoodClock.DrivenExternally)
+        if (!CityClock.DrivenExternally)
         {
-            BellwoodClock.Advance(Time.deltaTime * 24f / (Mathf.Max(1f, dayLengthMinutes) * 60f));
+            CityClock.Advance(Time.deltaTime * 24f / (Mathf.Max(1f, dayLengthMinutes) * 60f));
         }
 
         if (pinned is UnityEngine.Object unityObject && unityObject == null)
@@ -233,21 +233,21 @@ public sealed class InteractableScanner : MonoBehaviour
 /// The one place to connect RelationshipSystem, LevelSystem and your wallet.
 /// Until you assign the delegates, an in-memory fallback is used (not saved).
 /// </summary>
-public static class BellwoodBridge
+public static class GameBridge
 {
     public static Func<string, int> BondProvider;      // name -> bond level
     public static Action<string, int> BondChanger;     // (name, delta)
     public static Func<int, bool> CashSpender;         // false if too poor
-    public static Action<int, int> Rewarder;           // (fame, cash)
+    public static Action<int, int> Rewarder;           // (hope, cash)
     public static event Action<string> Message;
 
     /// <summary>
-    /// True from the moment Ben wrecks the apple cart until he makes it right. It is its own flag because
+    /// True from the moment the hero wrecks the lantern cart until he makes it right. It is its own flag because
     /// bond points stop at 0, where a stranger and an enemy look the same. Saved by RelationshipSystem.
     /// </summary>
-    public static bool BaumannApplesBroken { get; set; }
+    public static bool YunCartBroken { get; set; }
 
-    public static int Fame { get; private set; }
+    public static int Hope { get; private set; }
     public static int Cash { get; private set; } = 50;
 
     private static readonly Dictionary<string, int> Bonds = new Dictionary<string, int>();
@@ -289,15 +289,15 @@ public static class BellwoodBridge
         return true;
     }
 
-    public static void Reward(int fame, int cash)
+    public static void Reward(int hope, int cash)
     {
         if (Rewarder != null)
         {
-            Rewarder(fame, cash);
+            Rewarder(hope, cash);
             return;
         }
 
-        Fame += fame;
+        Hope += hope;
         Cash += cash;
     }
 
@@ -314,15 +314,15 @@ public static class BellwoodBridge
         CashSpender = null;
         Rewarder = null;
         Message = null;
-        BaumannApplesBroken = false;
-        Fame = 0;
+        YunCartBroken = false;
+        Hope = 0;
         Cash = 50;
         Bonds.Clear();
     }
 }
 
 /// <summary>Minimal game clock. Read Hour to drive your own sky and lighting.</summary>
-public static class BellwoodClock
+public static class CityClock
 {
     public static float Hour { get; private set; } = 17.5f;
     public static bool IsNight => Hour >= 18.5f || Hour < 6f;
@@ -349,7 +349,7 @@ public static class BellwoodClock
 }
 
 /// <summary>Procedural stand-in art, so nothing depends on imported assets.</summary>
-public static class BellwoodPrims
+public static class Prims
 {
     private static readonly Dictionary<(Color, float), Material> Materials =
         new Dictionary<(Color, float), Material>();

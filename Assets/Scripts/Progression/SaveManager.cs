@@ -9,14 +9,16 @@ public sealed class SaveData
 {
     public int version = 1;
     public int money = 35;
-    public int fame = 10;
-    public List<int> jimmyShots = new List<int>();
+    public int hope = 10;
+    public List<int> signalSpots = new List<int>();
     public LevelData level = new LevelData();
+    public MassData mass = new MassData();
+    public BodyData body = new BodyData();
     public RelationshipData bonds = new RelationshipData();
     public QuestData quests = new QuestData();
     public List<BuffEntry> buffs = new List<BuffEntry>();
-    public int rexPhase;
-    public bool rexHolding;
+    public int rivalPhase;
+    public bool rivalHolding;
     public bool hasDialData;
     public List<string> unlockedForms = new List<string>();
     public List<string> activeForms = new List<string>();
@@ -32,7 +34,7 @@ public sealed class SaveManager : MonoBehaviour
 
     private SaveData data = new SaveData();
     private bool ready;
-    private bool rexRestored;
+    private bool rivalRestored;
     private float nextAutosave;
 
     public event Action Saved;
@@ -41,7 +43,7 @@ public sealed class SaveManager : MonoBehaviour
     /// <summary>False until loading has finished, and after Delete.</summary>
     public bool IsReady => ready;
 
-    public static string SavePath => Application.persistentDataPath + "/ben10_bellwood_save.json";
+    public static string SavePath => Application.persistentDataPath + "/lamplit_save.json";
     private static string TempPath => SavePath + ".tmp";
     private static string BackupPath => SavePath + ".bak";
 
@@ -57,7 +59,7 @@ public sealed class SaveManager : MonoBehaviour
     {
         if (!ready) return;
 
-        RestoreRex();
+        RestoreRival();
         if (autosaveInterval > 0f && Time.unscaledTime >= nextAutosave)
         {
             nextAutosave = Time.unscaledTime + autosaveInterval;
@@ -171,7 +173,7 @@ public sealed class SaveManager : MonoBehaviour
         {
             data.level = level.Capture();
             data.money = level.Money;
-            data.fame = level.Fame;
+            data.hope = level.Hope;
         }
 
         RelationshipSystem bonds = FindAnyObjectByType<RelationshipSystem>();
@@ -181,20 +183,23 @@ public sealed class SaveManager : MonoBehaviour
         if (quests != null)
         {
             data.quests = quests.Capture();
-            data.jimmyShots = quests.CaptureShots();
+            data.signalSpots = quests.CaptureShots();
         }
 
-        SmoothyShopAndBuffs shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        FoodStallsAndBuffs shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         if (shop != null) data.buffs = shop.Capture();
 
-        RexEventAndAllyAI rex = FindAnyObjectByType<RexEventAndAllyAI>();
-        if (rex != null && rex.IsReady && rexRestored)
+        if (MassProgression.Instance != null) data.mass = MassProgression.Instance.Capture();
+        if (BodySystem.Instance != null) data.body = BodySystem.Instance.Capture();
+
+        RivalEncounterAI rival = FindAnyObjectByType<RivalEncounterAI>();
+        if (rival != null && rival.IsReady && rivalRestored)
         {
-            data.rexPhase = (int)rex.State;
-            data.rexHolding = rex.IsHolding;
+            data.rivalPhase = (int)rival.State;
+            data.rivalHolding = rival.IsHolding;
         }
 
-        UltimatrixFormManager forms = FindAnyObjectByType<UltimatrixFormManager>();
+        GuestManager forms = FindAnyObjectByType<GuestManager>();
         if (forms == null) return;
 
         data.hasDialData = true;
@@ -210,18 +215,21 @@ public sealed class SaveManager : MonoBehaviour
     private void Apply()
     {
         LevelSystem level = FindAnyObjectByType<LevelSystem>();
-        if (level != null) level.Restore(data.level, data.money, data.fame);
+        if (level != null) level.Restore(data.level, data.money, data.hope);
 
         RelationshipSystem bonds = FindAnyObjectByType<RelationshipSystem>();
         if (bonds != null) bonds.Restore(data.bonds);
 
         QuestAndStoryManager quests = FindAnyObjectByType<QuestAndStoryManager>();
-        if (quests != null) quests.Restore(data.quests, data.jimmyShots);
+        if (quests != null) quests.Restore(data.quests, data.signalSpots);
 
-        SmoothyShopAndBuffs shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        FoodStallsAndBuffs shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         if (shop != null) shop.Restore(data.buffs);
 
-        UltimatrixFormManager forms = FindAnyObjectByType<UltimatrixFormManager>();
+        if (MassProgression.Instance != null) MassProgression.Instance.Restore(data.mass);
+        if (BodySystem.Instance != null) BodySystem.Instance.Restore(data.body);
+
+        GuestManager forms = FindAnyObjectByType<GuestManager>();
         if (forms != null && data.hasDialData)
         {
             foreach (string id in data.unlockedForms) forms.UnlockForm(id);
@@ -229,18 +237,18 @@ public sealed class SaveManager : MonoBehaviour
             foreach (string id in data.activeForms) forms.SetFormInActiveDial(id, true);
         }
 
-        rexRestored = false;
-        RestoreRex();
+        rivalRestored = false;
+        RestoreRival();
     }
 
-    private void RestoreRex()
+    private void RestoreRival()
     {
-        if (rexRestored) return;
+        if (rivalRestored) return;
 
-        RexEventAndAllyAI rex = FindAnyObjectByType<RexEventAndAllyAI>();
-        if (rex == null || !rex.IsReady) return;
+        RivalEncounterAI rival = FindAnyObjectByType<RivalEncounterAI>();
+        if (rival == null || !rival.IsReady) return;
 
-        rex.RestoreState((RexEventAndAllyAI.RexState)data.rexPhase, data.rexHolding, data.level.level);
-        rexRestored = true;
+        rival.RestoreState((RivalEncounterAI.RivalState)data.rivalPhase, data.rivalHolding, data.level.level);
+        rivalRestored = true;
     }
 }

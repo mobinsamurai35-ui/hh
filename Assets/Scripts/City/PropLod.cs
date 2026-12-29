@@ -98,7 +98,7 @@ public static class MeshDecimator
 
 /// <summary>
 /// Gives heavy small props an LODGroup with two lighter meshes. Results are shared between copies.
-/// Bake them ahead of time with Ben10 > Bake Prop LODs; otherwise they are made once, on load.
+/// Bake them ahead of time with Lamplit > Bake Prop LODs; otherwise they are made once, on load.
 /// </summary>
 public static class PropLod
 {
@@ -190,7 +190,7 @@ public static class PropLod
         if (!source.isReadable)
         {
             Debug.LogWarning(source.name + " is not readable, so it keeps full detail. " +
-                             "Run Ben10 > Bake Prop LODs once, or enable Read/Write on the model.");
+                             "Run Lamplit > Bake Prop LODs once, or enable Read/Write on the model.");
             Cache[source] = null;
             return null;
         }

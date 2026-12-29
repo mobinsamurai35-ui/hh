@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-public enum NpcRole { Gwen, Kevin, Max, Julie, Ship, Baumann, Cashier, Jimmy }
+public enum NpcRole { Tara, Ilse, Adaeze, Mina, Wick, Yun, Cashier, Pim }
 
 /// <summary>Spawns walking citizens and the story NPCs. Positions are relative to this object.</summary>
 public sealed class CitizenAndNPCSpawner : MonoBehaviour
@@ -45,48 +45,48 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     };
 
     [Header("Story NPCs")]
-    // Contacts stand just behind their BellwoodWorldUI markers, so each person appears once.
+    // Contacts stand just behind their WorldUI markers, so each person appears once.
     [SerializeField] private Placement[] npcs =
     {
-        new Placement(NpcRole.Gwen, 9.4f, -44f),
-        new Placement(NpcRole.Kevin, -9.4f, -46f),
-        new Placement(NpcRole.Max, 9.4f, -14f),
-        new Placement(NpcRole.Julie, -9.4f, 4f),
-        new Placement(NpcRole.Ship, -9.4f, 5.4f),
+        new Placement(NpcRole.Tara, 9.4f, -44f),
+        new Placement(NpcRole.Ilse, -9.4f, -46f),
+        new Placement(NpcRole.Adaeze, 9.4f, -14f),
+        new Placement(NpcRole.Mina, -9.4f, 4f),
+        new Placement(NpcRole.Wick, -9.4f, 5.4f),
         new Placement(NpcRole.Cashier, 10.6f, -35f),
-        new Placement(NpcRole.Baumann, -9.4f, 22f),
-        new Placement(NpcRole.Jimmy, 9.4f, 40f)
+        new Placement(NpcRole.Yun, -9.4f, 22f),
+        new Placement(NpcRole.Pim, 9.4f, 40f)
     };
 
-    [Header("Fan selfie")]
-    [SerializeField] private float selfieCooldown = 25f;
+    [Header("Lighting a stranger's lamp")]
+    [SerializeField] private float kindleCooldown = 25f;
 
     public event Action<Transform, string> SpeechRequested;
     public event Action<NpcRole, GameObject> NpcInteracted;
     public event Action<Vector3> CameraFlash;
 
     public ActionPlayerController Player { get; private set; }
-    public UltimatrixFormManager Forms { get; private set; }
-    public float SelfieSecondsLeft => Mathf.Max(0f, selfieReadyAt - Time.time);
+    public GuestManager Forms { get; private set; }
+    public float KindleSecondsLeft => Mathf.Max(0f, kindleReadyAt - Time.time);
 
     private readonly Dictionary<NpcRole, NpcActor> actors = new Dictionary<NpcRole, NpcActor>();
-    private MinimalUltimatrixHUD hud;
-    private float selfieReadyAt;
+    private LampHUD hud;
+    private float kindleReadyAt;
     private float nextStream;
     private readonly List<CitizenWalker> walkers = new List<CitizenWalker>();
     private RelationshipSystem bonds;
 
-    /// <summary>These talk through BellwoodWorldUI ([I] talk, [H] gift), which also draws their names.</summary>
+    /// <summary>These talk through WorldUI ([I] talk, [H] gift), which also draws their names.</summary>
     internal static bool IsContact(NpcRole role)
     {
-        return role != NpcRole.Ship && role != NpcRole.Cashier;
+        return role != NpcRole.Wick && role != NpcRole.Cashier;
     }
 
     private void Start()
     {
         Player = FindAnyObjectByType<ActionPlayerController>();
-        Forms = FindAnyObjectByType<UltimatrixFormManager>();
-        hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+        Forms = FindAnyObjectByType<GuestManager>();
+        hud = FindAnyObjectByType<LampHUD>();
 
         for (int i = 0; i < citizenCount && walkways.Length > 0; i++)
         {
@@ -102,12 +102,12 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
 
         foreach (Placement placement in npcs)
         {
-            float size = placement.Role == NpcRole.Ship ? 0.5f : placement.Role == NpcRole.Jimmy ? 0.7f : 1f;
+            float size = placement.Role == NpcRole.Wick ? 0.5f : placement.Role == NpcRole.Pim ? 0.7f : 1f;
             GameObject go = CreatePerson(placement.Role.ToString(), placement.Position,
                 RoleColor(placement.Role), size);
             if (!IsContact(placement.Role))
             {
-                BellwoodPrims.Label(go.transform, new Vector3(0f, 2f * size + 0.1f, 0f), placement.Role.ToString(),
+                Prims.Label(go.transform, new Vector3(0f, 2f * size + 0.1f, 0f), placement.Role.ToString(),
                     new Color(1f, 0.85f, 0.3f));
             }
 
@@ -152,7 +152,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         }
     }
 
-    /// <summary>The body turns to Ben, and Baumann complains while his cart is still unpaid for.</summary>
+    /// <summary>The body turns to the hero, and Yun complains while his cart is still unpaid for.</summary>
     private void OnChatted(string id, string line)
     {
         foreach (KeyValuePair<NpcRole, NpcActor> pair in actors)
@@ -167,7 +167,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
                 pair.Value.Face(Player.transform.position);
             }
 
-            if (pair.Key == NpcRole.Baumann && BellwoodBridge.BaumannApplesBroken)
+            if (pair.Key == NpcRole.Yun && GameBridge.YunCartBroken)
             {
                 pair.Value.SayOwnLine();
             }
@@ -192,19 +192,19 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         NpcInteracted?.Invoke(role, actor);
     }
 
-    internal bool TrySelfie(Vector3 at)
+    internal bool TryKindle(Vector3 at)
     {
-        if (Time.time < selfieReadyAt)
+        if (Time.time < kindleReadyAt)
         {
             return false;
         }
 
-        selfieReadyAt = Time.time + selfieCooldown;
-        float scale = 1f + 0.25f * Mathf.Clamp(BellwoodBridge.Bond("jimmy"), 0, 10);
-        int fame = Mathf.RoundToInt(10f * scale);
+        kindleReadyAt = Time.time + kindleCooldown;
+        float scale = 1f + 0.25f * Mathf.Clamp(GameBridge.Bond("pim"), 0, 10);
+        int hope = Mathf.RoundToInt(10f * scale);
         int cash = Mathf.RoundToInt(5f * scale);
-        BellwoodBridge.Reward(fame, cash);
-        BellwoodBridge.Notify($"Fan selfie! +{fame} Fame, +${cash}");
+        GameBridge.Reward(hope, cash);
+        GameBridge.Notify($"Lamp lit. +{hope} Hope, +${cash}");
 
         CameraFlash?.Invoke(at);
         if (hud != null)
@@ -221,9 +221,9 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         go.transform.SetParent(transform, false);
         go.transform.localPosition = localPosition;
 
-        BellwoodPrims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
+        Prims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
             new Vector3(0.6f, 0.75f, 0.45f) * size, color);
-        BellwoodPrims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
+        Prims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
             Vector3.one * (0.4f * size), new Color(0.85f, 0.65f, 0.5f));
 
         // Trigger only: findable by the scanner without blocking the player or cars.
@@ -240,19 +240,19 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     {
         switch (role)
         {
-            case NpcRole.Gwen: return new Color(0.2f, 0.25f, 0.6f);
-            case NpcRole.Kevin: return new Color(0.08f, 0.08f, 0.08f);
-            case NpcRole.Max: return new Color(0.75f, 0.15f, 0.1f);
-            case NpcRole.Julie: return new Color(0.9f, 0.4f, 0.55f);
-            case NpcRole.Ship: return new Color(0.1f, 0.9f, 0.3f);
-            case NpcRole.Baumann: return new Color(0.5f, 0.35f, 0.2f);
+            case NpcRole.Tara: return new Color(0.2f, 0.25f, 0.6f);
+            case NpcRole.Ilse: return new Color(0.08f, 0.08f, 0.08f);
+            case NpcRole.Adaeze: return new Color(0.75f, 0.15f, 0.1f);
+            case NpcRole.Mina: return new Color(0.9f, 0.4f, 0.55f);
+            case NpcRole.Wick: return new Color(0.1f, 0.9f, 0.3f);
+            case NpcRole.Yun: return new Color(0.5f, 0.35f, 0.2f);
             case NpcRole.Cashier: return new Color(0.1f, 0.7f, 0.65f);
             default: return new Color(0.9f, 0.7f, 0.1f);
         }
     }
 }
 
-/// <summary>Walks back and forth, reacts to Ben's form and offers fan selfies.</summary>
+/// <summary>Walks back and forth, reacts to the being it sees, and carries an unlit lamp.</summary>
 public sealed class CitizenWalker : MonoBehaviour, IInteractable
 {
     private const float ReactRadius = 8f;
@@ -262,7 +262,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     private Vector3 from;
     private Vector3 to;
     private Vector3 target;
-    private string seenForm = "Ben";
+    private string seenForm = "Kian";
     private float speed;
     private float fleeUntil;
     private float nextReactAt;
@@ -270,9 +270,9 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     public Transform Transform => transform;
 
     public string PromptText => spawner == null ? string.Empty
-        : spawner.SelfieSecondsLeft > 0f
-            ? $"Fan selfie (ready in {Mathf.CeilToInt(spawner.SelfieSecondsLeft)}s)"
-            : "Fan selfie";
+        : spawner.KindleSecondsLeft > 0f
+            ? $"Light their lamp (ready in {Mathf.CeilToInt(spawner.KindleSecondsLeft)}s)"
+            : "Light their lamp";
 
     public void Initialise(CitizenAndNPCSpawner owner, Vector3 start, Vector3 end, float walkSpeed)
     {
@@ -281,7 +281,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         to = end;
         target = Random.value < 0.5f ? from : to;
         speed = walkSpeed;
-        bubble = BellwoodPrims.Label(transform, new Vector3(0f, 2.2f, 0f), string.Empty, Color.white);
+        bubble = Prims.Label(transform, new Vector3(0f, 2.2f, 0f), string.Empty, Color.white);
     }
 
     public void MoveTo(Vector3 start, Vector3 end, Vector3 at)
@@ -296,7 +296,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     public void Interact(GameObject actor)
     {
         Face(actor.transform.position - transform.position);
-        Say(spawner.TrySelfie(transform.position) ? "CHEESE! This is SO going online!" : "Phone's still saving!");
+        Say(spawner.TryKindle(transform.position) ? "CHEESE! This is SO going online!" : "Phone's still saving!");
     }
 
     private void Update()
@@ -314,7 +314,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         bool fleeing = Time.time < fleeUntil;
         if (!fleeing && distance < 2.2f)
         {
-            Face(player.transform.position - transform.position);   // Stop so a selfie is easy.
+            Face(player.transform.position - transform.position);   // Stop so the lamp is easy to reach.
             return;
         }
 
@@ -329,7 +329,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
 
     private void React(string form, Vector3 threat)
     {
-        bool huge = form.Contains("Way Big") || form.Contains("Humungousaur") || form.Contains("Rath");
+        bool huge = form.Contains("Old Night") || form.Contains("Tollwarden") || form.Contains("Orrery");
         if (huge)
         {
             fleeUntil = Time.time + 4f;
@@ -342,33 +342,33 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     private static string Pick(string form, bool huge)
     {
         string[] lines;
-        if (form == "Ben")
+        if (form == "Kian")
         {
-            lines = new[] { "Hey, that's Ben Tennyson!", "Saw you on the news!", "Can I see the watch?" };
+            lines = new[] { "That's the boy who weighs nothing.", "You fixed the lamp on my street!", "Is it true they talk to you?" };
         }
         else if (huge)
         {
-            lines = new[] { "Watch where you step!", "RUN!", "My car is parked there!" };
+            lines = new[] { "Oh, it blocks out the sky.", "RUN!", "Is that one on our side?" };
         }
-        else if (form.Contains("Heatblast") || form.Contains("Swampfire"))
+        else if (form.Contains("Flicker"))
         {
-            lines = new[] { "Is it hot out here?", "Careful with the fire!" };
+            lines = new[] { "Careful with the soot!", "It's just a little flame. Hello!" };
         }
-        else if (form.Contains("Big Chill"))
+        else if (form.Contains("Kitewright"))
         {
-            lines = new[] { "Brr! Who turned on the AC?", "It's... a giant moth?" };
+            lines = new[] { "Black sails, and no ship.", "Mind the washing lines!" };
         }
-        else if (form.Contains("XLR8"))
+        else if (form.Contains("Stillheron"))
         {
-            lines = new[] { "Slow down, speedster!", "Did you see that blur?" };
+            lines = new[] { "My watch stopped.", "Don't move. It isn't moving." };
         }
-        else if (form.StartsWith("Ultimate "))
+        else if (form.StartsWith("Awakened "))
         {
-            lines = new[] { "Whoa, the ULTIMATE version!", "He got an upgrade!" };
+            lines = new[] { "It's wide awake now.", "Even the Court would kneel to that." };
         }
         else
         {
-            lines = new[] { "No way, a real alien!", "It's one of Ben's heroes!" };
+            lines = new[] { "It's darker than the street.", "It helped my sister. Leave it be." };
         }
 
         return lines[Random.Range(0, lines.Length)];
@@ -410,7 +410,7 @@ public sealed class NpcActor : MonoBehaviour, IInteractable
                 return string.Empty;
             }
 
-            return role == NpcRole.Ship ? "Pet Ship" : "Say hi to the cashier";
+            return role == NpcRole.Wick ? "Warm your hands at Wick" : "Say hi to the cashier";
         }
     }
 
@@ -418,7 +418,7 @@ public sealed class NpcActor : MonoBehaviour, IInteractable
     {
         spawner = owner;
         role = npcRole;
-        bubble = BellwoodPrims.Label(transform, new Vector3(0f, 3.35f, 0f), string.Empty, Color.white);
+        bubble = Prims.Label(transform, new Vector3(0f, 3.35f, 0f), string.Empty, Color.white);
     }
 
     public void Say(string line)
@@ -453,17 +453,17 @@ public sealed class NpcActor : MonoBehaviour, IInteractable
     {
         switch (role)
         {
-            case NpcRole.Gwen: return "Try not to transform in the middle of traffic, dweeb.";
-            case NpcRole.Kevin: return "Scratch the paint and you're walking.";
-            case NpcRole.Max: return "Stay sharp, Ben. Plumbers are picking up odd readings.";
-            case NpcRole.Julie: return "You're still coming to my match, right?";
-            case NpcRole.Ship: return "Ship! Ship ship!";
-            case NpcRole.Cashier: return "Welcome to Mr. Smoothy. What'll it be?";
-            case NpcRole.Jimmy: return "Get me alien shots at three landmarks!";   // Tracked by QuestAndStoryManager.
+            case NpcRole.Tara: return "You look pale. Paler. Did you eat?";
+            case NpcRole.Ilse: return "Sit still when I open you up and we stay friends.";
+            case NpcRole.Adaeze: return "The scale says you weigh nothing. The scale is terrified of you.";
+            case NpcRole.Mina: return "Wick likes you. He burned the last boy.";
+            case NpcRole.Wick: return "Fff-tik. Tik!";
+            case NpcRole.Cashier: return "Welcome to Cloud Cup. What'll it be?";
+            case NpcRole.Pim: return "Wake a being at three landmarks and I can hear it on the radio!";   // Tracked by QuestAndStoryManager.
             default:
-                return BellwoodBridge.BaumannApplesBroken
-                    ? "Tennyson! Stay AWAY from my apples!"
-                    : "Fresh apples! Look, don't smash.";
+                return GameBridge.YunCartBroken
+                    ? "My lanterns! Stay AWAY from my lanterns!"
+                    : "Tea first. Saving the city second.";
         }
     }
 }

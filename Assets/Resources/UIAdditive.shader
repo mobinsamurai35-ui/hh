@@ -1,5 +1,5 @@
 // Additive UI blending for fire, glows and energy. Keep this file in Assets/Resources.
-Shader "Bellwood/UIAdditive"
+Shader "Lamplit/UIAdditive"
 {
     Properties
     {

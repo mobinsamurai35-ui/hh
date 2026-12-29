@@ -9,7 +9,7 @@ using UnityEngine.Rendering.Universal;
 /// Builds the whole city and the gameplay rig on Play: the dense 140 x 140 m core here,
 /// and the other 96 blocks through CityDistricts.
 /// </summary>
-public sealed class DenseVerticalSliceBuilder : MonoBehaviour
+public sealed class CityBuilder : MonoBehaviour
 {
     private enum TimePreset { Sunset, Night }
 
@@ -54,7 +54,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         enemyLayer = LayerMask.NameToLayer("Enemy");
         if (playerLayer < 0 || enemyLayer < 0)
         {
-            Debug.LogError("Add 'Player' and 'Enemy' layers (or use Ben10 > Build Vertical Slice Scene).", this);
+            Debug.LogError("Add 'Player' and 'Enemy' layers (or use Lamplit > Build Vertical Slice Scene).", this);
             return;
         }
 
@@ -325,7 +325,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
 
                     if (row == 0 && side > 0f && i == 2)
                     {
-                        BuildSmoothyPlaza(center, width);
+                        BuildDrinksPlaza(center, width);
                     }
                     else
                     {
@@ -452,7 +452,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         }
     }
 
-    private void BuildSmoothyPlaza(Vector3 center, float width)
+    private void BuildDrinksPlaza(Vector3 center, float width)
     {
         float x = center.x;
         float z = center.z;
@@ -474,7 +474,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         sign.transform.SetPositionAndRotation(new Vector3(x + 1.85f, 4.9f, z), Quaternion.Euler(0f, 90f, 0f));
         TextMesh text = sign.GetComponent<TextMesh>();
         text.font = font;
-        text.text = "MR. SMOOTHY";
+        text.text = "CLOUD CUP";
         text.anchor = TextAnchor.MiddleCenter;
         text.fontSize = 100;
         text.characterSize = 0.1f;
@@ -586,7 +586,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         ShadowsVolumeOverride shadows = profile.Add<ShadowsVolumeOverride>();
         shadows.maxShadowDistance.Override(95f);
         shadows.cascadeCount.Override(4);
-        // Wet roads and glass only. Needs the renderer feature from Ben10 > Set Up URP For The City.
+        // Wet roads and glass only. Needs the renderer feature from Lamplit > Set Up URP For The City.
         ScreenSpaceReflectionVolumeSettings mirror = profile.Add<ScreenSpaceReflectionVolumeSettings>();
         mirror.mode.Override(ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly);
         mirror.minimumSmoothness.Override(0.6f);
@@ -614,7 +614,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
     private void SpawnGameplay()
     {
         Material body = Mat(new Color(0.12f, 0.6f, 0.25f), 0.1f, 0.5f);
-        ActionPlayerController player = SpawnPlayer(body, out UltimatrixFormManager forms);
+        ActionPlayerController player = SpawnPlayer(body, out GuestManager forms);
 
         Camera view = Camera.main;
         if (view == null)
@@ -633,11 +633,11 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
             view.gameObject.AddComponent<TargetLockCamera>();
         }
 
-        MinimalUltimatrixHUD hud = new GameObject("HUD").AddComponent<MinimalUltimatrixHUD>();
-        new GameObject("DialMenu").AddComponent<UltimatrixDialMenuUI>();
-        new GameObject("Systems", typeof(LevelSystem), typeof(RelationshipSystem), typeof(QuestAndStoryManager),
-            typeof(SmoothyShopAndBuffs), typeof(SaveManager), typeof(AudioManager), typeof(AtmosphereAndWeather),
-            typeof(FullMenusUI), typeof(BellwoodWorldUI), typeof(GameDirector));
+        LampHUD hud = new GameObject("HUD").AddComponent<LampHUD>();
+        new GameObject("DialMenu").AddComponent<GuestWheelUI>();
+        new GameObject("Systems", typeof(MassProgression), typeof(BodySystem), typeof(LevelSystem), typeof(RelationshipSystem), typeof(QuestAndStoryManager),
+            typeof(FoodStallsAndBuffs), typeof(SaveManager), typeof(AudioManager), typeof(AtmosphereAndWeather),
+            typeof(FullMenusUI), typeof(WorldUI), typeof(GameDirector));
         new GameObject("Navigator").AddComponent<CityNavigatorUI>();
         SpawnWorldSystems(player);
         if (buildWholeCity) new GameObject("DistrictPatrols").AddComponent<DistrictPatrols>();
@@ -649,15 +649,15 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         Material boss = Mat(new Color(0.35f, 0.08f, 0.5f), 0.5f, 0.65f);
         SpawnEnemy("Enemy Grunt A", new Vector3(-5.2f, 0.1f, -30f), 1f, grunt, false, player, hud);
         SpawnEnemy("Enemy Grunt B", new Vector3(5.2f, 0.1f, -6f), 1f, grunt, false, player, hud);
-        SpawnEnemy("Aggregor Scout", new Vector3(5f, 0.1f, 34f), 1.5f, boss, false, player, hud);
+        SpawnEnemy("Court Scout", new Vector3(5f, 0.1f, 34f), 1.5f, boss, false, player, hud);
     }
 
     private void SpawnWorldSystems(ActionPlayerController player)
     {
-        // Position first: Rex records its home in Awake.
-        GameObject breach = new GameObject("RexBreach");
+        // Position first: Rival records its home in Awake.
+        GameObject breach = new GameObject("EmberRift");
         breach.transform.position = CityMap.BreachYard;
-        breach.AddComponent<RexEventAndAllyAI>();
+        breach.AddComponent<RivalEncounterAI>();
 
         TryAttach(player.gameObject, "InteractableScanner");
         TryAttach(new GameObject("TrafficSystem"), "TrafficSystem");
@@ -667,8 +667,8 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         TryAttach(park, "ParkActivities");
 
         // The controller builds its own body and collider. Its pivot is at road level.
-        ArcadeVehicleController.Spawn(VehicleKind.DxMark10, new Vector3(-5.6f, 0f, -50f), Quaternion.identity);
-        ArcadeVehicleController.Spawn(VehicleKind.KevinMuscleCar, new Vector3(5.6f, 0f, -50f), Quaternion.identity);
+        ArcadeVehicleController.Spawn(VehicleKind.MeridianGT, new Vector3(-5.6f, 0f, -50f), Quaternion.identity);
+        ArcadeVehicleController.Spawn(VehicleKind.TramTug, new Vector3(5.6f, 0f, -50f), Quaternion.identity);
     }
 
     private void TryAttach(GameObject host, string typeName)
@@ -683,7 +683,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         if (host.GetComponent(type) == null) host.AddComponent(type);
     }
 
-    private ActionPlayerController SpawnPlayer(Material body, out UltimatrixFormManager forms)
+    private ActionPlayerController SpawnPlayer(Material body, out GuestManager forms)
     {
         GameObject go = new GameObject("Player");
         go.SetActive(false);   // Configure before Awake runs.
@@ -706,15 +706,15 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         SetField(player, "visualRoot", visual);
         SetField(player, "enemyMask", (LayerMask)(1 << enemyLayer));
         SetField(player, "obstacleMask", (LayerMask)1);   // Default layer only.
-        forms = go.AddComponent<UltimatrixFormManager>();
-        go.AddComponent<AlienAbilityController>();
+        forms = go.AddComponent<GuestManager>();
+        go.AddComponent<GuestAbilityController>();
 
         go.SetActive(true);
         return player;
     }
 
     private void SpawnEnemy(string enemyName, Vector3 position, float size, Material material, bool isBoss,
-        ActionPlayerController player, MinimalUltimatrixHUD hud)
+        ActionPlayerController player, LampHUD hud)
     {
         GameObject go = new GameObject(enemyName);
         go.SetActive(false);
@@ -755,7 +755,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
             {
                 field.SetValue(enemy, player);
             }
-            else if (field.FieldType == typeof(MinimalUltimatrixHUD))
+            else if (field.FieldType == typeof(LampHUD))
             {
                 field.SetValue(enemy, hud);
             }

@@ -15,41 +15,11 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 {
     private enum State { Locomotion, Attack, Roll, Guard, Stagger, Dead }
 
-    [Serializable]
-    private sealed class AttackData
-    {
-        public float Startup;
-        public float Active;
-        public float Recovery;
-        public float Damage;
-        public float Poise;
-        public float Knockback;
-        public float Range;
-        public float Lunge;
-        public bool IsHeavy;
-
-        public AttackData(float startup, float active, float recovery, float damage,
-            float poise, float knockback, float range, float lunge, bool isHeavy)
-        {
-            Startup = startup;
-            Active = active;
-            Recovery = recovery;
-            Damage = damage;
-            Poise = poise;
-            Knockback = knockback;
-            Range = range;
-            Lunge = lunge;
-            IsHeavy = isHeavy;
-        }
-
-        public float Total => Startup + Active + Recovery;
-    }
-
     [Header("References")]
     [SerializeField] private Transform visualRoot;
     [SerializeField] private LayerMask enemyMask = ~0;
     [SerializeField] private LayerMask obstacleMask = ~0;
-    [SerializeField] private string baseFormName = "Ben";
+    [SerializeField] private string baseFormName = "Kian";
 
     [Header("Vitals")]
     [SerializeField] private float maxHealth = 100f;
@@ -77,19 +47,6 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     [SerializeField, Range(0f, 1f)] private float guardReduction = 0.6f;
     [SerializeField] private float rollAttackWindow = 0.25f;
 
-    [SerializeField] private AttackData[] lightCombo =
-    {
-        new AttackData(0.12f, 0.12f, 0.28f, 10f, 10f, 2f, 1.6f, 2f, false),
-        new AttackData(0.12f, 0.12f, 0.30f, 12f, 12f, 2.5f, 1.6f, 2f, false),
-        new AttackData(0.20f, 0.14f, 0.42f, 20f, 30f, 6f, 1.9f, 3f, true)
-    };
-
-    [SerializeField] private AttackData rollAttack =
-        new AttackData(0.10f, 0.14f, 0.35f, 15f, 18f, 4f, 1.8f, 4f, false);
-
-    [SerializeField] private AttackData sprintAttack =
-        new AttackData(0.16f, 0.16f, 0.42f, 18f, 25f, 6f, 2f, 7f, true);
-
     [Header("Lock-On")]
     [SerializeField] private float lockRadius = 18f;
     [SerializeField] private float flickThreshold = 120f;
@@ -97,6 +54,28 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     public event Action<Transform, DamageInfo> HitLanded;
     public event Action<float, Vector3> DamageTaken;   // (damage, hit point)
     public event Action Died;
+    public event Action Parried;
+    public event Action BlowDodged;                   // Rolled through a hit that would have landed.
+    public event Action<float> ComboFinished;         // The last swing connected. (damage)
+
+    /// <summary>Asked once when a blow would kill. True leaves the hero on one health.</summary>
+    public Func<bool> CheatDeath { get; set; }
+
+    /// <summary>True while hands are busy with a sign. Rolling still works.</summary>
+    public bool HoldStill { get; set; }
+
+    private StyleInfo style = FightStyles.Get(StyleId.Brawler);
+    private BodyMods mods = new BodyMods();
+    private int comboLength = 3;
+
+    /// <summary>The swings and bonuses of the current build.</summary>
+    public void SetBody(StyleInfo newStyle, BodyMods newMods, int swings)
+    {
+        style = newStyle;
+        mods = newMods;
+        comboLength = Mathf.Clamp(swings, 1, newStyle.Combo.Length);
+        if (comboIndex >= comboLength) comboIndex = comboLength - 1;
+    }
 
     // ---- IMotionSource: read by CombatMotion.
 
@@ -213,7 +192,9 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     private FormSettings form;
     private GameObject formInstance;
     private Transform lockedTarget;
-    private AttackData attack;
+    private StrikeData attack;
+    private readonly StrikeData scaled = new StrikeData(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, false);
+    private bool finisherLanded;
     private State state;
 
     private Vector3 baseCenter;
@@ -234,6 +215,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     private float invulnerableUntil;
     private float staminaResumeAt;
     private float poiseResetAt;
+    private float nextDodgeAt;
     private float rollEndedAt = float.NegativeInfinity;
 
     // Input timestamps are all in unscaled time.
@@ -405,7 +387,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     private Vector3 ReadMoveDirection()
     {
         Keyboard keys = Keyboard.current;
-        if (inputBlocked || keys == null)
+        if (inputBlocked || HoldStill || keys == null)
         {
             return Vector3.zero;
         }
@@ -480,15 +462,15 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         {
             if (Time.time - rollEndedAt <= rollAttackWindow)
             {
-                StartAttack(rollAttack, -1);
+                StartAttack(style.Roll, -1);
             }
             else if (isSprinting)
             {
-                StartAttack(sprintAttack, -1);
+                StartAttack(style.Sprint, -1);
             }
             else
             {
-                StartAttack(lightCombo[0], 0);
+                StartAttack(style.Combo[0], 0);
             }
 
             return Vector3.zero;
@@ -533,12 +515,12 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
         if (IsBuffered(attackPressedAt))
         {
-            StartAttack(lightCombo[0], 0);
+            StartAttack(style.Combo[0], 0);
             return Vector3.zero;
         }
 
         // A quick tap still leaves the guard up for the whole parry window.
-        if (!GuardHeld() && Time.unscaledTime - guardPressedAt > parryWindow)
+        if (!GuardHeld() && Time.unscaledTime - guardPressedAt > parryWindow + mods.ParryBonus)
         {
             ChangeState(State.Locomotion);
         }
@@ -551,11 +533,14 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         return move * (walkSpeed * 0.4f * SpeedMultiplier);
     }
 
-    private void StartAttack(AttackData data, int index)
+    private void StartAttack(StrikeData data, int index)
     {
         attackPressedAt = float.NegativeInfinity;
         ChangeState(State.Attack);
-        attack = data;
+        BodySystem build = BodySystem.Instance;
+        scaled.Fill(data, build != null ? build.AttackSpeed : 1f, mods.Melee, mods.Poise, mods.Reach);
+        attack = scaled;
+        finisherLanded = false;
         comboIndex = index;
         swingVictims.Clear();
 
@@ -585,10 +570,10 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
                 return Vector3.zero;
             }
 
-            bool canChain = comboIndex >= 0 && comboIndex < lightCombo.Length - 1;
+            bool canChain = comboIndex >= 0 && comboIndex < comboLength - 1;
             if (canChain && stateTime >= activeEnd + attack.Recovery * 0.3f && IsBuffered(attackPressedAt))
             {
-                StartAttack(lightCombo[comboIndex + 1], comboIndex + 1);
+                StartAttack(style.Combo[comboIndex + 1], comboIndex + 1);
                 return Vector3.zero;
             }
         }
@@ -610,7 +595,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         }
 
         rollPressedAt = float.NegativeInfinity;
-        SpendStamina(rollCost);
+        SpendStamina(rollCost * mods.RollCost);
         ChangeState(State.Roll);
         rollDirection = move.sqrMagnitude > 0.01f ? move.normalized : transform.forward;
         transform.rotation = Quaternion.LookRotation(rollDirection);
@@ -636,7 +621,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             return Vector3.zero;
         }
 
-        return rollDirection * (rollSpeed * SpeedMultiplier);
+        return rollDirection * (rollSpeed * mods.RollSpeed * SpeedMultiplier);
     }
 
     // ---------------------------------------------------------------- Motion
@@ -692,7 +677,19 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     // ---------------------------------------------------------------- Hits
 
+    private float pendingFinisher;
+
     private void ScanHits()
+    {
+        ScanSwing();
+        if (pendingFinisher <= 0f) return;
+
+        float damage = pendingFinisher;
+        pendingFinisher = 0f;
+        ComboFinished?.Invoke(damage);
+    }
+
+    private void ScanSwing()
     {
         float reach = attack.Range * formScale;
         Vector3 origin = Chest;
@@ -721,8 +718,14 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             }
 
             swingVictims.Add(victim);
-            DealDamage(victim, other, attack.Damage * DamageMultiplier, attack.Poise,
-                attack.Knockback, attack.IsHeavy, transform.forward);
+            float blow = attack.Damage * DamageMultiplier *
+                         (BodySystem.Instance != null ? BodySystem.Instance.BlowMultiplier : 1f);
+            DealDamage(victim, other, blow, attack.Poise, attack.Knockback, attack.IsHeavy, transform.forward);
+            if (comboIndex == comboLength - 1 && !finisherLanded)
+            {
+                finisherLanded = true;
+                pendingFinisher = blow;   // Raised after the scan, which shares its buffer with area hits.
+            }
         }
     }
 
@@ -853,6 +856,12 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             bool inRollFrames = stateTime >= 0.05f && stateTime <= rollDuration * 0.7f;
             if (PhaseOnRoll || inRollFrames)
             {
+                if (Time.time >= nextDodgeAt)
+                {
+                    nextDodgeAt = Time.time + rollDuration;   // Once per roll.
+                    BlowDodged?.Invoke();
+                }
+
                 return false;
             }
         }
@@ -864,12 +873,13 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         float damage = Mathf.Max(0f, info.Damage);
         bool guarded = state == State.Guard && Vector3.Dot(transform.forward, -incoming) > 0.25f;
 
-        if (guarded && parryArmed && Time.unscaledTime - guardPressedAt <= parryWindow)
+        if (guarded && parryArmed && Time.unscaledTime - guardPressedAt <= parryWindow + mods.ParryBonus)
         {
             IParryable parryable = info.Source != null ? info.Source.GetComponentInParent<IParryable>() : null;
             if (parryable != null)
             {
                 parryable.OnParried();
+                Parried?.Invoke();
                 GrantInvulnerability(0.25f);
                 return false;
             }
@@ -877,7 +887,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
         if (guarded)
         {
-            damage *= 1f - guardReduction;
+            damage *= 1f - Mathf.Min(0.9f, guardReduction + mods.Guard);
         }
 
         if (Time.time < shieldUntil)
@@ -889,6 +899,12 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
         health = Mathf.Max(0f, health - damage);
         DamageTaken?.Invoke(damage, info.Point);
+
+        if (health <= 0f && CheatDeath != null && CheatDeath())
+        {
+            health = Mathf.Max(1f, maxHealth * 0.25f);
+            GrantInvulnerability(1.5f);
+        }
 
         if (health <= 0f)
         {
@@ -902,10 +918,15 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         {
             poiseTaken += info.PoiseDamage;
             poiseResetAt = Time.time + 3f;
-            bool broken = info.IsHeavy || poiseTaken >= maxPoise;
+            bool broken = info.IsHeavy || poiseTaken >= maxPoise + mods.Toughness;
             if (broken)
             {
                 poiseTaken = 0f;
+            }
+
+            if (!broken && state == State.Attack && mods.Has(BodyPerk.Steadfast))
+            {
+                return true;   // The blow hurts, the swing goes on.
             }
 
             ChangeState(State.Stagger);
@@ -969,7 +990,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     {
         if (Time.time >= staminaResumeAt && !isSprinting)
         {
-            stamina = Mathf.Min(maxStamina, stamina + staminaRegen * Time.deltaTime);
+            stamina = Mathf.Min(maxStamina, stamina + staminaRegen * mods.StaminaRegen * Time.deltaTime);
         }
 
         if (exhausted && stamina >= maxStamina * 0.2f)

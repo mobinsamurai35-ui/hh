@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 
 /// <summary>Editor tools: bake LODs for heavy props and set the URP asset up for the city.</summary>
-public static class Ben10OptimizeMenu
+public static class LamplitOptimizeMenu
 {
     private const string Output = "Assets/Generated/PropLODs";
 
@@ -18,7 +18,7 @@ public static class Ben10OptimizeMenu
     };
 
     /// <summary>Writes "_LOD" prefabs to their own folder. The original prefabs stay as they are.</summary>
-    [MenuItem("Ben10/Bake Prop LODs")]
+    [MenuItem("Lamplit/Bake Prop LODs")]
     private static void BakeProps()
     {
         Directory.CreateDirectory(Output);
@@ -109,7 +109,7 @@ public static class Ben10OptimizeMenu
     }
 
     /// <summary>Shadow range for street level, plus ambient occlusion, decals and reflections on every renderer.</summary>
-    [MenuItem("Ben10/Set Up URP For The City")]
+    [MenuItem("Lamplit/Set Up URP For The City")]
     private static void SetUpUrp()
     {
         if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline))
@@ -144,7 +144,7 @@ public static class Ben10OptimizeMenu
 
 #if UNITY_7000_0_OR_NEWER
     /// <summary>Kept apart from the main setup: it replaces baked GI and is the most expensive feature here.</summary>
-    [MenuItem("Ben10/Add Surface Cache GI (test performance first)")]
+    [MenuItem("Lamplit/Add Surface Cache GI (test performance first)")]
     private static void AddSurfaceCache()
     {
         if (!(GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset pipeline)) return;

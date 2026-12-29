@@ -1,4 +1,4 @@
-# Ben10BellwoodUnity: 3D asset and Unity 7 pipeline rules
+# Lamplit: 3D asset and Unity 7 pipeline rules
 
 ## Environment
 - PC: Windows, Intel Core i7-13700K, 32 GB RAM, NVIDIA RTX 5070 (12 GB VRAM).
@@ -10,9 +10,10 @@
   variants, LODs, renames and batch exports.
 
 ## Design rule
-- Creatures, enemies, vehicles, devices and shops made for this game are original: their own name, shape and colours.
-- Packs in the project are used as they are, through `Ben10 > Link Character Packs` and
-  `Ben10 > Link Selected City Buildings`. Never edit a pack's own files.
+- Everything made for this game is original: its own name, shape and colours.
+- Every being is a shade of black with one light in it. No being has a bright body.
+- Packs in the project are used as they are, through `Lamplit > Link Character Packs` and
+  `Lamplit > Link Selected City Buildings`. Never edit a pack's own files.
 
 ## Coordinates and export
 - Blender: X = width, Y = depth (front = -Y), Z = up, ground = 0, metres, origin at the bottom centre.

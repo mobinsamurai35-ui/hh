@@ -9,7 +9,7 @@ using UnityEngine.UI;
 /// Menus come from FullMenusUI when present; otherwise K and number keys work here.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class BellwoodWorldUI : MonoBehaviour
+public sealed class WorldUI : MonoBehaviour
 {
     private sealed class Spot
     {
@@ -45,10 +45,10 @@ public sealed class BellwoodWorldUI : MonoBehaviour
     private LevelSystem level;
     private RelationshipSystem bonds;
     private QuestAndStoryManager quests;
-    private SmoothyShopAndBuffs shop;
+    private FoodStallsAndBuffs shop;
     private ActionPlayerController player;
-    private RexEventAndAllyAI rex;
-    private AlienAbilityController abilities;
+    private RivalEncounterAI rival;
+    private GuestAbilityController abilities;
     private FullMenusUI menus;
 
     private Font font;
@@ -69,6 +69,8 @@ public sealed class BellwoodWorldUI : MonoBehaviour
     private InteractableScanner scanner;
     private Text usePrompt;
     private GameObject usePanel;
+    private Text signText;
+    private GameObject signPanel;
     private string useText = string.Empty;
     private bool skillsOpen;
     private float nextRefresh;
@@ -78,13 +80,13 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         level = FindAnyObjectByType<LevelSystem>();
         bonds = FindAnyObjectByType<RelationshipSystem>();
         quests = FindAnyObjectByType<QuestAndStoryManager>();
-        shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
+        shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         player = FindAnyObjectByType<ActionPlayerController>();
         menus = FindAnyObjectByType<FullMenusUI>();
 
         if (level == null || bonds == null || quests == null || shop == null)
         {
-            Debug.LogError("BellwoodWorldUI needs the level, bond, quest and shop systems.", this);
+            Debug.LogError("WorldUI needs the level, bond, quest and shop systems.", this);
             enabled = false;
             return;
         }
@@ -98,6 +100,8 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         bonds.PerkTriggered += Say;
         quests.ChapterCompleted += OnChapter;
         quests.SideQuestCompleted += OnSideQuest;
+        if (MassProgression.Instance != null) MassProgression.Instance.Announced += Say;
+        if (BodySystem.Instance != null) BodySystem.Instance.Announced += Say;
         shop.Purchased += OnPurchased;
     }
 
@@ -118,9 +122,27 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         }
 
         if (shop != null) shop.Purchased -= OnPurchased;
-        if (rex != null) rex.BanterSpoken -= OnBanter;
-        if (abilities != null) abilities.QuoteSpoken -= OnQuote;
+        if (MassProgression.Instance != null) MassProgression.Instance.Announced -= Say;
+        if (BodySystem.Instance != null) BodySystem.Instance.Announced -= Say;
+        if (rival != null) rival.BanterSpoken -= OnBanter;
+        if (abilities != null)
+        {
+            abilities.QuoteSpoken -= OnQuote;
+            abilities.AbilityFailed -= Say;
+            abilities.SignChanged -= OnSign;
+        }
+
         if (scanner != null) scanner.PromptChanged -= OnUsePrompt;
+    }
+
+    /// <summary>Shows the letters as they are written, and the sign they spell.</summary>
+    private void OnSign(string word, GuestAbilityController.SignInfo sign)
+    {
+        signPanel.SetActive(word != null);
+        if (word == null) return;
+
+        string letters = word.Length == 0 ? "W  A  S  D" : string.Join("  ", word.ToCharArray());
+        signText.text = sign == null ? letters : letters + "     <color=#FFD43B><b>" + sign.Name.ToUpperInvariant() + "</b></color>";
     }
 
     private void OnUsePrompt(string value) => useText = value;
@@ -135,9 +157,9 @@ public sealed class BellwoodWorldUI : MonoBehaviour
 
     private void OnChapter(int number) => Say("CHAPTER " + number + " COMPLETE");
     private void OnSideQuest(QuestAndStoryManager.SideQuest quest) => Say(quest.Title + " complete!  +$" + quest.Money);
-    private void OnPurchased(ShopItem item, int price) => Say("Ben: " + item.Quote);
-    private void OnBanter(string line) => Say("Rex: " + line);
-    private void OnQuote(string line) => Say("Rath: " + line);
+    private void OnPurchased(ShopItem item, int price) => Say("Kian: " + item.Quote);
+    private void OnBanter(string line) => Say("Sable: " + line);
+    private void OnQuote(string line) => Say("" + line);
 
     private static string Title(string id) => char.ToUpperInvariant(id[0]) + id.Substring(1);
 
@@ -173,16 +195,21 @@ public sealed class BellwoodWorldUI : MonoBehaviour
             if (scanner != null) scanner.PromptChanged += OnUsePrompt;
         }
 
-        if (rex == null)
+        if (rival == null)
         {
-            rex = FindAnyObjectByType<RexEventAndAllyAI>();
-            if (rex != null) rex.BanterSpoken += OnBanter;
+            rival = FindAnyObjectByType<RivalEncounterAI>();
+            if (rival != null) rival.BanterSpoken += OnBanter;
         }
 
         if (abilities == null)
         {
-            abilities = FindAnyObjectByType<AlienAbilityController>();
-            if (abilities != null) abilities.QuoteSpoken += OnQuote;
+            abilities = FindAnyObjectByType<GuestAbilityController>();
+            if (abilities != null)
+            {
+                abilities.QuoteSpoken += OnQuote;
+                abilities.AbilityFailed += Say;
+                abilities.SignChanged += OnSign;
+            }
         }
     }
 
@@ -211,26 +238,26 @@ public sealed class BellwoodWorldUI : MonoBehaviour
 
     private void BuildWorld()
     {
-        AddContact("gwen", new Vector3(8.5f, 0.2f, -44f));
-        AddContact("kevin", new Vector3(-8.5f, 0.2f, -46f));
-        AddContact("max", new Vector3(8.5f, 0.2f, -14f));
-        AddContact("julie", new Vector3(-8.5f, 0.2f, 4f));
-        AddContact("baumann", new Vector3(-8.5f, 0.2f, 22f));
-        AddContact("jimmy", new Vector3(8.5f, 0.2f, 40f));
-        AddVenue("Mr. Smoothy", ShopVenue.MrSmoothy, new Vector3(10f, 0.2f, -35f), Emerald);
-        AddVenue("Burger Shack", ShopVenue.BurgerShack, new Vector3(-9f, 0.2f, -20f), new Color(1f, 0.4f, 0.1f));
-        AddVenue("Coffee Cart", ShopVenue.CoffeeCart, new Vector3(-9f, 0.2f, 34f), Gold);
+        AddContact("tara", new Vector3(8.5f, 0.2f, -44f));
+        AddContact("ilse", new Vector3(-8.5f, 0.2f, -46f));
+        AddContact("adaeze", new Vector3(8.5f, 0.2f, -14f));
+        AddContact("mina", new Vector3(-8.5f, 0.2f, 4f));
+        AddContact("yun", new Vector3(-8.5f, 0.2f, 22f));
+        AddContact("pim", new Vector3(8.5f, 0.2f, 40f));
+        AddVenue("Cloud Cup", ShopVenue.CloudCup, new Vector3(10f, 0.2f, -35f), Emerald);
+        AddVenue("Third Rail Diner", ShopVenue.ThirdRail, new Vector3(-9f, 0.2f, -20f), new Color(1f, 0.4f, 0.1f));
+        AddVenue("Yun's Tea Cart", ShopVenue.TeaCart, new Vector3(-9f, 0.2f, 34f), Gold);
 
         if (menus != null)
         {
             Vector3 arcade = new Vector3(9f, 0.2f, 26f);
-            spots.Add(new Spot { Label = "Sumo Slammers", Arcade = true, Position = arcade });
-            AddBeacon("Sumo Slammers", arcade, Gold);
+            spots.Add(new Spot { Label = "Crane Dancers", Arcade = true, Position = arcade });
+            AddBeacon("Crane Dancers", arcade, Gold);
         }
 
-        AddPickups("smoothy", new Color(1f, 0.35f, 0.65f),
+        AddPickups("cloudcup", new Color(1f, 0.35f, 0.65f),
             new Vector3(-9f, 1f, -28f), new Vector3(-86f, 1f, 38f), new Vector3(226f, 1f, -112f));
-        AddPickups("kevin", new Color(0.2f, 0.8f, 1f),
+        AddPickups("ilse", new Color(0.2f, 0.8f, 1f),
             new Vector3(9f, 1f, -52f), new Vector3(38f, 1f, -86f), new Vector3(156f, 1f, -182f));
 
         foreach (Vector3 landmark in quests.Landmarks)
@@ -299,12 +326,12 @@ public sealed class BellwoodWorldUI : MonoBehaviour
             }
         }
 
-        bool jimmyDone = quests.IsCompleted("jimmy");
+        bool signalsDone = quests.IsCompleted("pim");
         for (int i = 0; i < landmarkRings.Count; i++)
         {
             bool taken = false;
-            foreach (int shot in quests.JimmyShots) taken |= shot == i;
-            landmarkRings[i].SetActive(!jimmyDone && !taken);
+            foreach (int shot in quests.SignalSpots) taken |= shot == i;
+            landmarkRings[i].SetActive(!signalsDone && !taken);
         }
 
         Camera view = Camera.main;
@@ -319,10 +346,10 @@ public sealed class BellwoodWorldUI : MonoBehaviour
 
     private Spot NearestSpot()
     {
-        if (rex != null && rex.State == RexEventAndAllyAI.RexState.Ally &&
-            (rex.transform.position - player.transform.position).sqrMagnitude < 9f)
+        if (rival != null && rival.State == RivalEncounterAI.RivalState.Ally &&
+            (rival.transform.position - player.transform.position).sqrMagnitude < 9f)
         {
-            return new Spot { Label = "Rex", Contact = "rex" };
+            return new Spot { Label = "Sable", Contact = "sable" };
         }
 
         foreach (Spot spot in spots)
@@ -386,7 +413,7 @@ public sealed class BellwoodWorldUI : MonoBehaviour
             }
             else if (openShop != null)
             {
-                ShopItem[] items = System.Array.FindAll(SmoothyShopAndBuffs.Items, x => x.Venue == openShop.Venue);
+                ShopItem[] items = System.Array.FindAll(FoodStallsAndBuffs.Items, x => x.Venue == openShop.Venue);
                 if (i < items.Length && !shop.Buy(items[i].Id)) Say("Not enough cash.");
             }
 
@@ -402,7 +429,9 @@ public sealed class BellwoodWorldUI : MonoBehaviour
 
         StringBuilder text = new StringBuilder();
         text.Append("<color=#FFD43B><b>").Append(level.RankName.ToUpperInvariant()).Append("</b></color>\n");
-        text.Append('$').Append(level.Money).Append("    <color=#869E93>FAME</color> ").Append(level.Fame);
+        text.Append('$').Append(level.Money).Append("    <color=#869E93>HOPE</color> ").Append(level.Hope);
+        MassProgression growth = MassProgression.Instance;
+        if (growth != null) text.Append("    <color=#B9A8FF>MASS</color> ").Append(growth.Mass);
         if (level.SkillPoints > 0) text.Append("    <color=#39FF14>K  ").Append(level.SkillPoints).Append(" SP</color>");
 
         status.text = text.ToString();
@@ -466,7 +495,7 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         StringBuilder text = new StringBuilder();
         if (skillsOpen)
         {
-            string[] names = { "Vitality (+HP)", "Charge (+Energy)", "Power (+Damage)", "Agility (+Speed)", "Ultimate" };
+            string[] names = { "Vitality (+HP)", "Charge (+Energy)", "Power (+Damage)", "Agility (+Speed)", "Awakened" };
             text.Append("<color=#FFD43B><b>SKILLS</b></color>   ").Append(level.SkillPoints).Append(" points\n");
             for (int i = 0; i < names.Length; i++)
             {
@@ -478,7 +507,7 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         {
             text.Append("<color=#FFD43B><b>").Append(openShop.Label.ToUpperInvariant()).Append("</b></color>\n");
             int number = 1;
-            foreach (ShopItem item in SmoothyShopAndBuffs.Items)
+            foreach (ShopItem item in FoodStallsAndBuffs.Items)
             {
                 if (item.Venue != openShop.Venue) continue;
 
@@ -545,6 +574,9 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         menu = CreateCard(new Vector2(1f, 0.5f), new Vector2(-32f, -60f), new Vector2(390f, 390f), out menuPanel);
         usePrompt = CreateCard(new Vector2(0.5f, 0f), new Vector2(0f, 144f), new Vector2(520f, 42f), out usePanel);
         usePrompt.alignment = TextAnchor.MiddleCenter;
+        signText = CreateCard(new Vector2(0.5f, 0.5f), new Vector2(0f, -150f), new Vector2(420f, 46f), out signPanel);
+        signText.alignment = TextAnchor.MiddleCenter;
+        signPanel.SetActive(false);
         promptPanel.SetActive(false);
         usePanel.SetActive(false);
         menuPanel.SetActive(false);

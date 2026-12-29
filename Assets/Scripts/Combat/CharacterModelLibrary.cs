@@ -5,7 +5,7 @@ using UnityEngine;
 [Serializable]
 public sealed class CharacterModel
 {
-    [Tooltip("Enemy or form id: latch_raider, kiln_brute, needle_warden, psyphon, tollwarden...")]
+    [Tooltip("Enemy or form id: latch_raider, kiln_brute, needle_warden, auctioneer, king, tollwarden...")]
     public string id;
     public GameObject prefab;
     [Tooltip("States: Idle, Walk, Run, Attack1-3, Heavy, Dodge, Guard, Hit, Death. Missing ones are skipped.")]
@@ -16,7 +16,7 @@ public sealed class CharacterModel
 
 /// <summary>
 /// Which model each fighter wears. Lives at Resources/CharacterModels. Fill it by hand,
-/// or with Ben10 > Link Character Packs, which fits the packs already in the project to these roles.
+/// or with Lamplit > Link Character Packs, which fits the packs already in the project to these roles.
 /// </summary>
 public sealed class CharacterModelLibrary : ScriptableObject
 {

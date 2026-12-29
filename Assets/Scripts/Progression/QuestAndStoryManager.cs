@@ -20,7 +20,7 @@ public sealed class QuestData
     public List<QuestEntry> side = new List<QuestEntry>();
 }
 
-/// <summary>Six-chapter main story and five side quests.</summary>
+/// <summary>Eight-chapter main story and five side quests.</summary>
 [DisallowMultipleComponent]
 public sealed class QuestAndStoryManager : MonoBehaviour
 {
@@ -33,6 +33,11 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         public int Target = 1;     // Otherwise: number of enemies to defeat.
         public int Money;
         public int Xp;
+        public int Mass;
+        public int Core;           // Mass in the boss's core, offered to the player as a choice.
+        public string Graft;       // Given when the chapter ends.
+        public string Speaker;     // Who talks when the chapter ends.
+        public string[] Lines;
     }
 
     public sealed class SideQuest
@@ -43,29 +48,46 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         public int Target;
         public int Money;
         public int Xp;
-        public int Fame;
+        public int Hope;
     }
 
     public static readonly Chapter[] Chapters =
     {
-        new Chapter { Title = "Smoothies with Gwen", Objective = "Talk to Gwen", ChatWith = "gwen", Money = 15, Xp = 120 },
-        new Chapter { Title = "Knights at Beacon Docks", Objective = "Defeat enemies", Target = 3, Money = 30, Xp = 200 },
-        new Chapter { Title = "Plumber HQ", Objective = "Talk to Max for your blaster", ChatWith = "max", Money = 20, Xp = 150 },
-        new Chapter { Title = "Psyphon in the Park", Objective = "Defeat Psyphon", Boss = "PSYPHON", Money = 50, Xp = 350 },
-        new Chapter { Title = "SevenSeven's Alley", Objective = "Defeat SevenSeven", Boss = "SEVENSEVEN", Money = 60, Xp = 450 },
-        new Chapter { Title = "Aggregor Unbound", Objective = "Defeat Ultimate Aggregor", Boss = "AGGREGOR", Money = 120, Xp = 900 }
+        new Chapter { Title = "The Boy Who Weighs Nothing", Objective = "Talk to Tara", ChatWith = "tara", Money = 20, Xp = 120, Mass = 40,
+            Speaker = "Tara", Lines = new[] {
+                "They came round with the scales again tonight. Every soul in Vesper has some dark in it, and the Court writes down how much.",
+                "The King carries more than the rest of us together. That is all a king is.",
+                "And you, Kian. The needle does not move for you. It never has. So stay off the docks." } },
+        new Chapter { Title = "Collectors at Beacon Docks", Objective = "Stop the dock raiders", Target = 3, Money = 35, Xp = 200, Mass = 60,
+            Speaker = "Flicker", Lines = new[] {
+                "You have room. Do you know how rare that is? Everyone else is full of themselves.",
+                "I am a being. We are what the dark was before it was money. They pull us out of the lamps and press us flat.",
+                "Carry us, and we will lend you hands." } },
+        new Chapter { Title = "The Astronomer's Scale", Objective = "Talk to Adaeze", ChatWith = "adaeze", Money = 25, Xp = 150, Mass = 60,
+            Speaker = "Adaeze", Lines = new[] {
+                "I was dismissed for counting. The city loses a little dark every night, and the palace gains exactly that much.",
+                "Take the Arc Lamp. It only points at what is there. For the Court, that is an insult." } },
+        new Chapter { Title = "Going, Going", Objective = "Defeat the Auctioneer", Boss = "AUCTIONEER", Money = 60, Xp = 350, Mass = 120, Core = 260 },
+        new Chapter { Title = "Under Ilse's Lamp", Objective = "Talk to Ilse", ChatWith = "ilse", Money = 20, Xp = 150, Mass = 60, Graft = "basalt_skin",
+            Speaker = "Ilse", Lines = new[] {
+                "Dark can be worked, like iron. A finger here, a nerve there. I call them grafts.",
+                "Your body has a limit. I will let you go past it, because you will anyway. Expect to break sooner.",
+                "The first one is free. Press P when you want the rest." } },
+        new Chapter { Title = "Madame Latch Keeps Everything", Objective = "Defeat Madame Latch", Boss = "MADAME LATCH", Money = 80, Xp = 450, Mass = 180, Core = 420 },
+        new Chapter { Title = "The Appraiser Sets a Price", Objective = "Defeat the Appraiser", Boss = "APPRAISER", Money = 120, Xp = 700, Mass = 260, Core = 700 },
+        new Chapter { Title = "The Heaviest Man Alive", Objective = "Face the King", Boss = "KING", Money = 300, Xp = 1500, Mass = 600, Core = 1500 }
     };
 
     public static readonly SideQuest[] SideQuests =
     {
-        new SideQuest { Id = "smoothy", Title = "Spilled Shipment", Objective = "Recover smoothy crates", Target = 3, Money = 50, Xp = 100 },
-        new SideQuest { Id = "kevin", Title = "Need for Nitro", Objective = "Find turbo parts", Target = 3, Money = 60, Xp = 100 },
-        new SideQuest { Id = "julie", Title = "Scout Sweep", Objective = "Destroy scout bots", Target = 3, Money = 45, Xp = 120 },
-        new SideQuest { Id = "baumann", Title = "Alley Trouble", Objective = "Stop alley thugs", Target = 4, Money = 40, Xp = 140, Fame = 15 },
-        new SideQuest { Id = "jimmy", Title = "Hero Shots", Objective = "Transform at landmarks", Target = 3, Money = 55, Xp = 120, Fame = 50 }
+        new SideQuest { Id = "cloudcup", Title = "Spilled Delivery", Objective = "Recover Cloud Cup crates", Target = 3, Money = 50, Xp = 100 },
+        new SideQuest { Id = "ilse", Title = "Parts That Fell Off", Objective = "Find Ilse's tram parts", Target = 3, Money = 60, Xp = 100 },
+        new SideQuest { Id = "mina", Title = "Too Close to the Flame", Objective = "Put out the Court's lampflies", Target = 3, Money = 45, Xp = 120 },
+        new SideQuest { Id = "yun", Title = "The Alley Behind the Tea", Objective = "Stop the alley wreckers", Target = 4, Money = 40, Xp = 140, Hope = 15 },
+        new SideQuest { Id = "pim", Title = "Dead Air", Objective = "Wake a being at the landmarks", Target = 3, Money = 55, Xp = 120, Hope = 50 }
     };
 
-    [Tooltip("Transform within 10 m of each for Jimmy's quest.")]
+    [Tooltip("Transform within 10 m of each for Pim's quest.")]
     [SerializeField] private Vector3[] landmarks =
     {
         new Vector3(9f, 0f, -37f), CityMap.ParkGreen, CityMap.CivicSquare
@@ -75,12 +97,12 @@ public sealed class QuestAndStoryManager : MonoBehaviour
     private readonly Dictionary<GameObject, string> trackedEnemies = new Dictionary<GameObject, string>();
     private readonly HashSet<StoryBossAI> trackedBosses = new HashSet<StoryBossAI>();
     private readonly List<string> defeatedBosses = new List<string>();
-    private readonly List<int> jimmyShots = new List<int>();
+    private readonly List<int> signalSpots = new List<int>();
 
     private LevelSystem level;
     private RelationshipSystem bonds;
-    private UltimatrixFormManager forms;
-    private AlienAbilityController abilities;
+    private GuestManager forms;
+    private GuestAbilityController abilities;
     private int chapterIndex;
     private int chapterProgress;
     private float nextScan;
@@ -90,18 +112,18 @@ public sealed class QuestAndStoryManager : MonoBehaviour
     public event Action ProgressChanged;
 
     public IReadOnlyList<Vector3> Landmarks => landmarks;
-    public IReadOnlyList<int> JimmyShots => jimmyShots;
+    public IReadOnlyList<int> SignalSpots => signalSpots;
     public bool StoryComplete => chapterIndex >= Chapters.Length;
     public Chapter CurrentChapter => StoryComplete ? null : Chapters[chapterIndex];
     public int ChapterNumber => Mathf.Min(chapterIndex + 1, Chapters.Length);
     public int ChapterProgress => chapterProgress;
 
-    public bool HasVipDiscount => IsCompleted("smoothy");
-    public bool HasNitro => IsCompleted("kevin");
-    public bool HasShipAlly => IsCompleted("julie");
-    public bool PlumberBlasterUnlocked => chapterIndex >= 3;
-    public float BonusMaxHealth => IsCompleted("smoothy") ? 20f : 0f;
-    public float BonusMaxEnergy => IsCompleted("julie") ? 25f : 0f;
+    public bool HasVipDiscount => IsCompleted("cloudcup");
+    public bool HasNitro => IsCompleted("ilse");
+    public bool HasWick => IsCompleted("mina");
+    public bool ArcLampUnlocked => chapterIndex >= 3;
+    public float BonusMaxHealth => IsCompleted("cloudcup") ? 20f : 0f;
+    public float BonusMaxEnergy => IsCompleted("mina") ? 25f : 0f;
 
     private void Awake()
     {
@@ -152,7 +174,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
             {
                 level.AddMoney(quest.Money);
                 level.AddXp(quest.Xp);
-                level.AddFame(quest.Fame);
+                level.AddHope(quest.Hope);
             }
 
             SideQuestCompleted?.Invoke(quest);
@@ -224,6 +246,14 @@ public sealed class QuestAndStoryManager : MonoBehaviour
             level.AddXp(done.Xp);
         }
 
+        MassProgression growth = MassProgression.Instance;
+        if (growth != null)
+        {
+            growth.AddMass(done.Mass, done.Title);
+            if (done.Core > 0) growth.OfferCore(done.Core);
+        }
+
+        if (done.Graft != null && BodySystem.Instance != null) BodySystem.Instance.Give(done.Graft);
         UnlockBlaster();
         ChapterCompleted?.Invoke(number);
         ProgressChanged?.Invoke();
@@ -232,15 +262,15 @@ public sealed class QuestAndStoryManager : MonoBehaviour
 
     private void UnlockBlaster()
     {
-        if (PlumberBlasterUnlocked && abilities != null)
+        if (ArcLampUnlocked && abilities != null)
         {
-            abilities.UnlockPlumberBlaster();
+            abilities.UnlockArcLamp();
         }
     }
 
-    private void OnTransformed(string id, bool ultimate)
+    private void OnTransformed(string id, bool awakened)
     {
-        if (forms == null || IsCompleted("jimmy"))
+        if (forms == null || IsCompleted("pim"))
         {
             return;
         }
@@ -249,10 +279,10 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         {
             Vector3 offset = forms.transform.position - landmarks[i];
             offset.y = 0f;
-            if (offset.sqrMagnitude <= 100f && !jimmyShots.Contains(i))
+            if (offset.sqrMagnitude <= 100f && !signalSpots.Contains(i))
             {
-                jimmyShots.Add(i);
-                ReportProgress("jimmy");
+                signalSpots.Add(i);
+                ReportProgress("pim");
                 return;
             }
         }
@@ -269,13 +299,13 @@ public sealed class QuestAndStoryManager : MonoBehaviour
 
         if (forms == null)
         {
-            forms = FindAnyObjectByType<UltimatrixFormManager>();
+            forms = FindAnyObjectByType<GuestManager>();
             if (forms != null) forms.FormTransformedAudio += OnTransformed;
         }
 
         if (abilities == null)
         {
-            abilities = FindAnyObjectByType<AlienAbilityController>();
+            abilities = FindAnyObjectByType<GuestAbilityController>();
             UnlockBlaster();
         }
 
@@ -302,7 +332,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         foreach (GameObject enemy in found)
         {
             if (!trackedEnemies.ContainsKey(enemy) && enemy.GetComponent<StoryBossAI>() == null &&
-                enemy.GetComponent<RexEventAndAllyAI>() == null &&
+                enemy.GetComponent<RivalEncounterAI>() == null &&
                 enemy.GetComponent<IHealthBarSource>() is IHealthBarSource source && source.HealthNormalized > 0f)
             {
                 trackedEnemies.Add(enemy, enemy.name.ToUpperInvariant());
@@ -329,18 +359,18 @@ public sealed class QuestAndStoryManager : MonoBehaviour
     private void OnEnemyDefeated(string enemyName)
     {
         if (level != null) level.AddXp(40);
-        if (enemyName.Contains("SCOUT")) ReportProgress("julie");
-        if (enemyName.Contains("THUG")) ReportProgress("baumann");
+        if (MassProgression.Instance != null) MassProgression.Instance.OnEnemyDefeated(enemyName);
+        if (enemyName.Contains("LAMPFLY")) ReportProgress("mina");
+        if (enemyName.Contains("WRECKER")) ReportProgress("yun");
 
         Chapter chapter = CurrentChapter;
-        if (chapter != null && chapter.Boss == null && chapter.ChatWith == null)
+        if (chapter != null && chapter.Boss == null && chapter.ChatWith == null && enemyName.Contains("RAIDER"))
         {
             chapterProgress++;
             if (chapterProgress >= chapter.Target) CompleteChapter();
             else ProgressChanged?.Invoke();
         }
 
-        // Boss chapters count only StoryBossAI, so the placeholder "AGGREGOR" grunt cannot skip CH6.
     }
 
     public QuestData Capture()
@@ -353,7 +383,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
 
     public List<int> CaptureShots()
     {
-        return new List<int>(jimmyShots);
+        return new List<int>(signalSpots);
     }
 
     public void Restore(QuestData data, List<int> shots)
@@ -365,8 +395,8 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         }
 
         defeatedBosses.Clear();
-        jimmyShots.Clear();
-        if (shots != null) jimmyShots.AddRange(shots);
+        signalSpots.Clear();
+        if (shots != null) signalSpots.AddRange(shots);
 
         data = data ?? new QuestData();
         chapterIndex = Mathf.Clamp(data.chapterIndex, 0, Chapters.Length);

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 /// <summary>Dial carousel and playlist menu (B). Add it to an empty GameObject.</summary>
 [DefaultExecutionOrder(300)]
-public sealed class UltimatrixDialMenuUI : MonoBehaviour
+public sealed class GuestWheelUI : MonoBehaviour
 {
     private sealed class Card
     {
@@ -20,7 +20,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         public readonly List<Text> ChipLabels = new List<Text>();
     }
 
-    [SerializeField] private UltimatrixFormManager formManager;
+    [SerializeField] private GuestManager formManager;
     [SerializeField] private ActionPlayerController player;
     [SerializeField] private TargetLockCamera cameraRig;
     [SerializeField] private bool pauseWhilePlaylistOpen = true;
@@ -64,7 +64,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
     {
         if (formManager == null)
         {
-            formManager = FindAnyObjectByType<UltimatrixFormManager>();
+            formManager = FindAnyObjectByType<GuestManager>();
         }
 
         if (player == null)
@@ -87,7 +87,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
             cameraRig = FindAnyObjectByType<TargetLockCamera>();
         }
 
-        MinimalUltimatrixHUD hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+        LampHUD hud = FindAnyObjectByType<LampHUD>();
         if (hud != null)
         {
             hud.SuppressDialPreview = true;
@@ -113,7 +113,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
 
         if (playlist != null && PlaylistOpen)
         {
-            ClosePlaylist();
+            CloseRoster();
         }
 
         OnDialClosed();
@@ -135,7 +135,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
             }
             else if (keys.bKey.wasPressedThisFrame)
             {
-                OpenPlaylist();
+                OpenRoster();
             }
         }
 
@@ -153,7 +153,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         if (closeRequested)
         {
             closeRequested = false;
-            ClosePlaylist();
+            CloseRoster();
         }
     }
 
@@ -246,12 +246,12 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         card.Drain.color = !human && formManager.IsLowEnergy ? Warning : Muted;
 
         List<string> tags = new List<string>();
-        if (human) tags.Add("HUMAN");
+        if (human) tags.Add("KIAN");
         if (settings.CanFly) tags.Add("FLY");
         if (settings.PhaseOnRoll) tags.Add("PHASE");
         if (settings.RollDamage > 0f) tags.Add("ROLL");
         if (settings.Scale >= 1.7f) tags.Add("GIANT");
-        if (form.hasUltimate) tags.Add("ULT READY");
+        if (form.hasAwakened) tags.Add("CAN AWAKEN");
 
         const float width = 84f;
         for (int i = 0; i < card.Chips.Count; i++)
@@ -261,7 +261,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
             if (used)
             {
                 card.ChipLabels[i].text = tags[i];
-                card.ChipLabels[i].color = tags[i] == "ULT READY" ? Cyan : Emerald;
+                card.ChipLabels[i].color = tags[i] == "CAN AWAKEN" ? Cyan : Emerald;
                 card.Chips[i].rectTransform.anchoredPosition =
                     new Vector2((i - (tags.Count - 1) * 0.5f) * (width + 6f), -48f);
             }
@@ -297,7 +297,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Playlist
 
-    public void OpenPlaylist()
+    public void OpenRoster()
     {
         if (player == null || formManager == null || PlaylistOpen || player.IsDead)
         {
@@ -333,7 +333,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         RefreshGrid();
     }
 
-    private void ClosePlaylist()
+    private void CloseRoster()
     {
         playlist.SetActive(false);
 
@@ -449,12 +449,12 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         Text hint = CreateText(strip.transform, new Vector2(0f, -148f), new Vector2(940f, 24f), 15, Muted);
         dialHint = hint.gameObject;
         hint.text =
-            "Scroll / Arrows = Cycle    Click / Enter = Slam!    Esc = Cancel    B = Playlist Menu";
+            "Scroll / Arrows = Cycle    Click / Enter = Slam!    Esc = Cancel    B = Beings";
 
         Image button = CreatePanel(strip.transform, new Vector2(385f, 135f), new Vector2(150f, 36f),
             Panel, Cyan, out Image border);
-        CreateText(button.transform, Vector2.zero, new Vector2(140f, 30f), 16, Cyan).text = "PLAYLIST";
-        AddButton(button, border, OpenPlaylist);
+        CreateText(button.transform, Vector2.zero, new Vector2(140f, 30f), 16, Cyan).text = "BEINGS";
+        AddButton(button, border, OpenRoster);
         playlistButton = button.gameObject;
     }
 
@@ -505,7 +505,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
 
         Image window = CreatePanel(shade.transform, Vector2.zero, new Vector2(1360f, 800f), Panel, Emerald, out _);
         Text heading = CreateText(window.transform, new Vector2(0f, 355f), new Vector2(700f, 50f), 34, Soft);
-        heading.text = "ALIEN PLAYLIST";
+        heading.text = "BEINGS";
         heading.gameObject.AddComponent<UITracking>().spacing = 10f;
         counter = CreateText(window.transform, new Vector2(0f, 310f), new Vector2(600f, 30f), 22, Emerald);
 

@@ -12,20 +12,20 @@ public sealed class FormDefinition
     public bool isInActiveDial = true;
     public Color color = new Color(0.3f, 1f, 0.35f);
     public FormSettings settings = new FormSettings();
-    public bool hasUltimate;
-    public FormSettings ultimateSettings = new FormSettings();
+    public bool hasAwakened;
+    public FormSettings awakenedSettings = new FormSettings();
 
     public string DisplayName => settings.DisplayName;
 }
 
 /// <summary>
 /// Three-step dial: open (Tab), cycle (wheel, arrows, A/D), confirm (LMB, Enter, F).
-/// Esc or RMB cancels. T reverts to human. U or R toggles Ultimate.
+/// Esc or RMB cancels. T reverts to human. U or R toggles Awakened.
 /// Runs after the player so dial clicks never leak into attacks.
 /// </summary>
 [DefaultExecutionOrder(100)]
 [DisallowMultipleComponent]
-public sealed class UltimatrixFormManager : MonoBehaviour
+public sealed class GuestManager : MonoBehaviour
 {
     [SerializeField] private ActionPlayerController player;
     [SerializeField] private List<FormDefinition> forms = CreateDefaultRoster();
@@ -39,10 +39,10 @@ public sealed class UltimatrixFormManager : MonoBehaviour
     [Header("Energy")]
     [SerializeField] private float maxEnergy = 100f;
     [SerializeField] private float drainPerSecond = 2.5f;
-    [SerializeField] private float ultimateDrainPerSecond = 6f;
+    [SerializeField] private float awakenedDrainPerSecond = 6f;
     [SerializeField] private float rechargePerSecond = 7f;
     [SerializeField] private float transformCost = 5f;
-    [SerializeField] private float ultimateCost = 10f;
+    [SerializeField] private float awakenedCost = 10f;
     [SerializeField] private float minimumToTransform = 10f;
     [SerializeField, Range(0f, 1f)] private float lowEnergyThreshold = 0.22f;
 
@@ -64,7 +64,7 @@ public sealed class UltimatrixFormManager : MonoBehaviour
     public bool IsDialOpen { get; private set; }
     public bool CapturesInput => IsDialOpen || dialClosedFrame == Time.frameCount;
     public bool IsTransformed => current != null;
-    public bool IsUltimate { get; private set; }
+    public bool IsAwakened { get; private set; }
     public FormDefinition CurrentForm => current ?? humanSlot;
     public float Energy => energy;
     public float EnergyNormalized => maxEnergy > 0f ? energy / maxEnergy : 0f;
@@ -84,14 +84,14 @@ public sealed class UltimatrixFormManager : MonoBehaviour
     private float baseMaxEnergy;
     private float rechargeScale = 1f;
     private float drainScale = 1f;
-    private float ultimateDrainScale = 1f;
+    private float awakenedDrainScale = 1f;
 
     /// <summary>Progression bonuses. Safe to call repeatedly with the same values.</summary>
-    public void SetExternalStats(float bonusMaxEnergy, float recharge, float drain, float ultimateDrain)
+    public void SetExternalStats(float bonusMaxEnergy, float recharge, float drain, float awakenedDrain)
     {
         rechargeScale = recharge;
         drainScale = drain;
-        ultimateDrainScale = ultimateDrain;
+        awakenedDrainScale = awakenedDrain;
         if (baseMaxEnergy <= 0f)
         {
             return;
@@ -109,9 +109,9 @@ public sealed class UltimatrixFormManager : MonoBehaviour
 
     public int MaxActiveSlots => maxActiveSlots;
 
-    public float GetDrainPerSecond(bool ultimate)
+    public float GetDrainPerSecond(bool awakened)
     {
-        return ultimate ? ultimateDrainPerSecond : drainPerSecond;
+        return awakened ? awakenedDrainPerSecond : drainPerSecond;
     }
 
     /// <summary>Dial slot by index, wrapping around. Null if the dial was never opened.</summary>
@@ -131,7 +131,7 @@ public sealed class UltimatrixFormManager : MonoBehaviour
     {
         id = "human",
         color = Color.white,
-        settings = new FormSettings { DisplayName = "Ben" }
+        settings = new FormSettings { DisplayName = "Kian" }
     };
 
     private FormDefinition current;
@@ -153,7 +153,7 @@ public sealed class UltimatrixFormManager : MonoBehaviour
 
         if (player == null)
         {
-            Debug.LogError("UltimatrixFormManager needs an ActionPlayerController.", this);
+            Debug.LogError("GuestManager needs an ActionPlayerController.", this);
             enabled = false;
             return;
         }
@@ -224,7 +224,7 @@ public sealed class UltimatrixFormManager : MonoBehaviour
         }
         else if (keys.uKey.wasPressedThisFrame || keys.rKey.wasPressedThisFrame)
         {
-            ToggleUltimate();
+            ToggleAwakened();
         }
     }
 
@@ -402,7 +402,7 @@ public sealed class UltimatrixFormManager : MonoBehaviour
         }
 
         current = null;
-        IsUltimate = false;
+        IsAwakened = false;
         player.SetForm(null);
         TransformFlashRequested?.Invoke(new Color(1f, 0.2f, 0.15f), 0.35f);
         FormChanged?.Invoke(humanSlot);
@@ -421,33 +421,34 @@ public sealed class UltimatrixFormManager : MonoBehaviour
         LowEnergyWarningChanged?.Invoke(active);
     }
 
-    public bool ToggleUltimate()
+    public bool ToggleAwakened()
     {
-        if (!IsTransformed || !current.hasUltimate || player.IsDead)
+        if (!IsTransformed || !current.hasAwakened || player.IsDead ||
+            (!IsAwakened && MassProgression.Instance != null && !MassProgression.Instance.CanAwaken(current.id)))
         {
             return false;
         }
 
-        if (!IsUltimate)
+        if (!IsAwakened)
         {
-            if (energy <= ultimateCost)
+            if (energy <= awakenedCost)
             {
                 return false;
             }
 
-            energy -= ultimateCost;
+            energy -= awakenedCost;
         }
 
-        Apply(current, !IsUltimate);
+        Apply(current, !IsAwakened);
         return true;
     }
 
-    private void Apply(FormDefinition definition, bool ultimate)
+    private void Apply(FormDefinition definition, bool awakened)
     {
         current = definition;
-        IsUltimate = ultimate;
-        FormSettings settings = ultimate ? definition.ultimateSettings : definition.settings;
-        settings.IsUltimate = ultimate;
+        IsAwakened = awakened;
+        FormSettings settings = awakened ? definition.awakenedSettings : definition.settings;
+        settings.IsAwakened = awakened;
         if (settings.Prefab == null)
         {
             CharacterModel model = CharacterModelLibrary.Find(definition.id);
@@ -455,11 +456,11 @@ public sealed class UltimatrixFormManager : MonoBehaviour
         }
 
         player.SetForm(settings);
-        player.MotionColor = UIFormStyles.For(definition.id, ultimate).Bright;
+        player.MotionColor = UIFormStyles.For(definition.id, awakened).Bright;
         player.GrantInvulnerability(0.8f);
-        TransformFlashRequested?.Invoke(ultimate ? Color.cyan : definition.color, 0.45f);
+        TransformFlashRequested?.Invoke(awakened ? Color.cyan : definition.color, 0.45f);
         FormChanged?.Invoke(definition);
-        FormTransformedAudio?.Invoke(definition.id, ultimate);
+        FormTransformedAudio?.Invoke(definition.id, awakened);
     }
 
     private void TickEnergy()
@@ -470,9 +471,10 @@ public sealed class UltimatrixFormManager : MonoBehaviour
             return;
         }
 
-        float drain = IsUltimate
-            ? ultimateDrainPerSecond * ultimateDrainScale
+        float drain = IsAwakened
+            ? awakenedDrainPerSecond * awakenedDrainScale
             : drainPerSecond * drainScale;
+        if (MassProgression.Instance != null) drain *= MassProgression.Instance.DrainMultiplier(current.id);
         energy = Mathf.Max(0f, energy - drain * Time.deltaTime);
         if (energy <= 0f)
         {
@@ -546,41 +548,30 @@ public sealed class UltimatrixFormManager : MonoBehaviour
 
     private static List<FormDefinition> CreateDefaultRoster()
     {
+        // Every being is a shade of black with one light in it. Only Flicker is awake at the start;
+        // MassProgression wakes the rest.
         return new List<FormDefinition>
         {
-            Make("heatblast", "Heatblast", 1.1f, 1f, 1.3f),
-            Make("four_arms", "Four Arms", 1.4f, 0.9f, 1.6f),
-            Make("xlr8", "XLR8", 1f, 1.8f, 0.9f),
-            Make("diamondhead", "Diamondhead", 1.15f, 0.95f, 1.35f),
-            Make("humungousaur", "Humungousaur", 1.8f, 0.85f, 1.8f, ultimate: true),
-            Make("swampfire", "Swampfire", 1.2f, 1f, 1.3f, ultimate: true),
-            Make("big_chill", "Big Chill", 1.2f, 1.1f, 1.1f, true, true, ultimate: true),
-            Make("jetray", "Jetray", 1f, 1.4f, 1f, true, ultimate: true),
-            Make("chromastone", "Chromastone", 1.2f, 1f, 1.2f, ultimate: true, inDial: false),
-            Make("brainstorm", "Brainstorm", 0.8f, 0.95f, 1f, ultimate: true, inDial: false),
-            Make("rath", "Rath", 1.35f, 1.15f, 1.5f, ultimate: true, inDial: false),
-            Make("cannonbolt", "Cannonbolt", 1.3f, 1.1f, 1.2f, rollDamage: 25f, ultimate: true),
-            Make("way_big", "Way Big", 3.1f, 0.8f, 3f),
-            Make("echo_echo", "Echo Echo", 0.6f, 1.1f, 0.9f, ultimate: true, inDial: false),
-            Make("spidermonkey", "Spidermonkey", 0.9f, 1.35f, 1f, ultimate: true, inDial: false),
-            Make("grey_matter", "Grey Matter", 0.35f, 1.1f, 0.4f, inDial: false),
-
-            // Original forms, designed for this game. Design sheets are in Tools/assets_specs.
-            Make("tollwarden", "Tollwarden", 1.4f, 0.85f, 1.5f, inDial: false),
-            Make("kitewright", "Kitewright", 1.15f, 1.3f, 0.95f, true, inDial: false),
-            Make("reefbound", "Reefbound", 1.2f, 0.95f, 1.25f, inDial: false)
+            Make("flicker", "Flicker", 0.95f, 1.45f, 0.85f, unlocked: true),
+            Make("kitewright", "Kitewright", 1.15f, 1.3f, 0.95f, canFly: true),
+            Make("reefbound", "Reefbound", 1.2f, 0.95f, 1.3f),
+            Make("palimpsest", "Palimpsest", 1.1f, 1.15f, 1.15f, phase: true),
+            Make("tollwarden", "Tollwarden", 1.4f, 0.85f, 1.65f),
+            Make("stillheron", "Stillheron", 1.35f, 1.25f, 1.5f, phase: true),
+            Make("orrery", "Orrery", 1.3f, 1f, 1.8f, canFly: true),
+            Make("oldnight", "Old Night", 2.6f, 0.85f, 2.8f)
         };
     }
 
-    private static FormDefinition Make(string id, string displayName, float scale, float speed,
-        float damage, bool canFly = false, bool phase = false, float rollDamage = 0f,
-        bool ultimate = false, bool inDial = true)
+    private static FormDefinition Make(string id, string displayName, float scale, float speed, float damage,
+        bool canFly = false, bool phase = false, float rollDamage = 0f, bool unlocked = false)
     {
         return new FormDefinition
         {
             id = id,
-            isInActiveDial = inDial,
-            hasUltimate = ultimate,
+            isUnlocked = unlocked,
+            isInActiveDial = true,
+            hasAwakened = true,
             settings = new FormSettings
             {
                 DisplayName = displayName,
@@ -591,10 +582,10 @@ public sealed class UltimatrixFormManager : MonoBehaviour
                 PhaseOnRoll = phase,
                 RollDamage = rollDamage
             },
-            ultimateSettings = new FormSettings
+            awakenedSettings = new FormSettings
             {
-                DisplayName = "Ultimate " + displayName,
-                IsUltimate = true,
+                DisplayName = "Awakened " + displayName,
+                IsAwakened = true,
                 Scale = scale * 1.1f,
                 SpeedMultiplier = speed * 1.1f,
                 DamageMultiplier = damage * 1.35f,

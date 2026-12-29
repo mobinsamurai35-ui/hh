@@ -153,14 +153,14 @@ def attribute(nodes, name):
 
 def hide_material():
     mat, nodes, links, shader = nodes_of("Toll Hide")
-    base = ramp(nodes, links, attribute(nodes, "tone"), [(.25, (.060, .040, .031)), (.5, (.118, .078, .056)), (.78, (.205, .142, .098))])
+    base = ramp(nodes, links, attribute(nodes, "tone"), [(.25, (.0045, .0040, .0045)), (.5, (.011, .0095, .010)), (.78, (.030, .025, .025))])
     mix = nodes.new("ShaderNodeMix")
     mix.data_type = "RGBA"
     links.new(attribute(nodes, "seam"), mix.inputs["Factor"])
     links.new(base, mix.inputs["A"])
-    mix.inputs["B"].default_value = (.012, .008, .007, 1)
+    mix.inputs["B"].default_value = (.0015, .0012, .0012, 1)
     links.new(mix.outputs["Result"], shader.inputs["Base Color"])
-    links.new(ramp(nodes, links, attribute(nodes, "tone"), [(.2, (.50,) * 3), (.8, (.74,) * 3)]), shader.inputs["Roughness"])
+    links.new(ramp(nodes, links, attribute(nodes, "tone"), [(.2, (.34,) * 3), (.8, (.58,) * 3)]), shader.inputs["Roughness"])
     shader.inputs["Subsurface Weight"].default_value = .04
     links.new(ramp(nodes, links, attribute(nodes, "heat"), [(.0, (0, 0, 0)), (.45, (.55, .10, .015)), (1, (1, .46, .12))]), shader.inputs["Emission Color"])
     shader.inputs["Emission Strength"].default_value = 5.5
@@ -177,18 +177,18 @@ def bronze_material():
         links.new(coords, t.inputs["Vector"])
         return t.outputs["Fac"]
     grime = field(7)
-    metal = ramp(nodes, links, grime, [(.30, (.13, .068, .030)), (.52, (.40, .215, .088)), (.75, (.66, .40, .185))])
+    metal = ramp(nodes, links, grime, [(.30, (.018, .013, .010)), (.52, (.050, .034, .022)), (.75, (.110, .070, .038))])
     patina = nodes.new("ShaderNodeMix")
     patina.data_type = "RGBA"
     links.new(ramp(nodes, links, field(4.2, 10, .7), [(.57, (0, 0, 0)), (.70, (.75,) * 3)]), patina.inputs["Factor"])
     links.new(metal, patina.inputs["A"])
-    patina.inputs["B"].default_value = (.085, .150, .125, 1)
+    patina.inputs["B"].default_value = (.020, .024, .026, 1)
     edge = nodes.new("ShaderNodeNewGeometry").outputs["Pointiness"]
     worn = nodes.new("ShaderNodeMix")
     worn.data_type = "RGBA"
     links.new(ramp(nodes, links, edge, [(.505, (0, 0, 0)), (.56, (1, 1, 1))]), worn.inputs["Factor"])
     links.new(patina.outputs["Result"], worn.inputs["A"])
-    worn.inputs["B"].default_value = (.90, .62, .32, 1)
+    worn.inputs["B"].default_value = (.42, .25, .11, 1)
     links.new(worn.outputs["Result"], shader.inputs["Base Color"])
     shader.inputs["Metallic"].default_value = .95
     links.new(ramp(nodes, links, field(16), [(.3, (.24,) * 3), (.72, (.55,) * 3)]), shader.inputs["Roughness"])
@@ -315,7 +315,7 @@ if __name__ == "__main__":
     out = pathlib.Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     build(float(args[1]) if len(args) > 1 else .006)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v01.blend"))
-    portrait(str(out / "tollwarden_front.png"), (0, 0, 1.28), 6.4, 26, (900, 1100))
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v02_black.blend"))
+    portrait(str(out / "tollwarden_black.png"), (0, 0, 1.28), 6.4, 26, (900, 1100))
     sys.stdout.flush()
     os._exit(0)   # bpy as a module can hang while shutting down.

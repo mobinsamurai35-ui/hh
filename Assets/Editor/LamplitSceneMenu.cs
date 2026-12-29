@@ -2,9 +2,9 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-public static class Ben10SliceMenu
+public static class LamplitSceneMenu
 {
-    [MenuItem("Ben10/Build Vertical Slice Scene")]
+    [MenuItem("Lamplit/Build Vertical Slice Scene")]
     private static void BuildScene()
     {
         if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
@@ -15,7 +15,7 @@ public static class Ben10SliceMenu
         EnsureTagsAndLayers();
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Selection.activeGameObject =
-            new GameObject("DenseVerticalSliceBuilder", typeof(DenseVerticalSliceBuilder));
+            new GameObject("CityBuilder", typeof(CityBuilder));
         EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
     }
 

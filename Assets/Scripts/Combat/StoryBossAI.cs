@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Souls-style story boss. Set bossId to psyphon, sevenseven or aggregor.</summary>
+/// <summary>Souls-style story boss. Set bossId to auctioneer, latch, appraiser or king.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController))]
 public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, ISlowable, IMotionSource
@@ -26,8 +26,8 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
     }
 
     [Header("Identity")]
-    [Tooltip("psyphon, sevenseven or aggregor")]
-    [SerializeField] private string bossId = "aggregor";
+    [Tooltip("auctioneer, latch, appraiser or king")]
+    [SerializeField] private string bossId = "appraiser";
 
     [Header("Combat")]
     [Tooltip("Distance at which the fight starts and the boss bar appears.")]
@@ -41,7 +41,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
 
     [Header("References (found automatically)")]
     [SerializeField] private ActionPlayerController player;
-    [SerializeField] private MinimalUltimatrixHUD hud;
+    [SerializeField] private LampHUD hud;
 
     private readonly List<Attack> attacks = new List<Attack>();
 
@@ -149,7 +149,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
 
         if (hud == null)
         {
-            hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+            hud = FindAnyObjectByType<LampHUD>();
         }
 
         if (player != null)
@@ -171,36 +171,47 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
     /// <summary>Chooses the boss profile and restores full health.</summary>
     public void Configure(string id)
     {
-        bossId = string.IsNullOrEmpty(id) ? "aggregor" : id.ToLowerInvariant();
+        bossId = string.IsNullOrEmpty(id) ? "appraiser" : id.ToLowerInvariant();
         attacks.Clear();
         Add("Swipe", Kind.Swipe, 0.65f, 0.2f, 0.8f, 18f, 0f, 3.5f);
 
-        if (bossId == "psyphon")
+        if (bossId == "auctioneer")
         {
-            DisplayName = "PSYPHON";
+            DisplayName = "THE AUCTIONEER";
             maxHealth = 450f;
             moveSpeed = 3.5f;
-            color = new Color(0.85f, 0.2f, 0.9f);
-            Add("Mind Bolt", Kind.Bolt, 0.8f, 0.5f, 0.8f, 16f, 4f, 20f);
-            Add("Psionic Slam", Kind.Slam, 1.1f, 0.3f, 1.2f, 22f, 0f, 6f);
+            color = new Color(0.95f, 0.75f, 0.3f);
+            Add("Opening Bid", Kind.Bolt, 0.8f, 0.5f, 0.8f, 16f, 4f, 20f);
+            Add("Sold", Kind.Slam, 1.1f, 0.3f, 1.2f, 22f, 0f, 6f);
         }
-        else if (bossId == "sevenseven")
+        else if (bossId == "latch")
         {
-            DisplayName = "SEVENSEVEN";
-            maxHealth = 520f;
+            DisplayName = "MADAME LATCH";
+            maxHealth = 620f;
             moveSpeed = 5.5f;
-            color = new Color(0.95f, 0.55f, 0.1f);
-            Add("Hunter Lunge", Kind.Lunge, 0.55f, 0.35f, 0.9f, 22f, 3f, 10f);
-            Add("Blaster Burst", Kind.Bolt, 0.6f, 0.6f, 0.7f, 11f, 5f, 22f);
+            color = new Color(0.45f, 0.9f, 0.8f);
+            Add("Snap Shut", Kind.Lunge, 0.55f, 0.35f, 0.9f, 22f, 3f, 10f);
+            Add("Three Keys", Kind.Bolt, 0.6f, 0.6f, 0.7f, 11f, 5f, 22f);
+        }
+        else if (bossId == "king")
+        {
+            // The most dark matter ever carried by one body. Slow, because everything he does is heavy.
+            DisplayName = "THE HEAVIEST KING";
+            maxHealth = 1500f;
+            moveSpeed = 3.6f;
+            color = new Color(1f, 0.25f, 0.3f);
+            Add("Kneel", Kind.Slam, 1.15f, 0.3f, 1.3f, 32f, 0f, 9f);
+            Add("Royal Weight", Kind.Lunge, 0.85f, 0.35f, 1.1f, 30f, 4f, 12f);
+            Add("Black Tithe", Kind.Spread, 0.9f, 0.25f, 0.9f, 17f, 6f, 26f);
         }
         else
         {
-            DisplayName = "AGGREGOR";
-            maxHealth = 800f;
+            DisplayName = "THE APPRAISER";
+            maxHealth = 850f;
             moveSpeed = 4f;
-            color = new Color(0.5f, 0.2f, 0.85f);
-            Add("Spear Lunge", Kind.Lunge, 0.75f, 0.35f, 1f, 24f, 3f, 10f);
-            Add("Plasma Bolt", Kind.Bolt, 0.75f, 0.2f, 0.8f, 16f, 5f, 22f);
+            color = new Color(0.6f, 0.45f, 1f);
+            Add("Fine Print", Kind.Lunge, 0.75f, 0.35f, 1f, 24f, 3f, 10f);
+            Add("Valuation", Kind.Bolt, 0.75f, 0.2f, 0.8f, 16f, 5f, 22f);
         }
 
         health = maxHealth;
@@ -434,7 +445,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             return Vector3.zero;
         }
 
-        if (current.Kind == Kind.Bolt && shotsFired < (bossId == "sevenseven" ? 3 : 1) &&
+        if (current.Kind == Kind.Bolt && shotsFired < (bossId == "latch" ? 3 : 1) &&
             stateTime >= shotsFired * 0.2f)
         {
             shotsFired++;
@@ -511,7 +522,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
 
     private void Move(Vector3 velocity)
     {
-        // Ultimate form hovers, then drops while recovering or staggered to leave an opening.
+        // Awakened form hovers, then drops while recovering or staggered to leave an opening.
         bool hovering = phaseTwo && state != State.Stagger && state != State.Recover;
         if (hovering && Physics.Raycast(transform.position + Vector3.up * 0.5f, Vector3.down,
                 out RaycastHit ground, 20f, 1, QueryTriggerInteraction.Ignore))
@@ -554,7 +565,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             return true;
         }
 
-        if (!phaseTwo && bossId == "aggregor" && health <= maxHealth * 0.5f)
+        if (!phaseTwo && (bossId == "appraiser" || bossId == "king") && health <= maxHealth * 0.5f)
         {
             StartPhaseTwo();
             return true;
@@ -601,10 +612,11 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         phaseTwo = true;
         poise = 0f;
         shockRadius = -1f;
-        DisplayName = "ULTIMATE AGGREGOR";
+        bool isKing = bossId == "king";
+        DisplayName = isKing ? "THE KING, UNWEIGHED" : "THE APPRAISER, UNPRICED";
         Enter(State.Transition);
-        Add("Triple Plasma", Kind.Spread, 0.8f, 0.2f, 0.7f, 15f, 4f, 24f);
-        Add("Shockwave Slam", Kind.Slam, 1f, 0.3f, 1.1f, 28f, 0f, 9f);
+        Add(isKing ? "Eclipse" : "Counter-Offer", Kind.Spread, 0.8f, 0.2f, 0.7f, 15f, 4f, 24f);
+        Add(isKing ? "The City Falls In" : "Final Notice", Kind.Slam, 1f, 0.3f, 1.1f, 28f, 0f, 9f);
 
         if (hud != null)
         {

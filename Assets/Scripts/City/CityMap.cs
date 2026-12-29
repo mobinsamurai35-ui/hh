@@ -107,12 +107,12 @@ public static class CityMap
             case CityDistrict.Uptown: return "Uptown";
             case CityDistrict.OldTown: return "Old Town";
             case CityDistrict.Harbor: return "Beacon Docks";
-            case CityDistrict.Gardens: return "Bellwood Park";
+            case CityDistrict.Gardens: return "Lantern Park";
             case CityDistrict.Heights: return "West Heights";
             case CityDistrict.Works: return "Foundry Works";
             default:
-                return position.z < -25f ? "Smoothy Plaza"
-                    : position.z < 15f ? "Downtown Bellwood"
+                return position.z < -25f ? "Cloud Cup Plaza"
+                    : position.z < 15f ? "Downtown Vesper"
                     : position.z < 45f ? "Arcade Row"
                     : "North Row";
         }
@@ -207,8 +207,10 @@ public static class CityMap
             case 2: position = HarborYard; break;
             case 3: position = new Vector3(8.5f, 0.2f, -14f); break;
             case 4: position = ParkGreen; break;
-            case 5: position = OldTownCourt; break;
-            default: position = CivicSquare; break;
+            case 5: position = new Vector3(-8.5f, 0.2f, -46f); break;
+            case 6: position = OldTownCourt; break;
+            case 7: position = CivicSquare; break;
+            default: position = HarborYard; break;
         }
 
         return true;

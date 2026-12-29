@@ -1,33 +1,40 @@
-# Ben10BellwoodUnity: QA handoff
-
-Unity 7.0 beta, URP, C#. Needs the Input System and uGUI packages. No other external packages.
-Status: not yet run in Unity (see Check status). Treat the first import as part of QA.
-
-## Install
-1. Copy `Assets/` into the project.  Remove older copies of these scripts first (duplicate classes).
-2. Keep the shader at `Assets/Resources/UIAdditive.shader`.
-3. Menu: Ben10 > Build Vertical Slice Scene (adds the Enemy tag and the Player/Enemy layers).
-4. Images in `Previews/` are not Unity screenshots. README.md says how each was made.
-
-## Where things are
-The original street is the core. CityDistricts builds 96 more blocks around it from the layout in CityMap.
-Story places are fixed points in CityMap: harbor yard (chapter 2), park (4), Old Town court (5), civic square (6),
-foundry yard (Rex). Thugs are in the back lot west of the core. Scout Bots stay north of Burger Shack.
-Contacts talk with I (gift with H); F is for vehicles, selfies, Ship, the cashier and park activities.
-
-## Check status
-Type-checked against Unity's 7000.0.0b2 C# reference source: 0 errors, 0 warnings. See AUDIT.md.
-Not run in the Unity Editor yet, and the shader has not been compiled.
-
-## Test first
-1. Press Play and note the load time and frame rate at street level, by day and by night.
-2. Walk into both parked cars, drive one, get out while rolling, and walk into it again.
-3. Break the apple cart, talk to Baumann, gift him, save, reload.
-4. Fast travel to all twelve places. Start chapter 2 and check for three knights in the harbor yard.
-5. Fly over the city and look for blocks popping in.
+# Lamplit: QA handoff
 
 ## Controls
-LMB attack, RMB guard/parry, MMB lock-on, [ ] switch target, Tab dial, T revert, U/R ultimate,
-B playlist, E/Q abilities, Space climb and C descend when flying, I talk, H gift, K skills, J bonds, M map, O time, G weather, N mute,
-V Rex event (level 5+), X Rex follow, F1 interface settings, F2 hide HUD, Esc free cursor.
-Debug: F6 +1 level, F7 full heal, F8 +$100.
+
+| Key | Action |
+|---|---|
+| LMB / RMB / MMB | attack / guard and parry / lock-on |
+| Ctrl or Space | roll (Space climbs and C descends while flying) |
+| Z | next fighting style |
+| Hold X + W A S D | write a sign, let go to cast |
+| E / Q | being's ability / special |
+| Tab / T | being wheel / return to yourself |
+| U or R | awaken (needs trust 5) |
+| P | body: styles, grafts, signs, beings |
+| K J M B | skills, bonds, map, being roster |
+| I / H | talk / gift |
+| V / Y | open the Ember Rift (level 5) / Sable follows or holds |
+| F1 / F2 / Esc | interface settings / hide HUD / free cursor |
+| F6 F7 F8 | debug: level, heal, money |
+
+## Signs
+
+| Letters | Sign | Needs |
+|---|---|---|
+| W D | Black Needle | nothing |
+| A S | Soot Veil | nothing |
+| D D S | Binding Coil | Slate |
+| W W S | Falling Lamp | Slate |
+| A D A | Hollow Twin | Ink |
+| S A S D | Event Horizon | Pitch, Signhand |
+| W A S D | Ninefold Night | Abyss, Signhand |
+
+## Test first
+
+1. Each of the six styles: do swings land when they look like they land? Is Colossus too slow or Swift too safe?
+2. Write a sign while enemies are close. Get hit halfway: the sign must break and movement must return.
+3. Buy a graft, overload past the Strain limit, check that max health drops, save, reload.
+4. Finish chapter 4 and check that the core choice opens after the fight.
+5. Finish chapter 8 once keeping cores and once giving them back: two endings.
+6. Check the P page at 1920x1080 and 1280x720 for text that overlaps.

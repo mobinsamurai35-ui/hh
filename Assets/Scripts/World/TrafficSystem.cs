@@ -68,15 +68,15 @@ public sealed class TrafficSystem : MonoBehaviour
             }
         }
 
-        night = BellwoodClock.IsNight;
+        night = CityClock.IsNight;
         ApplyHeadlights();
     }
 
     private void Update()
     {
-        if (night != BellwoodClock.IsNight)
+        if (night != CityClock.IsNight)
         {
-            night = BellwoodClock.IsNight;
+            night = CityClock.IsNight;
             ApplyHeadlights();
         }
 

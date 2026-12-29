@@ -4,7 +4,7 @@ using UnityEngine;
 
 /// <summary>
 /// Telegraphed melee test enemy. Tag it "Enemy" and put it on the Enemy layer.
-/// Builds a placeholder knight from primitives if no model is assigned.
+/// Builds a placeholder raider from primitives if no model is assigned.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
 public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, IMotionSource
@@ -69,8 +69,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
 
     [Header("Boss Bar (optional)")]
     [SerializeField] private bool showBossBar;
-    [SerializeField] private MinimalUltimatrixHUD hud;
-    [SerializeField] private string bossName = "AGGREGOR";
+    [SerializeField] private LampHUD hud;
+    [SerializeField] private string bossName = "COURT RAIDER";
 
     // ---- IMotionSource: read by CombatMotion.
 
@@ -217,7 +217,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     private void Start()
     {
         if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
-        if (hud == null && showBossBar) hud = FindAnyObjectByType<MinimalUltimatrixHUD>();
+        if (hud == null && showBossBar) hud = FindAnyObjectByType<LampHUD>();
     }
 
     private void Update()
