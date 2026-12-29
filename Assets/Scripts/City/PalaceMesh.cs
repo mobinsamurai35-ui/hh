@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 /// The King's palace as one mesh, built the way old Iran built: a ziggurat of six terraces with stepped battlements,
 /// one very wide stair up the middle and double stairs along the walls, a throne arch deep enough for a street,
 /// halls of tall columns stacked above it, windcatchers at the corners, cypresses, and a fire at the summit.
-/// While the King reigns the same house is black: thorns grown out of the terraces close over it like a hand, the throne
-/// arch is a mouth, and darkness runs down the stair in cracks of red. When he falls all of that is gone.
+/// While the King reigns it is the same beautiful house gone wrong: darker stone, half the lamps out, the rest burning low
+/// and red, a few black thorns growing over it, and darkness seeping from the throne arch. When he falls all of that is gone.
 /// Metres. The city is towards -Z. Vertex alpha is light: windows, lamps, and the stone they fall on.
 /// </summary>
 public sealed class PalaceMesh
@@ -67,12 +67,12 @@ public sealed class PalaceMesh
     /// <summary>A darker or paler version of a stone, with the same light on it.</summary>
     private static Color Tone(Color color, float by) => new Color(color.r * by, color.g * by, color.b * by, color.a);
 
-    /// <summary>The same stone after his years in it: nearly black, and gold no longer shines.</summary>
+    /// <summary>The same stone after his years in it: darker, and the gold has gone dull.</summary>
     private Color Soot(Color c)
     {
         float grey = (c.r + c.g + c.b) * 0.333f;
-        float light = c.a < 0.2f && !spill ? c.a * 0.15f : c.a;
-        return new Color(Mathf.Lerp(c.r, grey, 0.75f) * 0.34f, Mathf.Lerp(c.g, grey, 0.75f) * 0.30f, Mathf.Lerp(c.b, grey, 0.75f) * 0.36f, light);
+        float light = c.a < 0.2f && !spill ? c.a * 0.8f : c.a;
+        return new Color(Mathf.Lerp(c.r, grey, 0.45f) * 0.62f, Mathf.Lerp(c.g, grey, 0.45f) * 0.56f, Mathf.Lerp(c.b, grey, 0.45f) * 0.62f, light);
     }
 
     private static float Chance(float seed) => Mathf.Repeat(Mathf.Sin(seed * 12.9898f) * 437.585f, 1f);
@@ -114,7 +114,7 @@ public sealed class PalaceMesh
     /// <summary>A block from its floor up. 'lean' draws the top in, as old walls do; 'wash' is lamplight on its foot.</summary>
     private void Block(Vector3 foot, float halfX, float height, float halfZ, Color color, float lean = 0f, float wash = 0f)
     {
-        if (reign) wash = 0f;
+        if (reign) wash *= 1.1f;
         Vector3 L(float x, float z) => foot + new Vector3(x * halfX, 0f, z * halfZ);
         Vector3 H(float x, float z) => foot + new Vector3(x * (halfX - lean), height, z * (halfZ - lean));
         Color low = Glow(color, color.a + wash);
@@ -154,7 +154,7 @@ public sealed class PalaceMesh
     /// <summary>A blind arch on a wall that faces the city: a dark reveal, and light at the back of it if somebody is in.</summary>
     private void Niche(Vector3 foot, float half, float height, float light)
     {
-        if (reign) light = Chance(foot.x * 0.73f + foot.y * 1.9f) > 0.80f ? light * 0.85f : 0f;   // Few are awake in there.
+        if (reign) light = Chance(foot.x * 0.73f + foot.y * 1.9f) > 0.42f ? light * 0.80f : 0f;   // Half the house is awake.
         const int steps = 8;
         float spring = height - half * 1.35f;
         for (int layer = 0; layer < 2; layer++)
@@ -178,26 +178,19 @@ public sealed class PalaceMesh
     /// <summary>Battlements that step up and down again, along X.</summary>
     private void Battlements(float middle, float y, float z, float half, float gapHalf, float size, Color color)
     {
-        if (reign)
-        {
-            // Splinters, no two alike.
-            int splinters = Mathf.RoundToInt(half * 2f / (size * 0.95f));
-            for (int i = 0; i < splinters; i++)
-            {
-                float x = Mathf.Lerp(-half, half, (i + 0.5f) / splinters);
-                if (Mathf.Abs(x) < gapHalf) continue;
-                float dice = Chance(x * 1.31f + y + middle);
-                Spike(new Vector3(middle + x, y - 0.4f, z), size * (0.30f + 0.22f * dice), size * (0.7f + 3.2f * dice * dice * dice), new Vector3((Chance(x + z) - 0.5f) * size, 0f, -size * 0.25f * dice), Dark);
-            }
-
-            return;
-        }
-
         int count = Mathf.RoundToInt(half * 2f / (size * 1.55f));
         for (int i = 0; i < count; i++)
         {
             float x = Mathf.Lerp(-half + size * 0.5f, half - size * 0.5f, count == 1 ? 0.5f : i / (count - 1f));
             if (Mathf.Abs(x) < gapHalf) continue;
+            float dice = reign ? Chance(x * 1.31f + y + middle) : 1f;
+            if (dice < 0.10f) continue;            // Fallen.
+            if (dice < 0.24f)                      // Grown into a splinter.
+            {
+                Spike(new Vector3(middle + x, y - 0.4f, z), size * 0.42f, size * (1.6f + 6f * dice), new Vector3((dice - 0.17f) * size * 4f, 0f, 0f), Dark);
+                continue;
+            }
+
             for (int k = 0; k < 3; k++) Block(new Vector3(middle + x, y + size * 0.36f * k, z), size * (0.5f - 0.15f * k), size * 0.36f, size * 0.16f, color);
         }
     }
@@ -232,7 +225,7 @@ public sealed class PalaceMesh
 
     private void Cypress(Vector3 foot, float height)
     {
-        if (reign)
+        if (reign && Chance(foot.x * 0.61f + foot.z) > 0.55f)
         {
             // What is left of it.
             Vector3 lean = new Vector3(Chance(foot.x) - 0.5f, 0f, Chance(foot.z + foot.x) - 0.5f) * (height * 0.35f);
@@ -255,9 +248,10 @@ public sealed class PalaceMesh
     {
         if (reign)
         {
-            // Cold iron. One in three still smoulders.
-            Spike(at, 0.9f * size, (5f + 7f * Chance(at.x + at.y)) * size, new Vector3(Mathf.Sin(at.y) * 1.6f, 0f, 0.8f) * size, Dark);
-            if (Chance(at.y * 0.37f + at.x) > 0.66f) Lathe(at + Vector3.up * size, new[] { new Vector2(1.0f * size, 0f), new Vector2(1.3f * size, size), new Vector2(0.05f, 2.6f * size) }, 7, Glow(Lit, 1.3f));
+            // Every third one has gone cold.
+            Block(at, 0.6f * size, 2.6f * size, 0.6f * size, Dark);
+            Lathe(at + Vector3.up * (2.6f * size), new[] { new Vector2(0.5f * size, 0f), new Vector2(1.7f * size, 1.1f * size), new Vector2(1.5f * size, 1.3f * size) }, 8, Gold);
+            if (Chance(at.y * 0.37f + at.x) > 0.34f) Lathe(at + Vector3.up * (3.7f * size), new[] { new Vector2(1.0f * size, 0f), new Vector2(1.1f * size, 0.8f * size), new Vector2(0.5f * size, 2f * size), new Vector2(0.05f, 3.2f * size) }, 8, Glow(Lit, 1.2f));
             return;
         }
 
@@ -313,7 +307,7 @@ public sealed class PalaceMesh
         Color riser = Tone(Stone, 0.62f);
         Color tread = Tone(Stone, 1.75f);
         float[] cuts = { -1f, -0.72f, -0.40f, 0.40f, 0.72f, 1f };
-        float[] warm = reign ? new[] { 0.01f, 0.035f, 0.085f, 0.085f, 0.035f, 0.01f } : new[] { 0.26f, 0.12f, 0.055f, 0.055f, 0.12f, 0.26f };
+        float[] warm = reign ? new[] { 0.17f, 0.075f, 0.035f, 0.035f, 0.075f, 0.17f } : new[] { 0.26f, 0.12f, 0.055f, 0.055f, 0.12f, 0.26f };
         spill = true;
         for (int k = 0; k < steps; k++)
         {
@@ -566,7 +560,7 @@ public sealed class PalaceMesh
         float wide = half * 1.06f;
         float tall = height * 0.30f;
         Block(head, wide + 0.9f, 1.4f, wide + 0.9f, Glow(Gold, 0.07f));
-        Block(head + Vector3.up * 1.4f, wide * 0.84f, tall, wide * 0.84f, Glow(Lit, reign ? 0f : 0.36f));
+        Block(head + Vector3.up * 1.4f, wide * 0.84f, tall, wide * 0.84f, Glow(Lit, reign ? 0.21f : 0.36f));
         const int blades = 6;
         for (int side = 0; side < 3; side++)
         {
@@ -716,39 +710,33 @@ public sealed class PalaceMesh
     private void Darkness()
     {
         // A hand of thorns over the summit, and more of them lower, out of step with each other.
-        float[] around = { -168f, -142f, -112f, -84f, 84f, 108f, 140f, 164f };
+        float[] around = { -150f, -104f, 100f, 146f };
         for (int i = 0; i < around.Length; i++)
         {
             float a = around[i] * Mathf.Deg2Rad;
             Vector3 way = new Vector3(Mathf.Sin(a), 0f, -Mathf.Cos(a));
             float dice = Chance(i * 3.7f + 1f);
-            Thorn(new Vector3(way.x * 118f, Rise * 4f, 150f + way.z * 72f), way, 46f + 22f * dice, 118f + 26f * dice, 292f + 92f * dice, 15f + 5f * dice, i * 1.9f);
+            Thorn(new Vector3(way.x * 112f, Rise * 4f, 150f + way.z * 72f), way, 40f + 16f * dice, 96f + 20f * dice, 268f + 74f * dice, 9.5f + 3f * dice, i * 1.9f);
         }
 
-        foreach (int s in new[] { -1, 1 })
-        {
-            Thorn(new Vector3(s * 100f, Rise * 5f, 88f), new Vector3(s, 0f, -0.25f).normalized, 34f, 74f, 205f + 26f * s, 9.5f, s + 4f);
-            Thorn(new Vector3(s * 150f, Rise * 3f, 10f), new Vector3(s, 0f, -0.5f).normalized, 42f, 66f, 188f - 34f * s, 10f, s * 2f + 7f);
-            Thorn(new Vector3(s * 206f, Rise * 1f, -96f), new Vector3(s, 0f, -0.4f).normalized, 40f, 78f, 176f + 30f * s, 10.5f, s * 3f + 11f);
-            Thorn(new Vector3(s * 236f, 0f, -190f), new Vector3(s, 0f, -0.6f).normalized, 30f, 70f, 120f - 22f * s, 8f, s * 5f + 13f);
-        }
+        Thorn(new Vector3(-150f, Rise * 3f, 10f), new Vector3(-1f, 0f, -0.5f).normalized, 34f, 56f, 172f, 6.5f, 5f);
+        Thorn(new Vector3(206f, Rise, -96f), new Vector3(1f, 0f, -0.4f).normalized, 32f, 60f, 150f, 6.5f, 14f);
 
-        // The mouth: splinters from above and from below.
+        // The arch has begun to grow teeth, only above.
         Vector3 arch = new Vector3(0f, Top, 103f);
         for (int i = 0; i < 13; i++)
         {
             float x = Mathf.Lerp(-22f, 22f, i / 12f);
             float roof = 28.6f + 39.4f * Mathf.Pow(Mathf.Clamp01(1f - Mathf.Pow(Mathf.Abs(x) / 25f, 1.85f)), 1f);
             float dice = Chance(i * 5.1f + 2f);
-            Spike(arch + new Vector3(x, roof + 1.5f, 0f), 2.3f, -(12f + 19f * dice), new Vector3(0f, 0f, -2.5f), Dark);
-            if (i % 2 == 0) Spike(arch + new Vector3(x, 0f, -1f), 2.2f, 7f + 11f * Chance(i * 2.9f), new Vector3((dice - 0.5f) * 3f, 0f, -3f), Dark);
+            Spike(arch + new Vector3(x, roof + 1.5f, 0f), 1.7f, -(4f + 8f * dice), new Vector3(0f, 0f, -1.5f), Dark);
         }
 
         // What runs out of it, down the whole stair.
-        for (int v = 0; v < 9; v++)
+        for (int v = 1; v < 9; v += 2)
         {
             const int knots = 64;
-            float reach = v < 3 ? 1f : 0.45f + 0.45f * Chance(v * 4.3f);
+            float reach = 0.35f + 0.45f * Chance(v * 4.3f);
             Vector3[] path = new Vector3[knots];
             for (int k = 0; k < knots; k++)
             {
@@ -759,7 +747,7 @@ public sealed class PalaceMesh
                 path[k] = new Vector3(x, (z > Front(5) ? Top : StairHeight(z)) + 0.8f, z);
             }
 
-            Vein(path, v < 3 ? 5.6f : 3.6f, 1.0f);
+            Vein(path, 3.4f, 0.8f);
         }
 
         // And over the walls of the terraces, from the stair outwards.
@@ -767,8 +755,9 @@ public sealed class PalaceMesh
         {
             for (int s = -1; s <= 1; s += 2)
             {
-                for (int v = 0; v < 3; v++)
+                for (int v = 0; v < 1; v++)
                 {
+                    if (Chance(i * 2.3f + s) > 0.62f) continue;
                     const int knots = 15;
                     Vector3[] path = new Vector3[knots];
                     float far = (Half(i) - Stair(i)) * (0.35f + 0.6f * Chance(i * 7f + v * 3f + s));
@@ -779,7 +768,7 @@ public sealed class PalaceMesh
                         path[k] = new Vector3(s * (Stair(i) + 6f + far * t), Rise * (i + 0.95f) - drop * t + (Chance(k * 2.7f + v + i * 5f) - 0.5f) * 5f, Front(i) - 1.6f);
                     }
 
-                    Crack(path, 2.0f, 0.75f);
+                    Crack(path, 1.5f, 0.6f);
                 }
             }
         }

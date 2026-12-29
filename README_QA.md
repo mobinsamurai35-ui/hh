@@ -47,7 +47,7 @@
     Below trust 2 it has flat, empty eyes. From trust 2 the living eyes open and follow the camera.
     The Console should say `11 of 11 clips linked`.
 11. Watch its feet while it walks and runs: they should not slide. Then check that each blow lands on the frame its fist arrives.
-12. The King's palace should stand to the north from every street, black and thorned, with a red throne arch. At night,
+12. The King's palace should stand to the north from every street, dark, half its lamps out and a few black thorns over it. At night,
     threads of darkness rise from the roofs of districts that are not free yet, and stop when a district is.
     When the King dies (chapter 8), light should climb the stair for 16 seconds, burn the darkness off and leave the free
     palace with its lamps lit. Load a save made after that: the free palace should be there at once, with no show.

@@ -163,11 +163,11 @@ public sealed class KingPalace : MonoBehaviour
 
         // Lamps flicker. His red breathes: slow, and never quite out.
         float lamps = 0.92f + 0.08f * Mathf.Sin(Time.time * 0.7f);
-        float breath = 0.72f + 0.28f * Mathf.Sin(Time.time * 0.9f);
+        float breath = 0.84f + 0.16f * Mathf.Sin(Time.time * 0.9f);
         freed.SetColor("_Glow", new Color(1f, 0.55f, 0.2f) * (Mathf.Lerp(0.6f, 2.6f, night) * lamps));
-        his.SetColor("_Glow", new Color(1f, 0.13f, 0.05f) * (Mathf.Lerp(0.8f, 2.6f, night) * breath));
+        his.SetColor("_Glow", new Color(1f, 0.43f, 0.15f) * (Mathf.Lerp(0.7f, 2.5f, night) * breath));
         float hold = 1f - Mathf.Clamp01(fall);
-        glare.color = Color.Lerp(new Color(1f, 0.62f, 0.28f, 0.10f), new Color(0.42f, 0.035f, 0.03f, 0.85f * (0.8f + 0.2f * breath)), hold) * new Color(1f, 1f, 1f, Mathf.Lerp(0.30f, 1f, night));
+        glare.color = Color.Lerp(new Color(1f, 0.62f, 0.28f, 0.10f), new Color(0.34f, 0.12f, 0.12f, 0.60f * (0.8f + 0.2f * breath)), hold) * new Color(1f, 1f, 1f, Mathf.Lerp(0.30f, 1f, night));
 
         Vector3 crown = Foot + PalaceMesh.Fire;
         thread.color = new Color(0.01f, 0.008f, 0.014f, 0.5f * night * hold);
