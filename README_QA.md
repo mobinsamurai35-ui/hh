@@ -14,7 +14,7 @@
 | U or R | awaken (needs trust 5) |
 | P | body: styles, tree, grafts, signs, beings and vows |
 | K J M B | skills, bonds, map, being roster |
-| I / H | talk / gift |
+| F / H | talk, shop, use / gift |
 | V / Y | open the Ember Rift (level 5) / Sable follows or holds |
 | F1 / F2 / Esc | interface settings / hide HUD / free cursor |
 | F6 F7 F8 | debug: level, heal, money |
@@ -47,3 +47,11 @@
     Below trust 2 it has flat, empty eyes. From trust 2 the living eyes open and follow the camera.
     The Console should say `11 of 11 clips linked`.
 11. Watch its feet while it walks and runs: they should not slide. Then check that each blow lands on the frame its fist arrives.
+12. The King's tower should stand to the north from every street. At night, threads of darkness rise from the roofs of
+    districts that are not free yet, and stop when a district is.
+13. Walls, roads and shop windows need `Assets/Art` for their photos. If the walls are plain, it was not copied, or its
+    `.meta` files were left behind.
+14. Cars: wheels must touch the ground, spin forwards and steer. Walk away from one: three detail levels, no pop.
+15. A wind-up draws embers in, the strike throws them out, and some linger. Nothing in the game should draw a coloured ring.
+16. In a built player (not the Editor), check that brick still shows on the walls: `_DETAIL_MULX2` is switched on in code,
+    so Unity may strip that shader variant from builds.

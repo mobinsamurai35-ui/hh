@@ -45,6 +45,7 @@ public sealed class InteractableScanner : MonoBehaviour
     private float messageUntil;
     private Camera view;
     private GUIStyle style;
+    private WorldUI worldUI;
 
     /// <summary>Forces one target (e.g. the car being driven), even while input is blocked.</summary>
     public void Pin(IInteractable target)
@@ -106,10 +107,22 @@ public sealed class InteractableScanner : MonoBehaviour
         SetPrompt(Current != null ? "[" + interactKey + "] " + Current.PromptText : string.Empty);
 
         Keyboard keys = Keyboard.current;
-        if (Current != null && keys != null && interactKey != Key.None && keys[interactKey].wasPressedThisFrame)
+        if (Current != null && keys != null && interactKey != Key.None && keys[interactKey].wasPressedThisFrame &&
+            !WorldUiTakesInteract())
         {
             Current.Interact(player.gameObject);
         }
+    }
+
+    /// <summary>
+    /// WorldUI handles contacts, shops and the arcade with the same F key. When its nearby spot
+    /// is active, this scanner stays quiet so a single press never fires both systems.
+    /// </summary>
+    private bool WorldUiTakesInteract()
+    {
+        if (interactKey != Key.F) return false;
+        if (worldUI == null) worldUI = FindAnyObjectByType<WorldUI>();
+        return worldUI != null && worldUI.HasNearbySpot;
     }
 
     private bool CanInteract()

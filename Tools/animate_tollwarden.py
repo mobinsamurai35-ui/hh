@@ -18,7 +18,7 @@ from scipy.interpolate import PchipInterpolator
 
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 
-FPS = 30
+FPS = 60
 WALK_SPEED, WALK_TIME, WALK_DOWN = 1.35, 1.2, .62     # m/s, seconds per cycle, share of the cycle on the floor
 RUN_SPEED, RUN_TIME, RUN_DOWN = 3.9, .80, .37
 BALL, HEEL, ANKLE = Vector((.385, -.24, .02)), Vector((.37, .15, .02)), Vector((.37, .05, .17))
@@ -128,9 +128,14 @@ HIT1 = pose(px=.08, py=-.17, pz=-.16, pw=11, pp=12, pr=4, sw=7, sp=9, cw=9, cp=1
 PAST1 = pose(px=.11, py=-.20, pz=-.18, pw=30, pp=13, pr=6, sw=20, sp=11, cw=31, cp=15, cr=7, hw=-58, hp=-19, lfy=-.24, rfy=.12, rfp=34, rfw=-6,
              lx=1.02, ly=.22, lz=1.46, le=1.0, lc=45, rx=.06, ry=-.70, rz=1.96, re=.95, rc=85)
 
+# The fist goes around the shoulder, not through it: out wide first, then across.
+WIDE1 = {**between(COIL1, HIT1, .42), **dict(rx=1.42, ry=-.34, rz=1.98, re=1.2, rc=95, hw=-4)}
+
 COIL2 = {**swap(COIL1), **dict(pz=-.11, lz=2.02, cp=2)}
 HIT2 = {**swap(HIT1), **dict(lz=1.88, lx=.40, ly=-1.02, cp=18, sp=12, cr=-8, pz=-.20)}       # The left comes down across the body.
 PAST2 = {**swap(PAST1), **dict(lz=1.52, lx=.14, ly=-.68, cp=21, sp=14, pz=-.22)}
+
+WIDE2 = {**between(COIL2, HIT2, .42), **dict(lx=1.40, ly=-.36, lz=2.10, le=1.2, lc=95, hw=4)}
 
 COIL3 = pose(py=.12, pz=-.26, pw=-18, pp=20, sw=-10, sp=14, cw=-16, cp=17, cr=-14, hw=32, hp=-34, lfy=-.24, rfy=.20, rfx=.10, rfw=20,
              lx=.72, ly=-.60, lz=1.70, le=.9, lc=60, rx=.98, ry=.12, rz=1.02, re=.7, rc=92)
@@ -139,8 +144,13 @@ HIT3 = pose(py=-.16, pz=-.02, pw=12, pp=-2, sw=6, sp=-6, cw=9, cp=-8, cr=8, hw=-
 PAST3 = pose(py=-.15, pz=.00, pw=26, pp=-5, sw=14, sp=-9, cw=24, cp=-14, cr=10, hw=-46, hp=2, lfy=-.24, rfy=.10, rfp=42, rfw=-4,
              lx=1.04, ly=.16, lz=1.40, le=1.0, lc=45, rx=.22, ry=-.52, rz=2.62, re=.5, rc=90, rt=-10)
 
+# The uppercut swings low past the hip on its way up.
+WIDE3 = {**between(COIL3, HIT3, .45), **dict(rx=1.02, ry=-.62, rz=1.34, re=.8, rc=95)}
+
 RISE = pose(py=.10, pz=-.02, pw=0, pp=-7, sw=0, sp=-12, cw=0, cp=-17, hw=0, hp=12, lfy=-.10, rfy=.12, lfx=.14, rfx=.14, lfp=12, rfp=16, lfw=14, rfw=14,
             lx=.22, ly=-.02, lz=2.90, le=1.2, lc=95, rx=.22, ry=-.02, rz=2.90, re=1.2, rc=95)
+# Both hands come up in front of the face, not through the shoulders.
+LIFT = {**between(pose(), RISE, .5), **dict(lx=.62, rx=.62, ly=-.78, ry=-.78, lz=2.12, rz=2.12, le=1.1, re=1.1)}
 SLAM = pose(py=.04, pz=-.42, pw=0, pp=32, sw=0, sp=17, cw=0, cp=18, hw=0, hp=-38, lfy=-.16, rfy=.10, lfx=.20, rfx=.20, lfw=20, rfw=20,
             lx=.20, ly=-.97, lz=.258, le=.8, lc=98, rx=.20, ry=-.97, rz=.258, re=.8, rc=98, world=1)
 # On the way down the fists swing wide of the chest: straight arms, an arc from above the head to the floor.
@@ -150,14 +160,14 @@ SUNK = {**SLAM, **dict(pz=-.45, pp=35, cp=21, hp=-33, ly=-.95, ry=-.95, lz=.243,
 
 CLIPS = {
     "Idle": (4.0, idle, True), "Walk": (WALK_TIME, walk, True), "Run": (RUN_TIME, run, True), "Guard": (2.0, guard, True),
-    "Attack1": keyed(1.6, (0, between(pose(), COIL1, .15)), (.24, COIL1), (.31, between(COIL1, pose(), -.06)), (.435, HIT1), (.54, PAST1), (.70, between(PAST1, pose(), .22)), (1, pose())),
+    "Attack1": keyed(1.6, (0, between(pose(), COIL1, .15)), (.24, COIL1), (.295, between(COIL1, pose(), -.05)), (.358, WIDE1), (.432, HIT1), (.54, PAST1), (.70, between(PAST1, pose(), .22)), (1, pose())),
     # The second blow starts where the first one ended, so a combo reads as one movement.
-    "Attack2": keyed(1.6, (0, between(PAST1, COIL2, .35)), (.24, COIL2), (.31, between(COIL2, pose(), -.06)), (.435, HIT2), (.54, PAST2), (.70, between(PAST2, pose(), .22)), (1, pose())),
-    "Attack3": keyed(1.6, (0, between(PAST2, COIL3, .40)), (.24, COIL3), (.31, between(COIL3, pose(), -.05)), (.42, HIT3), (.54, PAST3), (.72, between(PAST3, pose(), .25)), (1, pose())),
-    "Heavy": keyed(2.0, (0, between(pose(), RISE, .12)), (.25, RISE), (.33, between(RISE, pose(), -.05)), (.375, ARC), (.42, SLAM), (.52, SUNK), (.68, between(SUNK, SLAM, .6)), (1, pose())),
-    "Hit": keyed(.7, (0, pose()), (.16, pose(px=-.05, py=.17, pz=-.13, pp=-8, pw=-10, sp=-12, sw=-8, cp=-17, cw=-14, cr=-6, hp=16, hw=-14, hr=-8, rfy=.30, rfp=8, lx=1.10, ly=-.50, lz=1.52, rx=1.14, ry=-.40, rz=1.44, lc=10, rc=10)),
+    "Attack2": keyed(1.6, (0, between(PAST1, COIL2, .35)), (.24, COIL2), (.295, between(COIL2, pose(), -.05)), (.358, WIDE2), (.432, HIT2), (.54, PAST2), (.70, between(PAST2, pose(), .22)), (1, pose())),
+    "Attack3": keyed(1.6, (0, between(PAST2, COIL3, .40)), (.24, COIL3), (.295, between(COIL3, pose(), -.05)), (.358, WIDE3), (.432, HIT3), (.54, PAST3), (.72, between(PAST3, pose(), .25)), (1, pose())),
+    "Heavy": keyed(2.0, (0, between(pose(), RISE, .08)), (.125, LIFT), (.25, RISE), (.285, between(RISE, pose(), -.05)), (.352, ARC), (.435, SLAM), (.52, SUNK), (.68, between(SUNK, SLAM, .6)), (1, pose())),
+    "Hit": keyed(.7, (0, pose()), (.24, pose(px=-.05, py=.17, pz=-.13, pp=-8, pw=-10, sp=-12, sw=-8, cp=-17, cw=-14, cr=-6, hp=16, hw=-14, hr=-8, rfy=.30, rfp=8, lx=1.10, ly=-.50, lz=1.52, rx=1.14, ry=-.40, rz=1.44, lc=10, rc=10)),
                  (.45, pose(py=.12, pz=-.19, pp=11, sp=10, cp=15, cw=-4, hp=-4, hw=6, rfy=.26)), (1, pose())),
-    "Dodge": keyed(.7, (0, pose()), (.18, pose(py=-.10, pz=-.34, pp=30, pw=22, sp=16, sw=10, cp=14, cw=20, hp=-44, hw=-40, lfy=-.46, rfy=.42, rfp=44, lx=.62, ly=-.46, lz=1.50, le=1.0, lc=80, rx=.70, ry=-.50, rz=1.62, re=1.0, rc=80)),
+    "Dodge": keyed(.7, (0, pose()), (.25, pose(py=-.10, pz=-.34, pp=30, pw=22, sp=16, sw=10, cp=14, cw=20, hp=-44, hw=-40, lfy=-.46, rfy=.42, rfp=44, lx=.62, ly=-.46, lz=1.50, le=1.0, lc=80, rx=.70, ry=-.50, rz=1.62, re=1.0, rc=80)),
                    (.55, pose(py=-.06, pz=-.36, pp=32, pw=18, sp=16, sw=8, cp=15, cw=17, hp=-44, hw=-34, lfy=-.40, rfy=.44, rfp=46, lx=.62, ly=-.46, lz=1.48, le=1.0, lc=80, rx=.70, ry=-.50, rz=1.60, re=1.0, rc=80)), (1, pose())),
     # He does not topple. He kneels, and the head goes down last.
     "Death": keyed(3.0, (0, pose()), (.10, pose(py=.12, pz=-.12, pp=-6, sp=-10, cp=-14, cw=-8, hp=14, lx=1.1, ly=-.4, lz=1.5, rx=1.1, ry=-.4, rz=1.46)),
@@ -193,6 +203,7 @@ class Body:
         self.head = {b.name: b.head_local.copy() for b in rig.data.bones}
         self.tail = {b.name: b.tail_local.copy() for b in rig.data.bones}
         self.stretched = 0.0
+        self.arm = {}
 
     def limb(self, upper, lower, start, goal, bend, rest_bend):
         """Two bones to a goal. Returns how space moved for each, and the end point really reached."""
@@ -245,17 +256,68 @@ class Body:
             local = D["Chest"].inverted() @ goal
             lift = max(-6, min(30, (local.z - 1.35) * 17))
             pull = max(-14, min(20, (-.15 - local.y) * 15))
+            place = D["Chest"].inverted() @ goal
             D["Shoulder" + tag] = D["Chest"] @ about(h["Shoulder" + tag], turn(0, -pull * s, -lift * s))
             joint = D["Shoulder" + tag] @ h["UpperArm" + tag]
-            out = p[k + "e"]
-            high = max(0, min(1, (local.z - 2.0) / .7))
-            elbow = D["Chest"].to_3x3() @ Vector((s * out, .75 * (1 - high) - .5 * high, -.45 * (1 - high)))
+            if k + "qx" in p:
+                pole = Vector((p[k + "qx"], p[k + "qy"], p[k + "qz"]))
+            else:
+                high = max(0, min(1, (local.z - 2.0) / .7))
+                pole = Vector((s * p[k + "e"], .75 * (1 - high) - .5 * high, -.45 * (1 - high)))
+            self.arm[k] = (pole, place - D["Chest"].inverted() @ joint)
+            elbow = D["Chest"].to_3x3() @ pole
             D["UpperArm" + tag], D["Forearm" + tag], _ = self.limb("UpperArm" + tag, "Forearm" + tag, joint, goal, elbow, Vector((0, 1, 0)))
             D["Hand" + tag] = D["Forearm" + tag] @ about(h["Hand" + tag], turn(p[k + "t"]))
             curl = p[k + "c"]
             D["Fingers" + tag] = D["Hand" + tag] @ about(h["Fingers" + tag], turn(0, 0, s * curl * .92))
             D["Thumb" + tag] = D["Hand" + tag] @ about(h["Thumb" + tag], turn(curl * .10, 0, s * curl * .25))
         return D
+
+    def settle(self, at, loop, steps=320, spread=.030):
+        """Gives a clip elbows that swing instead of snapping.
+
+        Where a hand passes straight behind or in front of its shoulder, the elbow could point anywhere, and a
+        rule that looks at one moment jumps from side to side. So the whole clip is read first. The elbow's
+        direction is carried along the arm's own path and averaged over time, and moments where the direction
+        is clear count for more than moments where it is not.
+        """
+        if loop:
+            def steady(t):
+                p = at(t)
+                self.solve(p)
+                return {**p, **{k + "q" + axis: v for k in "lr" for axis, v in zip("xyz", self.arm[k][0].normalized())}}
+            return steady
+        grid = np.linspace(0, 1, steps + 1)
+        seen = {"l": [], "r": []}
+        for t in grid:
+            self.solve(at(t))
+            for k in "lr":
+                seen[k].append(self.arm[k])
+        curves = {}
+        for k in "lr":
+            ways = [way.normalized() for _, way in seen[k]]
+            spins = [Matrix.Identity(3)]
+            for a, b in zip(ways, ways[1:]):
+                spins.append(a.rotation_difference(b).to_matrix() @ spins[-1])
+            flat = []
+            for (pole, _), way, spin in zip(seen[k], ways, spins):
+                pole = pole.normalized()
+                flat.append(spin.transposed() @ (pole - way * pole.dot(way)))
+            flat = np.array(flat)
+            weight = np.linalg.norm(flat, axis=1, keepdims=True) ** 2 + 1e-4
+            near = np.exp(-.5 * ((grid[:, None] - grid[None, :]) / spread) ** 2)
+            calm = near @ (flat * weight) / (near @ weight)
+            out = np.array([spin @ Vector(v).normalized() for spin, v in zip(spins, calm)])
+            curves[k] = PchipInterpolator(grid, out)
+
+        def smooth(t):
+            t = min(max(t, 0), 1)
+            return {**at(t), **{k + "q" + axis: float(v) for k in "lr" for axis, v in zip("xyz", curves[k](t))}}
+        return smooth
+
+    def settle_all(self):
+        for name, (seconds, at, loop) in CLIPS.items():
+            CLIPS[name] = (seconds, self.settle(at, loop, spread=.045 if name == "Heavy" else .030), loop)
 
     def apply(self, D, at):
         for bone in self.rig.pose.bones:
@@ -325,9 +387,23 @@ def show(rig, action, frame_):
     bpy.context.scene.frame_set(frame_)
 
 
-def film(rig, out, fps=20):
+def warp(phase, t):
+    """The same curves as CombatMotion: coil, held beat, a drive that gathers speed into the blow, follow-through."""
+    if phase == "windup":
+        if t < .50:
+            return .24 * (t / .50) ** 2 * (3 - 2 * t / .50)
+        if t < .68:
+            return .24 + .06 * (t - .50) / .18
+        return .30 + .13 * ((t - .68) / .32) ** 1.3
+    if phase == "strike":
+        return .43 + .11 * (1 - (1 - t) ** 1.25)
+    return .54 + .44 * t * t * (3 - 2 * t)
+
+
+def film(rig, out, fps=60):
     """The clips as the game plays them: blows scrubbed by phase, a coil that is held, then everything at once."""
     body = Body(rig)
+    body.settle_all()
 
     def loop(name, seconds):
         length, at, _ = CLIPS[name]
@@ -337,25 +413,21 @@ def film(rig, out, fps=20):
         at, poses = CLIPS[name][1], []
         for k in range(round((windup + strike + recover) * fps)):
             t = k / fps
-            if t < windup:
-                m = .42 * .85 * (1 - (1 - min(1, t / windup * 1.25)) ** 3)
-            elif t < windup + strike:
-                m = .357 + (.54 - .357) * (t - windup) / strike
-            else:
-                m = .54 + .44 * (t - windup - strike) / recover
+            m = warp("windup", t / windup) if t < windup else warp("strike", (t - windup) / strike) if t < windup + strike else warp("recover", (t - windup - strike) / recover)
             poses.append(at(m))
         return poses
 
     def once(name):
         length, at, _ = CLIPS[name]
         return [at(k / fps / length) for k in range(round(length * fps))]
-    parts = [loop("Idle", 1.6), loop("Walk", 2.4), loop("Run", 1.6), loop("Idle", .5), blow("Attack1", .45, .15, .25), blow("Attack2", .40, .15, .25), blow("Attack3", .45, .15, .55),
-             blow("Heavy", .85, .15, .85), once("Hit"), loop("Guard", .9), once("Death"), [CLIPS["Death"][1](1)] * round(.8 * fps)]
+    parts = [loop("Idle", .5), loop("Walk", 2.4), loop("Run", 1.6), loop("Idle", .3), blow("Attack1", .80, .15, .35), blow("Attack2", .80, .15, .35), blow("Attack3", .80, .15, .70),
+             blow("Heavy", 1.0, .15, .90), loop("Idle", .4)]
     poses = []
     for part in parts:
-        mix = min(4, len(poses), len(part) - 1)
+        mix = min(round(.2 * fps), len(poses), len(part) - 1)
         for k in range(mix):
-            part[k] = between(poses[-1], part[k], (k + 1) / (mix + 1))
+            s = (k + 1) / (mix + 1)
+            part[k] = between(poses[-1], part[k], s * s * (3 - 2 * s))
         poses += part
     action = bpy.data.actions.new("Film")
     rig.animation_data_create()
@@ -372,7 +444,7 @@ def film(rig, out, fps=20):
             bpy.context.scene.frame_set(f)
             scene = bpy.context.scene
             if "Studio" not in bpy.data.objects:
-                light(out, path, (420, 440), 8, spot=(0, -.1, 1.28), far=7.4, yaw=40)
+                light(out, path, (480, 500), 8, spot=(0, -.1, 1.28), far=7.4, yaw=40)
                 scene.cycles.samples, scene.cycles.max_bounces = 6, 2
                 scene.cycles.denoising_quality, scene.cycles.denoising_prefilter = "FAST", "NONE"
             scene.render.filepath = str(path)
@@ -389,7 +461,9 @@ def main():
     if "--film" in sys.argv:
         film(rig, out)
         return
-    for line in record(Body(rig)).values():
+    body = Body(rig)
+    body.settle_all()
+    for line in record(body).values():
         print("CLIP", line, flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_game_v02.blend"))
     if "--sheet" in sys.argv:
@@ -399,7 +473,7 @@ def main():
         names = wanted[0][5:].split(",") if wanted else list(CLIPS)
         for name in names:
             frames = round(CLIPS[name][0] * FPS)
-            marks = (0, .125, .25, .375, .5, .75) if CLIPS[name][2] else (0, .14, .30, .42, .54, .78) if name.startswith(("Att", "Hea")) else (0, .16, .35, .55, .75, 1)
+            marks = (0, .125, .25, .375, .5, .75) if CLIPS[name][2] else (.12, .28, .34, .38, .43, .54) if name.startswith(("Att", "Hea")) else (0, .16, .35, .55, .75, 1)
             for i, m in enumerate(marks):
                 show(rig, name, round(m * frames))
                 light(out, out / f"sheet_{name}_{i}.png", (250, 280), 6)

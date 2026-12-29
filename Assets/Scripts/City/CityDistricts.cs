@@ -55,14 +55,17 @@ public sealed class CityDistricts
     private readonly Transform world;
     private readonly List<Object> owned;
     private readonly System.Random random;
-    private readonly Material asphalt, puddle, paintWhite, paintYellow;
+    private readonly Material puddle, paintWhite, paintYellow;
+    private readonly Material asphalt;
     private readonly HashSet<Material> flat = new HashSet<Material>();   // Never casts shadows.
     private readonly List<Vector3> lamps = new List<Vector3>();
 
-    private Material pavement, plaza, grass, bark, steel, darkSteel, roofTile, roofSlate, water, lampHead, shopGlow;
+    private Material pavement, plaza, grass, bark, steel, darkSteel, roofTile, roofSlate, water, lampHead, shopGlow, homeGlow;
     private Material signAmber, signTeal, signRose, beaconRed, wood, plaster, skyline, craneSteel;
     private Material deadLeaves;
     private DistrictLife life;
+    private Color deadGrass, deadCrown;
+    private readonly CitySurfaces surfaces = new CitySurfaces();
     private Material[] towers, bricks, sheds, leaves, containers, awnings;
     private BlockPlan block;
 
@@ -76,7 +79,7 @@ public sealed class CityDistricts
     {
         this.world = world;
         this.owned = owned;
-        this.asphalt = asphalt;
+        this.asphalt = Surface("City Road", CitySurfaces.Tar, 5.7f, null, 0.05f, 0.7f, false) ?? asphalt;
         this.puddle = puddle;
         this.paintWhite = paintWhite;
         this.paintYellow = paintYellow;
@@ -113,28 +116,55 @@ public sealed class CityDistricts
         return material;
     }
 
-    private Material Facade(string name, Color wall, Color pane, float width, float height, float lit,
-        float metallic, float smoothness)
+    /// <summary>A photo surface, or null when the art library is not in the project.</summary>
+    private Material Surface(string name, string photo, float metres, Color? color, float metallic, float smoothness,
+        bool castsShadows = true)
     {
-        return CityFacades.Create(owned, name, wall, pane, width, height, lit, metallic, smoothness, random);
+        Material material = surfaces.Make(name, photo, metres, color, metallic, smoothness);
+        if (material == null) return null;
+
+        owned.Add(material);
+        if (!castsShadows) flat.Add(material);
+        return material;
+    }
+
+    private Material Facade(string name, Color wall, Color pane, float width, float height, float lit,
+        float metallic, float smoothness, string photo = null, float metres = 2.4f)
+    {
+        return CityFacades.Create(owned, surfaces, name, wall, pane, width, height, lit, metallic, smoothness, random,
+            photo, metres);
+    }
+
+    private Material Leaf(string name, Color color)
+    {
+        return Surface(name, CitySurfaces.Ground, 1.8f, color, 0f, 0.15f) ?? Mat(name, color, 0f, 0.15f);
     }
 
     private void CreateMaterials()
     {
         // Cool indigo and teal glass against warm brick and tungsten light.
-        pavement = Mat("Pavement", new Color(0.24f, 0.24f, 0.27f), 0f, 0.35f, 0f, false);
-        plaza = Mat("Plaza", new Color(0.33f, 0.31f, 0.33f), 0f, 0.45f, 0f, false);
-        grass = Mat("Grass", new Color(0.1f, 0.2f, 0.11f), 0f, 0.1f, 0f, false);
+        pavement = Surface("Pavement", CitySurfaces.Pavement, 5f, null, 0f, 0.35f, false)
+            ?? Mat("Pavement", new Color(0.24f, 0.24f, 0.27f), 0f, 0.35f, 0f, false);
+        plaza = Surface("Plaza", CitySurfaces.Pavers, 5f, null, 0f, 0.45f, false)
+            ?? Mat("Plaza", new Color(0.33f, 0.31f, 0.33f), 0f, 0.45f, 0f, false);
+        grass = Surface("Grass", CitySurfaces.Ground, 3f, new Color(0.17f, 0.29f, 0.13f), 0f, 0.1f, false)
+            ?? Mat("Grass", new Color(0.1f, 0.2f, 0.11f), 0f, 0.1f, 0f, false);
         water = Mat("Water", new Color(0.03f, 0.09f, 0.13f), 0.2f, 0.96f, 0f, false);
         bark = Mat("Bark", new Color(0.2f, 0.14f, 0.1f), 0f, 0.1f);
         steel = Mat("Steel", new Color(0.4f, 0.43f, 0.47f), 0.7f, 0.45f);
         darkSteel = Mat("Dark Steel", new Color(0.07f, 0.08f, 0.1f), 0.8f, 0.5f);
         wood = Mat("Timber", new Color(0.32f, 0.21f, 0.12f), 0f, 0.2f);
-        plaster = Mat("Plaster", new Color(0.62f, 0.58f, 0.52f), 0f, 0.2f);
-        roofTile = Mat("Clay Roof", new Color(0.36f, 0.15f, 0.11f), 0f, 0.25f);
-        roofSlate = Mat("Slate Roof", new Color(0.16f, 0.18f, 0.24f), 0.1f, 0.35f);
+        plaster = Surface("Plaster", CitySurfaces.Plaster, 3f, new Color(0.62f, 0.58f, 0.52f), 0f, 0.2f)
+            ?? Mat("Plaster", new Color(0.62f, 0.58f, 0.52f), 0f, 0.2f);
+        roofTile = Surface("Clay Roof", CitySurfaces.Tiles, 3f, new Color(0.36f, 0.15f, 0.11f), 0f, 0.25f)
+            ?? Mat("Clay Roof", new Color(0.36f, 0.15f, 0.11f), 0f, 0.25f);
+        roofSlate = Surface("Slate Roof", CitySurfaces.Tiles, 3f, new Color(0.16f, 0.18f, 0.24f), 0.1f, 0.35f)
+            ?? Mat("Slate Roof", new Color(0.16f, 0.18f, 0.24f), 0.1f, 0.35f);
+        deadGrass = surfaces.Tone(CitySurfaces.Ground, new Color(0.17f, 0.155f, 0.135f));
+        deadCrown = surfaces.Tone(CitySurfaces.Ground, new Color(0.2f, 0.15f, 0.1f));
         lampHead = Mat("Lamp Head", new Color(1f, 0.7f, 0.38f), 0f, 0.5f, 5f);
-        shopGlow = Mat("Shop Window", new Color(1f, 0.74f, 0.44f), 0f, 0.6f, 1.4f);
+        shopGlow = CityFacades.CreateShop(owned, "Shop Window", new Color(1f, 0.74f, 0.44f), 2.2f);
+        homeGlow = Mat("Home Window", new Color(1f, 0.74f, 0.44f), 0f, 0.6f, 1.1f);
         signAmber = Mat("Sign Amber", new Color(1f, 0.62f, 0.2f), 0f, 0.5f, 3f);
         signTeal = Mat("Sign Teal", new Color(0.2f, 0.95f, 0.85f), 0f, 0.5f, 2.6f);
         signRose = Mat("Sign Rose", new Color(1f, 0.32f, 0.5f), 0f, 0.5f, 3f);
@@ -144,13 +174,13 @@ public sealed class CityDistricts
         {
             Facade("Indigo Tower", new Color(0.1f, 0.13f, 0.24f), new Color(0.1f, 0.19f, 0.34f), 0.86f, 0.8f, 0.3f, 0.65f, 0.84f),
             Facade("Teal Tower", new Color(0.09f, 0.2f, 0.24f), new Color(0.08f, 0.27f, 0.32f), 0.9f, 0.7f, 0.26f, 0.65f, 0.86f),
-            Facade("Stone Tower", new Color(0.44f, 0.42f, 0.44f), new Color(0.08f, 0.12f, 0.2f), 0.5f, 0.72f, 0.38f, 0.1f, 0.4f)
+            Facade("Stone Tower", new Color(0.44f, 0.42f, 0.44f), new Color(0.08f, 0.12f, 0.2f), 0.5f, 0.72f, 0.38f, 0.1f, 0.6f, CitySurfaces.Concrete, 3f)
         };
         bricks = new[]
         {
-            Facade("Red Brick", new Color(0.4f, 0.19f, 0.15f), new Color(0.07f, 0.09f, 0.13f), 0.42f, 0.6f, 0.42f, 0f, 0.2f),
-            Facade("Sand Brick", new Color(0.5f, 0.4f, 0.29f), new Color(0.07f, 0.09f, 0.13f), 0.46f, 0.62f, 0.4f, 0f, 0.2f),
-            Facade("Plum Brick", new Color(0.29f, 0.2f, 0.27f), new Color(0.07f, 0.09f, 0.13f), 0.4f, 0.66f, 0.44f, 0f, 0.2f)
+            Facade("Red Brick", new Color(0.4f, 0.19f, 0.15f), new Color(0.07f, 0.09f, 0.13f), 0.42f, 0.6f, 0.42f, 0f, 0.6f, CitySurfaces.Brick),
+            Facade("Sand Brick", new Color(0.5f, 0.4f, 0.29f), new Color(0.07f, 0.09f, 0.13f), 0.46f, 0.62f, 0.4f, 0f, 0.6f, CitySurfaces.Brick),
+            Facade("Plum Brick", new Color(0.29f, 0.2f, 0.27f), new Color(0.07f, 0.09f, 0.13f), 0.4f, 0.66f, 0.44f, 0f, 0.6f, CitySurfaces.Brick)
         };
         sheds = new[]
         {
@@ -160,9 +190,9 @@ public sealed class CityDistricts
         skyline = Facade("Skyline", new Color(0.11f, 0.13f, 0.21f), new Color(0.08f, 0.11f, 0.18f), 0.6f, 0.6f, 0.2f, 0f, 0.2f);
         leaves = new[]
         {
-            Mat("Leaves Green", new Color(0.13f, 0.29f, 0.14f), 0f, 0.15f),
-            Mat("Leaves Olive", new Color(0.25f, 0.31f, 0.11f), 0f, 0.15f),
-            Mat("Leaves Amber", new Color(0.5f, 0.27f, 0.08f), 0f, 0.15f)
+            Leaf("Leaves Green", new Color(0.13f, 0.29f, 0.14f)),
+            Leaf("Leaves Olive", new Color(0.25f, 0.31f, 0.11f)),
+            Leaf("Leaves Amber", new Color(0.5f, 0.27f, 0.08f))
         };
         deadLeaves = Mat("Leaves Dead", new Color(0.13f, 0.095f, 0.07f), 0f, 0.05f);
         containers = new[]
@@ -382,8 +412,10 @@ public sealed class CityDistricts
         // A recessed lobby under the tower, lit from inside.
         Vector3 lobby = new Vector3(width - 1.6f, 4.4f, depth - 1.6f);
         Far(darkSteel).Box(foot + Vector3.up * 2.2f, lobby);
-        Near(shopGlow).Box(foot + Vector3.up * 1.9f, new Vector3(width - 3f, 2.9f, depth - 1.5f));
-        Near(shopGlow).Box(foot + Vector3.up * 1.9f, new Vector3(width - 1.5f, 2.9f, depth - 3f));
+        Near(shopGlow).Box(foot + Vector3.up * 1.9f, new Vector3(width - 3f, 2.9f, depth - 1.5f), 0f,
+            new Vector2(CityFacades.ShopWidth, 2.9f), new Vector2(random.Next(4) * 0.25f, 0f));
+        Near(shopGlow).Box(foot + Vector3.up * 1.9f, new Vector3(width - 1.5f, 2.9f, depth - 3f), 0f,
+            new Vector2(CityFacades.ShopWidth, 2.9f), new Vector2(random.Next(4) * 0.25f, 0f));
         Solid(foot + Vector3.up * 2.2f, lobby);
 
         Vector3 roof = foot + Vector3.up * lower;
@@ -473,7 +505,8 @@ public sealed class CityDistricts
 
         Vector3 face = foot + front * reach;
         Near(darkSteel).Box(face + front * 0.04f + Vector3.up * 1.7f, Size(width - 1f, 3.4f, 0.12f));
-        Near(shopGlow).Box(face + front * 0.08f + Vector3.up * 1.6f + across * (width * 0.12f), Size(width * 0.55f, 2.2f, 0.12f));
+        Near(shopGlow).Box(face + front * 0.08f + Vector3.up * 1.6f + across * (width * 0.12f), Size(width * 0.55f, 2.2f, 0.12f), 0f,
+            new Vector2(CityFacades.ShopWidth, 2.2f), new Vector2(random.Next(4) * 0.25f, 0f));
         Near(wood).Box(face + front * 0.1f + Vector3.up * 1.25f - across * (width * 0.32f), Size(1.1f, 2.4f, 0.12f));
         Near(Pick(awnings)).Box(face + front * 0.75f + Vector3.up * 3.1f, Size(width - 1.6f, 0.14f, 1.4f));
         if (Chance(0.6f))
@@ -632,7 +665,7 @@ public sealed class CityDistricts
         {
             foreach (int x in new[] { -1, 1 })
             {
-                Material pane = Chance(0.65f) ? shopGlow : darkSteel;
+                Material pane = Chance(0.65f) ? homeGlow : darkSteel;
                 Near(pane).Box(foot + new Vector3(x * size.x * 0.3f, y, front), new Vector3(1.6f, 1.3f, 0.1f));
             }
         }
@@ -711,10 +744,10 @@ public sealed class CityDistricts
     private void Enliven(Renderer part)
     {
         Material material = part.sharedMaterial;
-        if (System.Array.IndexOf(leaves, material) >= 0) life.AddCrown(part, material.GetColor("_BaseColor"));
+        if (System.Array.IndexOf(leaves, material) >= 0) life.AddCrown(part, material.GetColor("_BaseColor"), deadCrown);
         else if (material == deadLeaves) life.AddDeadCrown(part);
-        else if (material == grass) life.AddGrass(part, material.GetColor("_BaseColor"));
-        else if (material == lampHead || material == shopGlow) life.AddGlow(part, material.GetColor(EmissionId));
+        else if (material == grass) life.AddGrass(part, material.GetColor("_BaseColor"), deadGrass);
+        else if (material == lampHead || material == shopGlow || material == homeGlow) life.AddGlow(part, material.GetColor(EmissionId));
     }
 
     private static void Place(Transform parent, Placed placed)

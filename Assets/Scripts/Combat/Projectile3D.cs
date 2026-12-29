@@ -262,7 +262,7 @@ public sealed class Projectile3D : MonoBehaviour
         {
             CombatUtility.DamageArea(point, spec.SplashRadius, spec.HitMask, spec.ObstacleMask,
                 BuildInfo(point, velocity.normalized), source, ApplyEffects);
-            CombatVfx.Ring(point, 0.3f, spec.SplashRadius, spec.Color, 0.3f);
+            CombatVfx.Ripple(point, 0.3f, spec.SplashRadius, spec.Color, 0.3f);
             Exploded?.Invoke(this, point);
         }
 
@@ -450,36 +450,19 @@ public static class CombatVfx
         return orb;
     }
 
-    public static LineRenderer CreateCircle(Transform parent, float radius, Color color, float width)
-    {
-        LineRenderer line = CreateLine(color, width);
-        line.transform.SetParent(parent, false);
-        line.useWorldSpace = false;
-        line.loop = true;
-        line.positionCount = 40;
-        for (int i = 0; i < 40; i++)
-        {
-            float angle = i / 40f * Mathf.PI * 2f;
-            line.SetPosition(i, new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle)) * radius);
-        }
-
-        return line;
-    }
-
     public static void Beam(Vector3 from, Vector3 to, Color color, float width, float duration)
     {
         LineRenderer line = CreateLine(color, width);
         line.positionCount = 2;
         line.SetPosition(0, from);
         line.SetPosition(1, to);
-        line.gameObject.AddComponent<TransientVfx>().Begin(line, duration, 0f, 0f);
+        line.gameObject.AddComponent<TransientVfx>().Begin(line, duration);
     }
 
-    public static void Ring(Vector3 center, float startRadius, float endRadius, Color color, float duration)
+    /// <summary>A ripple of dust and embers over the ground. It runs inward when the end radius is the smaller one.</summary>
+    public static void Ripple(Vector3 center, float startRadius, float endRadius, Color color, float duration)
     {
-        LineRenderer line = CreateCircle(null, 1f, color, 0.2f);
-        line.transform.position = center;
-        line.gameObject.AddComponent<TransientVfx>().Begin(line, duration, startRadius, endRadius);
+        CombatVfxKit.Ripple(center, startRadius, endRadius, color, duration);
     }
 
     private static LineRenderer CreateLine(Color color, float width)
@@ -492,22 +475,18 @@ public static class CombatVfx
     }
 }
 
-/// <summary>Fades a line, optionally growing it as a ring, then destroys it.</summary>
+/// <summary>Thins a beam out, then destroys it.</summary>
 public sealed class TransientVfx : MonoBehaviour
 {
     private LineRenderer line;
     private float duration;
-    private float startRadius;
-    private float endRadius;
     private float width;
     private float age;
 
-    public void Begin(LineRenderer target, float life, float fromRadius, float toRadius)
+    public void Begin(LineRenderer target, float life)
     {
         line = target;
         duration = Mathf.Max(0.01f, life);
-        startRadius = fromRadius;
-        endRadius = toRadius;
         width = target.widthMultiplier;
         Update();
     }
@@ -517,12 +496,6 @@ public sealed class TransientVfx : MonoBehaviour
         age += Time.deltaTime;
         float t = Mathf.Clamp01(age / duration);
         line.widthMultiplier = width * (1f - t * 0.8f);
-        if (endRadius > 0f)
-        {
-            float radius = Mathf.Lerp(startRadius, endRadius, t);
-            transform.localScale = new Vector3(radius, 1f, radius);
-        }
-
         if (age >= duration)
         {
             Destroy(gameObject);

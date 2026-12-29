@@ -22,6 +22,14 @@ public sealed class CombatVfxKit : MonoBehaviour
         public float Spin;
     }
 
+    /// <summary>What a blow leaves behind: embers that keep rising for a moment after the hit.</summary>
+    private sealed class Afterglow
+    {
+        public Vector3 Point;
+        public Color Color;
+        public float Radius, Left, Length, Owed;
+    }
+
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int LegacyColor = Shader.PropertyToID("_Color");
     private static CombatVfxKit instance;
@@ -29,7 +37,8 @@ public sealed class CombatVfxKit : MonoBehaviour
     private readonly List<Arc> arcs = new List<Arc>();
     private readonly List<Object> owned = new List<Object>();
     private MaterialPropertyBlock block;
-    private ParticleSystem sparks, dust, embers;
+    private ParticleSystem sparks, dust, embers, flare;
+    private readonly List<Afterglow> afterglows = new List<Afterglow>();
     private Light flash;
     private float flashPower;
     private int nextArc;
@@ -75,11 +84,19 @@ public sealed class CombatVfxKit : MonoBehaviour
         drag.limit = 0.4f;
         drag.dampen = 0.12f;
 
-        embers = Create("Embers", add, 500, -0.18f);
-        ParticleSystem.NoiseModule drift = embers.noise;
-        drift.enabled = true;
-        drift.strength = 0.8f;
-        drift.frequency = 0.7f;
+        flare = Create("Flare", add, 60, 0f);
+        embers = Create("Embers", Blend("Vfx Ember", EmberDot(), true, 3.2f), 1400, -0.16f);
+        Kindle(embers, 1.1f);
+        ParticleSystem.TrailModule tails = embers.trails;   // Some embers draw a thread of light behind them.
+        tails.enabled = true;
+        tails.ratio = 0.4f;
+        tails.lifetime = 0.16f;
+        tails.minVertexDistance = 0.04f;
+        tails.dieWithParticles = true;
+        tails.inheritParticleColor = true;
+        tails.widthOverTrail = new ParticleSystem.MinMaxCurve(0.55f, AnimationCurve.Linear(0f, 1f, 1f, 0f));
+        tails.colorOverTrail = Fade(0.75f, 0f);
+        embers.GetComponent<ParticleSystemRenderer>().trailMaterial = Blend("Vfx Thread", soft, true, 2.2f);
 
         Mesh crescent = Crescent();
         for (int i = 0; i < ArcCount; i++)
@@ -124,7 +141,9 @@ public sealed class CombatVfxKit : MonoBehaviour
         }
 
         // One bright core frame reads as contact even when the blade is hidden.
-        kit.Emit(kit.embers, point, Vector3.zero, Color.Lerp(color, Color.white, 0.7f), heavy ? 1.7f : 0.9f, 0.09f);
+        kit.Emit(kit.flare, point, Vector3.zero, Color.Lerp(color, Color.white, 0.7f), heavy ? 1.7f : 0.9f, 0.09f);
+        kit.Emit(kit.flare, point, Vector3.zero, color * 0.35f, heavy ? 3.4f : 1.8f, 0.22f);   // The wide, slower halo.
+        Linger(point, heavy ? 0.7f : 0.3f, color, heavy ? 0.8f : 0.35f);
         kit.flash.transform.position = point - forward * 0.3f;
         kit.flash.color = Color.Lerp(color, Color.white, 0.4f);
         kit.flashPower = heavy ? 26f : 11f;
@@ -150,10 +169,46 @@ public sealed class CombatVfxKit : MonoBehaviour
         CombatVfxKit kit = Kit;
         for (int i = 0; i < count; i++)
         {
-            kit.Emit(kit.embers, point + Random.insideUnitSphere * (0.6f * size),
-                Random.insideUnitSphere * 1.6f + Vector3.up * Random.Range(0.4f, 2f), color,
-                Random.Range(0.03f, 0.1f), Random.Range(0.7f, 1.9f));
+            kit.Ember(point + Random.insideUnitSphere * (0.6f * size), Random.insideUnitSphere * 1.6f + Vector3.up * Random.Range(0.4f, 2f), color);
         }
+    }
+
+    /// <summary>Embers keep coming from a place for a while, thinning out, so an effect never just stops.</summary>
+    public static void Linger(Vector3 point, float radius, Color color, float seconds)
+    {
+        List<Afterglow> glows = Kit.afterglows;
+        if (glows.Count > 24) glows.RemoveAt(0);
+        glows.Add(new Afterglow { Point = point, Color = color, Radius = radius, Left = seconds, Length = seconds });
+    }
+
+    /// <summary>
+    /// Call every frame of a wind-up. Embers are drawn in from the air to the fighter, faster as the blow comes,
+    /// and the strike then throws them out again: one movement from first warning to last spark.
+    /// </summary>
+    public static void Gather(Vector3 heart, float size, Color color, float progress, float delta)
+    {
+        CombatVfxKit kit = Kit;
+        float due = delta * Mathf.Lerp(14f, 90f, progress);
+        for (; due > 0f && Random.value < due; due -= 1f)
+        {
+            Vector3 from = Random.onUnitSphere * (Random.Range(1.1f, 1.9f) * size);
+            float life = Random.Range(0.28f, 0.5f);
+            Vector3 swirl = Vector3.Cross(Vector3.up, from) * 0.9f;
+            kit.Emit(kit.embers, heart + from, (swirl - from) / life, kit.Shade(color), Random.Range(0.04f, 0.1f) * size, life);
+        }
+    }
+
+    /// <summary>Embers come in every heat, from almost white to nearly out, and in every size, mostly small.</summary>
+    private Color Shade(Color color)
+    {
+        float heat = Random.value;
+        return heat > 0.82f ? Color.Lerp(color, new Color(1f, 0.93f, 0.8f), 0.65f) : color * Mathf.Lerp(0.45f, 1f, heat);
+    }
+
+    private void Ember(Vector3 point, Vector3 velocity, Color color)
+    {
+        float small = Random.value;
+        Emit(embers, point, velocity, Shade(color), Mathf.Lerp(0.035f, 0.17f, small * small * small), Random.Range(0.8f, 2.6f));
     }
 
     /// <summary>The path of a swing. Alternates side with each step of a combo; heavy swings come down.</summary>
@@ -171,6 +226,17 @@ public sealed class CombatVfxKit : MonoBehaviour
         arc.Color = Color.Lerp(color, Color.white, 0.35f) * (heavy ? 2.2f : 1.5f);
         arc.Age = 0f;
         arc.View.enabled = true;
+
+        // The blade sheds embers along its whole path.
+        int shed = heavy ? 26 : 12;
+        for (int i = 0; i < shed; i++)
+        {
+            float t = (i + Random.value) / shed;
+            float angle = Mathf.Lerp(-75f, 75f, t) * Mathf.Deg2Rad;
+            Vector3 ray = arc.Root.rotation * new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            Vector3 along = arc.Root.rotation * new Vector3(Mathf.Cos(angle), 0f, -Mathf.Sin(angle)) * -side;
+            kit.Ember(arc.Root.position + ray * (arc.Size * Random.Range(0.78f, 1f)), along * Random.Range(1.5f, 5f) + ray * Random.Range(0f, 1.6f), color);
+        }
     }
 
     /// <summary>A slam: a dust ring, thrown stones and embers.</summary>
@@ -191,7 +257,55 @@ public sealed class CombatVfxKit : MonoBehaviour
         kit.flash.transform.position = point + Vector3.up;
         kit.flash.color = color;
         kit.flashPower = 40f;
-        Embers(point, radius * 0.6f, color, 24);
+        kit.Emit(kit.flare, point + Vector3.up * 0.3f, Vector3.zero, color * 0.5f, radius * 2.4f, 0.3f);
+        Embers(point, radius * 0.6f, color, 40);
+        Linger(point, radius * 0.55f, color, 1.6f);
+    }
+
+    public static void Ripple(Vector3 point, float from, float to, Color color, float duration)
+    {
+        CombatVfxKit kit = Kit;
+        float life = Mathf.Max(0.15f, duration);
+        int count = Mathf.Clamp(Mathf.RoundToInt(Mathf.Max(from, to) * 6f), 12, 48);
+        for (int i = 0; i < count; i++)
+        {
+            float angle = (i + Random.value) * Mathf.PI * 2f / count;
+            Vector3 outward = new Vector3(Mathf.Cos(angle), 0f, Mathf.Sin(angle));
+            Vector3 travel = outward * ((to - from) / life);
+            kit.Emit(kit.dust, point + outward * from, travel * 0.8f, new Color(0.4f, 0.37f, 0.35f, 0.16f),
+                Random.Range(0.6f, 1.3f), life * Random.Range(0.9f, 1.4f));
+            // Embers have no drag, so they show exactly where a shockwave is.
+            kit.Emit(kit.embers, point + outward * from, travel + Vector3.up * Random.Range(0f, 0.4f),
+                kit.Shade(color), Random.Range(0.06f, 0.16f), life * Random.Range(0.8f, 1.1f));
+        }
+    }
+
+    /// <summary>Embers that keep circling a place or a body, for markers, shields and rifts.</summary>
+    public static ParticleSystem Swirl(Transform parent, float radius, float height, Color color, float perSecond)
+    {
+        ParticleSystem swirl = Kit.Create("Embers", Kit.embers.GetComponent<ParticleSystemRenderer>().sharedMaterial, 160, 0f);
+        swirl.transform.SetParent(parent, false);
+        ParticleSystem.MainModule main = swirl.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.Local;
+        main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.8f);
+        main.startSize = new ParticleSystem.MinMaxCurve(0.03f, 0.1f);
+        main.startSpeed = 0f;
+        main.startColor = color;
+        ParticleSystem.EmissionModule emission = swirl.emission;
+        emission.enabled = true;
+        emission.rateOverTime = perSecond;
+        ParticleSystem.ShapeModule shape = swirl.shape;
+        shape.enabled = true;
+        shape.shapeType = ParticleSystemShapeType.Box;
+        shape.position = Vector3.up * (height * 0.4f);
+        shape.scale = new Vector3(radius * 2f, height * 0.6f, radius * 2f);
+        ParticleSystem.VelocityOverLifetimeModule turn = swirl.velocityOverLifetime;
+        turn.enabled = true;
+        turn.orbitalY = 1.1f;
+        turn.y = height * 0.12f;
+        Kindle(swirl, 0.3f);
+        swirl.Play();
+        return swirl;
     }
 
     // ---------------------------------------------------------------- Internals
@@ -214,6 +328,20 @@ public sealed class CombatVfxKit : MonoBehaviour
         flashPower = Mathf.MoveTowards(flashPower, 0f, Time.deltaTime * 190f);
         flash.enabled = flashPower > 0.05f;
         flash.intensity = flashPower;
+
+        for (int i = afterglows.Count - 1; i >= 0; i--)
+        {
+            Afterglow glow = afterglows[i];
+            glow.Left -= Time.deltaTime;
+            glow.Owed += Time.deltaTime * 46f * Mathf.Max(0f, glow.Left / glow.Length) * Mathf.Max(0.6f, glow.Radius);
+            for (; glow.Owed >= 1f; glow.Owed -= 1f)
+            {
+                Vector2 spot = Random.insideUnitCircle * glow.Radius;
+                Ember(glow.Point + new Vector3(spot.x, 0f, spot.y), new Vector3(spot.x * 0.3f, Random.Range(0.5f, 1.8f), spot.y * 0.3f), glow.Color);
+            }
+
+            if (glow.Left <= 0f) afterglows.RemoveAt(i);
+        }
 
         foreach (Arc arc in arcs)
         {
@@ -265,12 +393,76 @@ public sealed class CombatVfxKit : MonoBehaviour
         return system;
     }
 
-    private Material Blend(string materialName, Texture2D texture, bool additive)
+    /// <summary>
+    /// How an ember lives: it flares, dims through its own colour, flickers twice and goes out, on a wandering path.
+    /// Every ember in the game goes through here, which is what makes all the effects belong together.
+    /// </summary>
+    private static void Kindle(ParticleSystem system, float wander)
+    {
+        ParticleSystem.ColorOverLifetimeModule burn = system.colorOverLifetime;
+        burn.enabled = true;
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(new[]
+        {
+            new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.95f, 0.78f, 0.62f), 0.3f),
+            new GradientColorKey(new Color(0.75f, 0.4f, 0.28f), 0.7f), new GradientColorKey(new Color(0.35f, 0.12f, 0.1f), 1f)
+        }, new[]
+        {
+            new GradientAlphaKey(0f, 0f), new GradientAlphaKey(1f, 0.07f), new GradientAlphaKey(0.75f, 0.45f), new GradientAlphaKey(1f, 0.55f),
+            new GradientAlphaKey(0.4f, 0.72f), new GradientAlphaKey(0.7f, 0.8f), new GradientAlphaKey(0f, 1f)
+        });
+        burn.color = gradient;
+
+        ParticleSystem.SizeOverLifetimeModule shrink = system.sizeOverLifetime;
+        shrink.enabled = true;
+        shrink.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0.5f), new Keyframe(0.1f, 1f), new Keyframe(1f, 0.25f)));
+
+        ParticleSystem.NoiseModule drift = system.noise;
+        drift.enabled = true;
+        drift.strength = wander;
+        drift.frequency = 0.55f;
+        drift.scrollSpeed = 0.5f;
+        drift.octaveCount = 2;
+        drift.quality = ParticleSystemNoiseQuality.Medium;
+    }
+
+    private static ParticleSystem.MinMaxGradient Fade(float from, float to)
+    {
+        Gradient gradient = new Gradient();
+        gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(Color.white, 1f) },
+            new[] { new GradientAlphaKey(from, 0f), new GradientAlphaKey(to, 1f) });
+        return new ParticleSystem.MinMaxGradient(gradient);
+    }
+
+    /// <summary>A tiny white-hot core inside a soft halo.</summary>
+    private Texture2D EmberDot()
+    {
+        const int size = 64;
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+        Color32[] pixels = new Color32[size * size];
+        for (int i = 0; i < pixels.Length; i++)
+        {
+            float x = (i % size + 0.5f) / size * 2f - 1f;
+            float y = (i / size + 0.5f) / size * 2f - 1f;
+            float far = Mathf.Sqrt(x * x + y * y);
+            float halo = Mathf.Pow(Mathf.Clamp01(1f - far), 2.6f) * 0.5f;
+            float core = Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.1f, 0.3f, far));
+            pixels[i] = new Color(1f, 1f, 1f, Mathf.Clamp01(halo + core));
+        }
+
+        texture.SetPixels32(pixels);
+        texture.Apply();
+        owned.Add(texture);
+        return texture;
+    }
+
+    private Material Blend(string materialName, Texture2D texture, bool additive, float power = 1f)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (shader == null) shader = Shader.Find("Sprites/Default");
         Material material = new Material(shader) { name = materialName, mainTexture = texture };
         material.SetTexture("_BaseMap", texture);
+        material.SetColor("_BaseColor", new Color(power, power, power, 1f));   // Above 1 it blooms.
         material.SetFloat("_Surface", 1f);
         material.SetFloat("_Blend", additive ? 2f : 0f);
         material.SetFloat("_Cull", (float)CullMode.Off);

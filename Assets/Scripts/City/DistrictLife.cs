@@ -13,7 +13,6 @@ public sealed class DistrictLife : MonoBehaviour
     public static readonly CityDistrict[] Captive =
         { CityDistrict.Gardens, CityDistrict.OldTown, CityDistrict.Uptown, CityDistrict.Harbor, CityDistrict.Heights, CityDistrict.Works };
 
-    private static readonly Color DeadGrass = new Color(0.17f, 0.155f, 0.135f);
     private static readonly int BaseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int Emission = Shader.PropertyToID("_EmissionColor");
 
@@ -24,6 +23,7 @@ public sealed class DistrictLife : MonoBehaviour
         public Renderer Renderer;
         public Kind Kind;
         public Color Living;
+        public Color Dead;
         public Color Light;
     }
 
@@ -88,14 +88,14 @@ public sealed class DistrictLife : MonoBehaviour
         blocks.Add(open);
     }
 
-    public void AddCrown(Renderer crown, Color color) => Add(crown, Kind.Crown, color, Color.black);
-    public void AddDeadCrown(Renderer crown) => Add(crown, Kind.DeadCrown, Color.white, Color.black);
-    public void AddGrass(Renderer grass, Color color) => Add(grass, Kind.Grass, color, Color.black);
-    public void AddGlow(Renderer glow, Color light) => Add(glow, Kind.Glow, Color.white, light);
+    public void AddCrown(Renderer crown, Color color, Color dead) => Add(crown, Kind.Crown, color, dead, Color.black);
+    public void AddDeadCrown(Renderer crown) => Add(crown, Kind.DeadCrown, Color.white, Color.white, Color.black);
+    public void AddGrass(Renderer grass, Color color, Color dead) => Add(grass, Kind.Grass, color, dead, Color.black);
+    public void AddGlow(Renderer glow, Color light) => Add(glow, Kind.Glow, Color.white, Color.white, light);
 
-    private void Add(Renderer piece, Kind kind, Color living, Color light)
+    private void Add(Renderer piece, Kind kind, Color living, Color dead, Color light)
     {
-        open.Pieces.Add(new Piece { Renderer = piece, Kind = kind, Living = living, Light = light });
+        open.Pieces.Add(new Piece { Renderer = piece, Kind = kind, Living = living, Dead = dead, Light = light });
     }
 
     // ---------------------------------------------------------------- Life
@@ -188,8 +188,7 @@ public sealed class DistrictLife : MonoBehaviour
 
             paint.Clear();
             if (piece.Kind == Kind.Glow) paint.SetColor(Emission, piece.Light * Mathf.Lerp(0.05f, 1f, life));
-            else if (piece.Kind == Kind.Grass) paint.SetColor(BaseColor, Color.Lerp(DeadGrass, piece.Living, life));
-            else if (piece.Kind == Kind.Crown) paint.SetColor(BaseColor, Color.Lerp(new Color(0.2f, 0.15f, 0.1f), piece.Living, life));
+            else if (piece.Kind != Kind.DeadCrown) paint.SetColor(BaseColor, Color.Lerp(piece.Dead, piece.Living, life));
             else continue;
             piece.Renderer.SetPropertyBlock(paint);
         }

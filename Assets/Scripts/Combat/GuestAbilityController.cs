@@ -378,7 +378,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 break;
             case AbilityType.Area:
                 Blast(a, chest, a.Radius, true);
-                CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.45f);
+                CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.45f);
                 CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.6f, a.Color);
                 break;
             case AbilityType.Cone:
@@ -395,7 +395,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 break;
             case AbilityType.Regen:
                 Blast(a, chest, a.Radius, false);
-                CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.6f);
+                CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.6f);
                 StartCoroutine(RegenRoutine(a));
                 break;
             case AbilityType.Shield:
@@ -409,11 +409,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 GameObject halo = new GameObject("Shield");
                 shieldHalo = halo;
                 halo.transform.SetParent(transform, false);
-                for (int i = 1; i <= 3; i++)
-                {
-                    LineRenderer ring = CombatVfx.CreateCircle(halo.transform, body.radius + 0.5f, a.Color, 0.08f);
-                    ring.transform.localPosition = Vector3.up * (body.height * 0.25f * i);
-                }
+                CombatVfxKit.Swirl(halo.transform, body.radius + 0.35f, body.height, a.Color, 55f);
 
                 effects.Add(halo);
                 Destroy(halo, a.Duration);
@@ -521,7 +517,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         }
 
         Blast(a, transform.position + Vector3.up, a.Radius, true);
-        CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 1f, a.Radius, a.Color, 0.4f);
+        CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 1f, a.Radius, a.Color, 0.4f);
         CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.7f, a.Color);
         Impact(true);
     }
@@ -541,7 +537,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         for (float time = 0f; time < a.Duration; time += 0.5f)
         {
             Blast(a, transform.TransformPoint(body.center), a.Radius, false);
-            CombatVfx.Ring(transform.position + Vector3.up * 0.3f, a.Radius * 0.6f, a.Radius, a.Color, 0.45f);
+            CombatVfx.Ripple(transform.position + Vector3.up * 0.3f, a.Radius * 0.6f, a.Radius, a.Color, 0.45f);
             yield return new WaitForSeconds(0.5f);
         }
     }

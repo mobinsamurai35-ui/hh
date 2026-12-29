@@ -724,8 +724,8 @@ public sealed partial class FullMenusUI : MonoBehaviour
         for (int i = 0; i < keys.Length; i++)
         {
             Image face = UITheme.Box(dock.transform, UITheme.Panel, Color.white);
-            face.gameObject.AddComponent<UIGradient>().Set(new Color(0.05f, 0.06f, 0.15f, 0.95f),
-                new Color(0.17f, 0.21f, 0.42f, 0.95f), true);
+            face.gameObject.AddComponent<UIGradient>().Set(new Color(0.03f, 0.02f, 0.024f, 0.96f),
+                new Color(0.21f, 0.1f, 0.085f, 0.96f), true);
             UITheme.Pin(face, new Vector2(1f, 0f), new Vector2(-32f - (keys.Length - 1 - i) * 74f, 32f),
                 new Vector2(66f, 66f));
             face.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -828,8 +828,8 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private static Image Surface(Transform parent)
     {
         Image surface = UITheme.Box(parent, UITheme.Panel, Color.white);
-        surface.gameObject.AddComponent<UIGradient>().Set(new Color(0.07f, 0.09f, 0.2f, 0.88f),
-            new Color(0.15f, 0.19f, 0.37f, 0.88f), true);
+        surface.gameObject.AddComponent<UIGradient>().Set(new Color(0.034f, 0.024f, 0.028f, 0.94f),
+            new Color(0.155f, 0.08f, 0.072f, 0.94f), true);
         UITheme.Stretch(UITheme.Box(surface.transform, UITheme.Frame, UITheme.Metal * new Color(1f, 1f, 1f, 0.45f)));
         return surface;
     }

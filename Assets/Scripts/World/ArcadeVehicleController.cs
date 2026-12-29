@@ -150,11 +150,9 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         if (chassis == null)
         {
             bool isCoupe = kind == VehicleKind.MeridianGT;
-            Color green = new Color(0.04f, 0.42f, 0.2f);
-            Color charcoal = new Color(0.05f, 0.055f, 0.06f);
-            CarRig rig = isCoupe
-                ? ProceduralCar.Build(transform, green, new Color(0.02f, 0.02f, 0.02f))
-                : ProceduralCar.Build(transform, charcoal, new Color(0.16f, 0.8f, 0.28f));
+            CarRig rig = ProceduralCar.Build(transform, isCoupe ? "MeridianGT" : "TramTug",
+                isCoupe ? new Color(0.09f, 0.25f, 0.31f) : new Color(0.075f, 0.08f, 0.088f));
+            wheelRadius = rig.WheelRadius;
             chassis = rig.Chassis;
             frontSteerPivots = rig.FrontPivots;
             spinningWheels = rig.Wheels;
@@ -658,9 +656,13 @@ public sealed class CarRig
     public Transform[] FrontPivots;
     public Transform[] Wheels;
     public Light[] Headlights;
+    public float WheelRadius = 0.42f;
 }
 
-/// <summary>Primitive car art and horn sound, shared with traffic.</summary>
+/// <summary>
+/// Car art and horn sound, shared with traffic. The bodies are in Resources/Cars, built by Tools/build_car.py
+/// with three levels of detail. If a model is missing, a plain stand-in is built from boxes.
+/// </summary>
 public static class ProceduralCar
 {
     private static AudioClip horn;
@@ -689,7 +691,127 @@ public static class ProceduralCar
         }
     }
 
-    public static CarRig Build(Transform root, Color paint, Color stripe)
+    // Base colour, metallic, smoothness and glow of everything on a car that is not painted.
+    private static readonly Dictionary<string, (Color color, float metallic, float smoothness, float glow)> Finishes =
+        new Dictionary<string, (Color, float, float, float)>
+        {
+            { "Accent", (new Color(0.76f, 0.48f, 0.29f), 0.9f, 0.75f, 0f) },
+            { "Glass", (new Color(0.03f, 0.04f, 0.055f), 0.35f, 0.97f, 0f) },
+            { "Trim", (new Color(0.075f, 0.078f, 0.085f), 0.2f, 0.55f, 0f) },
+            { "Tyre", (new Color(0.065f, 0.065f, 0.068f), 0f, 0.18f, 0f) },
+            { "Rim", (new Color(0.42f, 0.43f, 0.45f), 0.95f, 0.76f, 0f) },
+            { "Disc", (new Color(0.6f, 0.6f, 0.61f), 1f, 0.66f, 0f) },
+            { "Seam", (new Color(0.015f, 0.015f, 0.015f), 0f, 0.2f, 0f) },
+            { "Lamp", (new Color(1f, 0.93f, 0.82f), 0f, 0.6f, 3.2f) },
+            { "TailLamp", (new Color(1f, 0.1f, 0.08f), 0f, 0.6f, 2.4f) }
+        };
+
+    private static readonly Dictionary<string, Material> Materials = new Dictionary<string, Material>();
+    private static readonly string[] Corners = { "FL", "FR", "RL", "RR" };
+    private static readonly float[] LevelHeights = { 0.3f, 0.1f, 0.014f };
+
+    /// <summary>Colours for the cars of ordinary people. Quiet ones, so the hero's car stands out.</summary>
+    public static readonly Color[] StreetPaints =
+    {
+        new Color(0.13f, 0.135f, 0.145f), new Color(0.55f, 0.55f, 0.53f), new Color(0.2f, 0.27f, 0.35f), new Color(0.33f, 0.09f, 0.08f),
+        new Color(0.42f, 0.36f, 0.27f), new Color(0.16f, 0.25f, 0.21f), new Color(0.05f, 0.052f, 0.06f)
+    };
+
+    private static Material Finish(string name, Color paint)
+    {
+        string key = name.StartsWith("Paint") ? "Paint " + ColorUtility.ToHtmlStringRGB(paint) : name;
+        if (Materials.TryGetValue(key, out Material material) && material != null) return material;
+
+        material = Finishes.TryGetValue(name, out (Color color, float metallic, float smoothness, float glow) finish)
+            ? Prims.NewLit(key, finish.color, finish.metallic, finish.smoothness, finish.glow)
+            : Prims.NewLit(key, paint, 0.45f, 0.93f);
+        material.enableInstancing = true;
+        Materials[key] = material;
+        return material;
+    }
+
+    public static CarRig Build(Transform root, string model, Color paint)
+    {
+        GameObject prefab = Resources.Load<GameObject>("Cars/" + model);
+        if (prefab == null) return BuildBoxes(root, paint, new Color(0.02f, 0.02f, 0.02f));
+
+        Transform chassis = new GameObject("Chassis").transform;
+        chassis.SetParent(root, false);
+        chassis.localPosition = new Vector3(0f, 0.55f, 0f);   // The body leans around this point.
+
+        GameObject art = UnityEngine.Object.Instantiate(prefab, root, false);
+        art.transform.localPosition = Vector3.zero;
+        List<Renderer>[] levels = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
+        float front = 2.2f;
+        foreach (MeshRenderer part in art.GetComponentsInChildren<MeshRenderer>())
+        {
+            Material[] slots = part.sharedMaterials;
+            for (int i = 0; i < slots.Length; i++) slots[i] = Finish(slots[i] != null ? slots[i].name : "Paint", paint);
+            part.sharedMaterials = slots;
+            int level = Mathf.Clamp(part.name[part.name.Length - 1] - '0', 0, 2);
+            levels[level].Add(part);
+            if (level == 2) part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            if (part.name.StartsWith("Body")) front = part.GetComponent<MeshFilter>().sharedMesh.bounds.extents.z * part.transform.lossyScale.z;
+        }
+
+        List<Transform> pivots = new List<Transform>();
+        List<Transform> wheels = new List<Transform>();
+        float radius = 0.35f;
+        foreach (string corner in Corners)
+        {
+            Transform pivot = new GameObject("WheelPivot " + corner).transform;
+            Transform spin = new GameObject("Wheel " + corner).transform;
+            pivot.SetParent(root, false);
+            spin.SetParent(pivot, false);
+            bool placed = false;
+            foreach (Transform part in art.GetComponentsInChildren<Transform>())
+            {
+                if (!part.name.StartsWith("Wheel_" + corner)) continue;
+
+                if (!placed)
+                {
+                    pivot.position = part.position;
+                    radius = root.InverseTransformPoint(part.position).y;   // The tyre stands on the ground.
+                    placed = true;
+                }
+
+                part.SetParent(spin, true);
+            }
+
+            wheels.Add(spin);
+            if (corner[0] == 'F') pivots.Add(pivot);
+        }
+
+        art.transform.SetParent(chassis, true);
+        LODGroup group = root.gameObject.AddComponent<LODGroup>();
+        LOD[] lods = new LOD[levels.Length];
+        for (int i = 0; i < lods.Length; i++) lods[i] = new LOD(LevelHeights[i], levels[i].ToArray());
+        group.SetLODs(lods);
+        group.RecalculateBounds();
+
+        return new CarRig
+        {
+            Chassis = chassis, FrontPivots = pivots.ToArray(), Wheels = wheels.ToArray(), WheelRadius = Mathf.Max(0.2f, radius),
+            Headlights = new[] { Headlight(chassis, -0.62f, front), Headlight(chassis, 0.62f, front) }
+        };
+    }
+
+    private static Light Headlight(Transform chassis, float x, float front)
+    {
+        Light lamp = new GameObject("Headlight").AddComponent<Light>();
+        lamp.transform.SetParent(chassis, false);
+        lamp.transform.localPosition = new Vector3(x, 0.08f, front + 0.1f);
+        lamp.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
+        lamp.type = LightType.Spot;
+        lamp.spotAngle = 60f;
+        lamp.range = 28f;
+        lamp.intensity = 40f;
+        lamp.color = new Color(1f, 0.93f, 0.82f);
+        lamp.enabled = false;
+        return lamp;
+    }
+
+    private static CarRig BuildBoxes(Transform root, Color paint, Color stripe)
     {
         Transform chassis = new GameObject("Chassis").transform;
         chassis.SetParent(root, false);
@@ -714,16 +836,7 @@ public static class ProceduralCar
             Prims.Part(chassis, "Cube", new Vector3(side * 0.7f, 0.15f, -2.21f),
                 new Vector3(0.45f, 0.14f, 0.04f), new Color(1f, 0.05f, 0.05f), 2f);
 
-            Light lamp = new GameObject("Headlight").AddComponent<Light>();
-            lamp.transform.SetParent(chassis, false);
-            lamp.transform.localPosition = new Vector3(side * 0.7f, 0.2f, 2.3f);
-            lamp.transform.localRotation = Quaternion.Euler(6f, 0f, 0f);
-            lamp.type = LightType.Spot;
-            lamp.spotAngle = 60f;
-            lamp.range = 28f;
-            lamp.intensity = 40f;
-            lamp.enabled = false;
-            lamps.Add(lamp);
+            lamps.Add(Headlight(chassis, side * 0.7f, 2.2f));
 
             foreach (float end in new[] { 1f, -1f })
             {

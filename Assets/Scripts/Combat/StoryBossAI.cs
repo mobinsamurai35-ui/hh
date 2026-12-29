@@ -393,7 +393,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         // Gold can be parried. Red must be dodged.
         Color cue = current.Parryable ? new Color(1f, 0.8f, 0.15f) : new Color(1f, 0.1f, 0.05f);
         telegraph = CombatVfx.CreateOrb(transform, Vector3.up * (controller.height + 0.6f), 0.2f, cue);
-        CombatVfx.Ring(transform.position + Vector3.up * 0.15f, 3.5f, 0.8f, cue, current.Windup / Pace);
+        CombatVfx.Ripple(transform.position + Vector3.up * 0.15f, 3.5f, 0.8f, cue, current.Windup / Pace);
         AttackTelegraphed?.Invoke(current.Name, current.Windup / Pace, current.Parryable);
     }
 
@@ -416,7 +416,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             float maxRadius = phaseTwo ? 14f : 8f;
             shockRadius = 0.5f;
             shockDamage = current.Damage;
-            CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, maxRadius, color, (maxRadius - 0.5f) / 12f);
+            CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, maxRadius, color, (maxRadius - 0.5f) / 12f);
             CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, maxRadius * 0.6f, color);
             CombatUtility.Shake(0.25f, 0.35f);
             ShockwaveFired?.Invoke(transform.position, maxRadius);
@@ -603,7 +603,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         poise = 0f;
         staggerTime = duration;
         Enter(State.Stagger);
-        CombatVfx.Ring(HealthBarAnchor, 1.5f, 0.2f, Color.white, 0.4f);
+        CombatVfx.Ripple(HealthBarAnchor, 1.5f, 0.2f, Color.white, 0.4f);
         Hitstop.Request(0.1f);
     }
 
@@ -624,7 +624,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             hud.SetBossHealth(health);
         }
 
-        CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, 10f, color, 1.2f);
+        CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, 10f, color, 1.2f);
         CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, 8f, color);
         CombatUtility.Shake(0.3f, 0.8f);
         PhaseTwoTriggered?.Invoke();

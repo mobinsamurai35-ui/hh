@@ -10,20 +10,20 @@ using UnityEngine.UI;
 /// </summary>
 public static class UITheme
 {
-    // Twilight palette. The names are roles from the first version: Lime is the main accent (sea-glass teal),
-    // Gold is story and money (tungsten amber), Metal is the frame colour.
-    public static readonly Color Ink = new Color32(0x0e, 0x12, 0x2a, 0xd6);
-    public static readonly Color InkSolid = new Color32(0x0e, 0x12, 0x2a, 0xf7);
-    public static readonly Color Raised = new Color32(0x22, 0x2a, 0x52, 0xff);
-    public static readonly Color Line = new Color32(0xc9, 0xd2, 0xff, 0x24);
-    public static readonly Color Lime = new Color32(0x5c, 0xe0, 0xc6, 0xff);
-    public static readonly Color Cyan = new Color32(0x7d, 0xb4, 0xff, 0xff);
-    public static readonly Color Gold = new Color32(0xff, 0xb4, 0x5c, 0xff);
-    public static readonly Color Pink = new Color32(0xff, 0x8f, 0x9c, 0xff);
-    public static readonly Color Danger = new Color32(0xff, 0x5a, 0x5f, 0xff);
-    public static readonly Color White = new Color32(0xf6, 0xf1, 0xe7, 0xff);
-    public static readonly Color Muted = new Color32(0x9f, 0xa8, 0xcf, 0xff);
-    public static readonly Color Metal = new Color32(0x8d, 0x99, 0xd0, 0xff);
+    // Obsidian, oxblood and aged gold. The names are roles from the first version: Lime is the main accent
+    // (deep sea glass), Gold is story and money, Metal is the frame colour (old bronze).
+    public static readonly Color Ink = new Color32(0x0a, 0x07, 0x09, 0xe2);
+    public static readonly Color InkSolid = new Color32(0x0a, 0x07, 0x09, 0xfa);
+    public static readonly Color Raised = new Color32(0x2b, 0x17, 0x18, 0xff);
+    public static readonly Color Line = new Color32(0xe3, 0xb8, 0x73, 0x2a);
+    public static readonly Color Lime = new Color32(0x2f, 0xb3, 0xa0, 0xff);
+    public static readonly Color Cyan = new Color32(0x5e, 0x8c, 0xd9, 0xff);
+    public static readonly Color Gold = new Color32(0xe3, 0xa2, 0x3f, 0xff);
+    public static readonly Color Pink = new Color32(0xd9, 0x6a, 0x72, 0xff);
+    public static readonly Color Danger = new Color32(0xdb, 0x3a, 0x3f, 0xff);
+    public static readonly Color White = new Color32(0xf2, 0xe6, 0xcf, 0xff);
+    public static readonly Color Muted = new Color32(0xac, 0x99, 0x80, 0xff);
+    public static readonly Color Metal = new Color32(0xb0, 0x88, 0x4c, 0xff);
 
     private static Font typeface;
     private static Sprite hex;

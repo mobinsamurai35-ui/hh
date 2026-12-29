@@ -57,7 +57,7 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
     private Renderer[] bodyRenderers;
     private Transform breach;
     private Light breachLight;
-    private LineRenderer[] breachRings;
+    private ParticleSystem breachEmbers;
     private Transform[] shards;
     private Transform target;
     private GameObject telegraph;
@@ -654,11 +654,8 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
         breach = new GameObject("EmberRift").transform;
         breach.position = home + Vector3.up * 2f;
 
-        breachRings = new LineRenderer[3];
-        for (int i = 0; i < breachRings.Length; i++)
-        {
-            breachRings[i] = CombatVfx.CreateCircle(breach, 1f + i * 0.35f, Orange, 0.1f);
-        }
+        breachEmbers = CombatVfxKit.Swirl(breach, 1.4f, 2.6f, Orange, 60f);
+        breachEmbers.transform.localPosition = Vector3.down * 1.3f;
 
         shards = new Transform[24];
         for (int i = 0; i < shards.Length; i++)
@@ -681,12 +678,8 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
         breachLight.color = Orange;
         breachLight.intensity = locked ? 1f : 30f;
 
-        for (int i = 0; i < breachRings.Length; i++)
-        {
-            Color ring = locked ? new Color(0.05f, 0.09f, 0.11f) : i % 2 == 0 ? Orange : Cyan;
-            breachRings[i].sharedMaterial = CombatVfx.GetMaterial(ring);
-            breachRings[i].widthMultiplier = locked ? 0.03f : 0.14f;
-        }
+        ParticleSystem.EmissionModule flow = breachEmbers.emission;
+        flow.rateOverTime = locked ? 5f : 60f;
 
         foreach (Transform shard in shards)
         {
@@ -704,12 +697,6 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
 
         float speed = State == RivalState.Locked ? 0.3f : 2.2f;
         float time = Time.time * speed;
-
-        for (int i = 0; i < breachRings.Length; i++)
-        {
-            breachRings[i].transform.localRotation =
-                Quaternion.Euler(70f + Mathf.Sin(time + i) * 25f, time * (40f + i * 25f), i * 30f);
-        }
 
         for (int i = 0; i < shards.Length; i++)
         {

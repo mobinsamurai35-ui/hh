@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// World markers, pickups and progression HUD. I talks, shops or plays; H gifts a snack.
+/// World markers, pickups and progression HUD. F talks, shops or plays; H gifts a snack.
 /// Menus come from FullMenusUI when present; otherwise K and number keys work here.
 /// </summary>
 [DisallowMultipleComponent]
@@ -41,7 +41,7 @@ public sealed class WorldUI : MonoBehaviour
     private readonly List<Spot> spots = new List<Spot>();
     private readonly List<Pickup> pickups = new List<Pickup>();
     private readonly List<Toast> toasts = new List<Toast>();
-    private readonly List<GameObject> landmarkRings = new List<GameObject>();
+    private readonly List<GameObject> landmarkMarks = new List<GameObject>();
     private readonly List<TextMesh> labels = new List<TextMesh>();
 
     private LevelSystem level;
@@ -52,6 +52,14 @@ public sealed class WorldUI : MonoBehaviour
     private RivalEncounterAI rival;
     private GuestAbilityController abilities;
     private FullMenusUI menus;
+    private GuestManager forms;
+    private Spot nearbySpot;
+
+    /// <summary>
+    /// True while a contact/shop/arcade marker is in reach and F may be used by this script.
+    /// InteractableScanner yields its own F interaction on those frames so one press never fires twice.
+    /// </summary>
+    public bool HasNearbySpot => nearbySpot != null;
 
     private Font font;
     private Transform canvas;
@@ -84,6 +92,7 @@ public sealed class WorldUI : MonoBehaviour
         quests = FindAnyObjectByType<QuestAndStoryManager>();
         shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         player = FindAnyObjectByType<ActionPlayerController>();
+        forms = FindAnyObjectByType<GuestManager>();
         menus = FindAnyObjectByType<FullMenusUI>();
 
         if (level == null || bonds == null || quests == null || shop == null)
@@ -192,10 +201,12 @@ public sealed class WorldUI : MonoBehaviour
         if (player == null)
         {
             player = FindAnyObjectByType<ActionPlayerController>();
+            nearbySpot = null;
             return;
         }
 
         Spot near = NearestSpot();
+        nearbySpot = CanUseSpot(near) ? near : null;
         HandleInput(near);
 
         if (Time.unscaledTime >= nextRefresh)
@@ -286,9 +297,10 @@ public sealed class WorldUI : MonoBehaviour
 
         foreach (Vector3 landmark in quests.Landmarks)
         {
-            LineRenderer ring = CombatVfx.CreateCircle(null, 2f, Gold * 0.6f, 0.1f);
-            ring.transform.position = landmark + Vector3.up * 0.25f;
-            landmarkRings.Add(ring.gameObject);
+            GameObject mark = new GameObject("Landmark");
+            mark.transform.position = landmark;
+            CombatVfxKit.Swirl(mark.transform, 1.6f, 3f, Gold * 0.7f, 14f);
+            landmarkMarks.Add(mark);
         }
     }
 
@@ -346,7 +358,7 @@ public sealed class WorldUI : MonoBehaviour
     {
         GameObject root = new GameObject(label + " Marker");
         root.transform.position = position;
-        CombatVfx.CreateCircle(root.transform, 1.1f, color * 0.7f, 0.07f);
+        CombatVfxKit.Swirl(root.transform, 0.7f, 2.6f, color * 0.6f, 7f);
         CombatVfx.CreateOrb(root.transform, Vector3.up * 2.4f, 0.25f, color * 0.6f);
 
         TextMesh text = new GameObject("Name", typeof(MeshRenderer), typeof(TextMesh)).GetComponent<TextMesh>();
@@ -367,7 +379,7 @@ public sealed class WorldUI : MonoBehaviour
         for (int i = 0; i < positions.Length; i++)
         {
             GameObject visual = CombatVfx.CreateOrb(null, positions[i], 0.45f, color * 0.8f);
-            CombatVfx.CreateCircle(visual.transform, 1.1f, color, 0.05f);
+            CombatVfxKit.Swirl(visual.transform, 1.2f, 1.6f, color * 0.7f, 10f);
             pickups.Add(new Pickup { Quest = quest, Index = i, Visual = visual });
         }
     }
@@ -390,11 +402,11 @@ public sealed class WorldUI : MonoBehaviour
         }
 
         bool signalsDone = quests.IsCompleted("pim");
-        for (int i = 0; i < landmarkRings.Count; i++)
+        for (int i = 0; i < landmarkMarks.Count; i++)
         {
             bool taken = false;
             foreach (int shot in quests.SignalSpots) taken |= shot == i;
-            landmarkRings[i].SetActive(!signalsDone && !taken);
+            landmarkMarks[i].SetActive(!signalsDone && !taken);
         }
 
         Camera view = Camera.main;
@@ -430,10 +442,16 @@ public sealed class WorldUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Input
 
+    private bool CanUseSpot(Spot near)
+    {
+        return near != null && player != null && !player.IsDead && !player.InputBlocked &&
+               Time.timeScale > 0f && (forms == null || !forms.CapturesInput);
+    }
+
     private void HandleInput(Spot near)
     {
         Keyboard keys = Keyboard.current;
-        if (keys == null || player.InputBlocked || player.IsDead || Time.timeScale <= 0f) return;
+        if (keys == null || !CanUseSpot(near)) return;
 
         if (openShop != null && openShop != near) openShop = null;
 
@@ -444,7 +462,7 @@ public sealed class WorldUI : MonoBehaviour
             nextRefresh = 0f;
         }
 
-        if (near != null && keys.iKey.wasPressedThisFrame)   // G is the weather key.
+        if (keys.fKey.wasPressedThisFrame)   // Shared interact key with InteractableScanner (vehicles, selfies, Ship).
         {
             if (TryRepay(near))
             {
@@ -556,10 +574,10 @@ public sealed class WorldUI : MonoBehaviour
         {
             MassProgression mass = MassProgression.Instance;
             bool grey = near.Place != null && mass != null && !mass.IsFreed(near.Place);
-            prompt.text = grey ? "I  Give the core back    " + mass.Owed(near.Place) + " Mass"
+            prompt.text = grey ? "F  Give the core back    " + mass.Owed(near.Place) + " Mass"
                 : near.Contact != null
-                ? "I  Talk to " + near.Label + "    H  Gift    Bond " + bonds.GetLevel(near.Contact) + "/5"
-                : "I  " + (near.Arcade ? "Play " : "Browse ") + near.Label;
+                ? "F  Talk to " + near.Label + "    H  Gift    Bond " + bonds.GetLevel(near.Contact) + "/5"
+                : "F  " + (near.Arcade ? "Play " : "Browse ") + near.Label;
         }
 
         RefreshMenu();

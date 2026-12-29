@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>What a fighter is doing, in the terms an animator thinks in.</summary>
@@ -43,6 +44,7 @@ public sealed class CombatMotion : MonoBehaviour
     private IMotionSource source;
     private Animator animator;
     private StrideSync strideSync;
+    private readonly PoseBlend blend = new PoseBlend();
     private MotionPhase phase;
     private int playing;
     private float nextLook;
@@ -76,6 +78,7 @@ public sealed class CombatMotion : MonoBehaviour
         float delta = Time.deltaTime;
         if (delta <= 0f || source.MotionRoot == null) return;
 
+        if (animator != null) blend.Update(delta);
         Measure(delta);
         if (source.Phase != phase)
         {
@@ -93,7 +96,15 @@ public sealed class CombatMotion : MonoBehaviour
                 animator.applyRootMotion = false;   // The CharacterController moves the fighter.
                 if (animator.runtimeAnimatorController == null) animator = null;
                 strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
+                blend.Watch(animator);
             }
+        }
+
+        if (phase == MotionPhase.Windup)
+        {
+            float size = Mathf.Max(0.6f, source.MotionRoot.lossyScale.y);
+            CombatVfxKit.Gather(transform.position + Vector3.up * (1.2f * size), size * (source.IsHeavyMove ? 1.3f : 0.8f),
+                source.MotionColor, source.PhaseProgress, delta);
         }
 
         if (animator != null) DriveAnimator();
@@ -118,13 +129,13 @@ public sealed class CombatMotion : MonoBehaviour
         switch (phase)
         {
             case MotionPhase.Windup:
-                Scrub(Mathf.Lerp(0f, hitMoment * 0.85f, Coil(source.PhaseProgress)));
+                Scrub(hitMoment * Gather(source.PhaseProgress));
                 break;
             case MotionPhase.Strike:
-                Scrub(Mathf.Lerp(hitMoment * 0.85f, hitMoment + 0.12f, source.PhaseProgress));
+                Scrub(Mathf.Lerp(hitMoment * 1.024f, hitMoment + 0.12f, 1f - Mathf.Pow(1f - source.PhaseProgress, 1.25f)));
                 break;
             case MotionPhase.Recover:
-                Scrub(Mathf.Lerp(hitMoment + 0.12f, 0.98f, source.PhaseProgress));
+                Scrub(Mathf.Lerp(hitMoment + 0.12f, 0.98f, Mathf.SmoothStep(0f, 1f, source.PhaseProgress)));
                 break;
             case MotionPhase.Dodge: Fade(Dodge, 0.06f); break;
             case MotionPhase.Guard: Fade(Guard, 0.1f); break;
@@ -140,7 +151,18 @@ public sealed class CombatMotion : MonoBehaviour
         }
     }
 
-    /// <summary>Quick into the coil, then a held beat. That pause is what a player learns to read.</summary>
+    /// <summary>
+    /// How far through the clip a wind-up is, 1 being the blow itself. It eases into the coil, holds a beat, then
+    /// gathers speed all the way into the hit, so the arm never crosses its whole swing in two or three frames.
+    /// </summary>
+    private static float Gather(float t)
+    {
+        if (t < 0.5f) return Mathf.SmoothStep(0f, 0.571f, t / 0.5f);
+        if (t < 0.68f) return Mathf.Lerp(0.571f, 0.714f, (t - 0.5f) / 0.18f);
+        return 0.714f + 0.31f * Mathf.Pow((t - 0.68f) / 0.32f, 1.3f);
+    }
+
+    /// <summary>For fighters without clips: quick into the coil, then a held beat. That pause is what a player learns to read.</summary>
     private static float Coil(float t) => 1f - Mathf.Pow(1f - Mathf.Clamp01(t * 1.25f), 3f);
 
     private void Scrub(float time)
@@ -149,7 +171,10 @@ public sealed class CombatMotion : MonoBehaviour
             ? Heavy
             : Swings[Mathf.Abs(source.MoveVariant) % Swings.Length];
         if (!animator.HasState(0, state)) state = Swings[0];
-        if (animator.HasState(0, state)) animator.Play(state, 0, time);
+        if (!animator.HasState(0, state)) return;
+
+        if (state != playing) blend.Begin(0.13f);   // Out of whatever the body was doing, never a jump.
+        animator.Play(state, 0, time);
         playing = state;
     }
 
@@ -275,5 +300,80 @@ public sealed class CombatMotion : MonoBehaviour
 
         posed.localPosition = restPosition;
         posed.localRotation = restRotation;
+    }
+}
+
+/// <summary>
+/// Clips that are scrubbed by hand cannot use the Animator's own cross-fade. This remembers the pose on screen
+/// and melts it into the new clip over a few frames. Runs after the Animator, before the next Play.
+/// </summary>
+public sealed class PoseBlend
+{
+    private Transform[] bones = new Transform[0];
+    private Quaternion[] shown, from;
+    private Vector3[] shownPlace, fromPlace;
+    private float age, length;
+
+    public void Watch(Animator animator)
+    {
+        HashSet<Transform> found = new HashSet<Transform>();
+        if (animator != null)
+        {
+            foreach (SkinnedMeshRenderer skin in animator.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                foreach (Transform bone in skin.bones)
+                {
+                    if (bone != null) found.Add(bone);
+                }
+            }
+        }
+
+        bones = new Transform[found.Count];
+        found.CopyTo(bones);
+        shown = new Quaternion[bones.Length];
+        from = new Quaternion[bones.Length];
+        shownPlace = new Vector3[bones.Length];
+        fromPlace = new Vector3[bones.Length];
+        length = 0f;
+        Remember();
+    }
+
+    public void Begin(float seconds)
+    {
+        if (bones.Length == 0) return;
+
+        shown.CopyTo(from, 0);
+        shownPlace.CopyTo(fromPlace, 0);
+        age = 0f;
+        length = seconds;
+    }
+
+    public void Update(float delta)
+    {
+        if (bones.Length == 0 || bones[0] == null) return;
+
+        if (length > 0f)
+        {
+            age += delta;
+            float t = Mathf.SmoothStep(0f, 1f, age / length);
+            for (int i = 0; i < bones.Length; i++)
+            {
+                bones[i].localRotation = Quaternion.Slerp(from[i], bones[i].localRotation, t);
+                bones[i].localPosition = Vector3.Lerp(fromPlace[i], bones[i].localPosition, t);
+            }
+
+            if (age >= length) length = 0f;
+        }
+
+        Remember();
+    }
+
+    private void Remember()
+    {
+        for (int i = 0; i < bones.Length; i++)
+        {
+            shown[i] = bones[i].localRotation;
+            shownPlace[i] = bones[i].localPosition;
+        }
     }
 }

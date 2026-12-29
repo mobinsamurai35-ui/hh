@@ -141,7 +141,6 @@ public sealed partial class GuestAbilityController
         SignInfo spelled = signs.Find(s => s.Word == writing);
         Color color = FightStyles.Get(StyleId.Signhand).Color;
         GameObject mark = CombatVfx.CreateOrb(null, at, 0.16f, spelled != null ? Color.white : color);
-        CombatVfx.CreateCircle(mark.transform, 1.6f, color, 0.08f);
         signMarks.Add(mark);
         SignChanged?.Invoke(writing, spelled);
     }

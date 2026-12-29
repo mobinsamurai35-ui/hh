@@ -34,15 +34,15 @@ public readonly struct FxStyle
 /// <summary>One look per form. Edit a line here to retune a being. Deep is always close to black.</summary>
 public static class UIFormStyles
 {
-    public static readonly FxStyle Health = Make("3d0210", "ff2f4d", "ff9a7a", FxMotion.Drift, 0.5f);
-    public static readonly FxStyle Boss = Make("3d0210", "ff2f4d", "ff8a3a", FxMotion.Rise, 0.6f,
+    public static readonly FxStyle Health = Make("24030a", "b8142c", "ff6a45", FxMotion.Drift, 0.5f);
+    public static readonly FxStyle Boss = Make("1d0207", "a80f22", "ff7a2a", FxMotion.Rise, 0.6f,
         AuraKind.Flame, AuraKind.Motes);
-    public static readonly FxStyle Stamina = Make("4a2600", "ffc02e", "fff0a8", FxMotion.Drift, 0.7f);
-    public static readonly FxStyle Experience = Make("5a3600", "ffd95c", "fff6c0", FxMotion.Twinkle, 0.5f);
+    public static readonly FxStyle Stamina = Make("2b1500", "cf8a22", "ffdf96", FxMotion.Drift, 0.7f);
+    public static readonly FxStyle Experience = Make("331d00", "d9a53a", "ffe9ad", FxMotion.Twinkle, 0.5f);
     public static readonly FxStyle LowEnergy = Make("2a0004", "ff1f33", "ff9a3a", FxMotion.Jitter, 1.4f,
         AuraKind.Bolts, AuraKind.Flame);
 
-    private static readonly FxStyle Human = Make("06342c", "46f2b6", "c8fff0", FxMotion.Twinkle, 0.5f,
+    private static readonly FxStyle Human = Make("041f1c", "249c8b", "a9efe0", FxMotion.Twinkle, 0.5f,
         AuraKind.Motes);
 
     private static readonly Dictionary<string, FxStyle> Forms = new Dictionary<string, FxStyle>

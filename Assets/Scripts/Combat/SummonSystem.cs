@@ -200,7 +200,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
         // Called beings and the hero never push each other around.
         CharacterController hero = owner.GetComponent<CharacterController>();
         if (hero != null) Physics.IgnoreCollision(body, hero, true);
-        CombatVfx.Ring(transform.position + Vector3.up * 0.1f, 0.2f, 2f, MotionColor, 0.5f);
+        CombatVfx.Ripple(transform.position + Vector3.up * 0.1f, 0.2f, 2f, MotionColor, 0.5f);
         CombatVfxKit.Embers(transform.position + Vector3.up, manner.Height * 0.5f, MotionColor, 24);
     }
 

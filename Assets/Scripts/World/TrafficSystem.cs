@@ -202,7 +202,8 @@ public sealed class TrafficCar : MonoBehaviour
         speed = cruiseSpeed;
         position = transform.position;
 
-        rig = ProceduralCar.Build(transform, Color.HSVToRGB(Random.value, 0.6f, 0.6f), Color.white);
+        rig = ProceduralCar.Build(transform, Random.value < 0.82f ? "Dayrunner" : "TramTug",
+            ProceduralCar.StreetPaints[Random.Range(0, ProceduralCar.StreetPaints.Length)]);
 
         body = gameObject.AddComponent<Rigidbody>();
         body.isKinematic = true;
@@ -217,9 +218,12 @@ public sealed class TrafficCar : MonoBehaviour
         audioSource.spatialBlend = 1f;
         nextIdleHorn = Time.time + Random.Range(15f, 60f);
 
-        LODGroup group = gameObject.AddComponent<LODGroup>();   // Skips every part of a distant car at once.
-        group.SetLODs(new[] { new LOD(0.015f, GetComponentsInChildren<Renderer>()) });
-        group.RecalculateBounds();
+        if (!TryGetComponent(out LODGroup _))   // The stand-in car has none: skip all its parts at once when far.
+        {
+            LODGroup group = gameObject.AddComponent<LODGroup>();
+            group.SetLODs(new[] { new LOD(0.015f, GetComponentsInChildren<Renderer>()) });
+            group.RecalculateBounds();
+        }
     }
 
     /// <summary>True for city cars that may be moved to a road closer to the player.</summary>
@@ -289,7 +293,7 @@ public sealed class TrafficCar : MonoBehaviour
 
         foreach (Transform wheel in rig.Wheels)
         {
-            wheel.Rotate(speed / 0.42f * Mathf.Rad2Deg * delta, 0f, 0f, Space.Self);
+            wheel.Rotate(speed / rig.WheelRadius * Mathf.Rad2Deg * delta, 0f, 0f, Space.Self);
         }
     }
 

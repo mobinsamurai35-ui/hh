@@ -324,7 +324,7 @@ public sealed partial class BodySystem : MonoBehaviour
         if (!Mods.Has(BodyPerk.Riposte)) return;
 
         riposteUntil = Time.time + 2f;
-        CombatVfx.Ring(player.transform.position + Vector3.up, 0.3f, 2f, Style.Color, 0.35f);
+        CombatVfx.Ripple(player.transform.position + Vector3.up, 0.3f, 2f, Style.Color, 0.35f);
     }
 
     /// <summary>Multiplier for the swing being dealt right now.</summary>
@@ -338,7 +338,7 @@ public sealed partial class BodySystem : MonoBehaviour
         if (!Mods.Has(BodyPerk.Afterimage)) return;
 
         Vector3 at = player.transform.position;
-        CombatVfx.Ring(at + Vector3.up * 0.2f, 0.5f, 7f, Style.Color, 0.5f);
+        CombatVfx.Ripple(at + Vector3.up * 0.2f, 0.5f, 7f, Style.Color, 0.5f);
         foreach (Collider near in Physics.OverlapSphere(at, 7f, CombatUtility.EnemyMask()))
         {
             near.GetComponentInParent<ISlowable>()?.ApplySlow(0.35f, 2.5f);
@@ -371,7 +371,7 @@ public sealed partial class BodySystem : MonoBehaviour
         if (!Mods.Has(BodyPerk.SpareHeart) || Time.time < spareHeartAt) return false;
 
         spareHeartAt = Time.time + 120f;
-        CombatVfx.Ring(player.transform.position + Vector3.up, 0.3f, 5f, Color.red, 0.8f);
+        CombatVfx.Ripple(player.transform.position + Vector3.up, 0.3f, 5f, Color.red, 0.8f);
         Announced?.Invoke("The spare heart starts.");
         return true;
     }

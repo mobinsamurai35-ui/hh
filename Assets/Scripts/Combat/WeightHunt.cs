@@ -160,7 +160,7 @@ public sealed class WeightHunt : MonoBehaviour
         {
             Vector3 spot = middle + Quaternion.Euler(0f, i * 120f, 0f) * Vector3.forward * 2.2f + Vector3.up * 0.1f;
             hunters.Add(EnemyRoster.Spawn(Profile(party[i], level != null ? level.Level : 1), spot));
-            CombatVfx.Ring(spot, 0.3f, 3f, Color.red, 0.7f);
+            CombatVfx.Ripple(spot, 0.3f, 3f, Color.red, 0.7f);
         }
 
         Announced?.Invoke("THEY FOUND YOU");

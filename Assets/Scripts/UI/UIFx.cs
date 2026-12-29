@@ -194,7 +194,7 @@ public sealed class UILiquidBar : MonoBehaviour
     public static UILiquidBar Create(Transform parent, string name, float width, float height, int segments,
         int particleCount)
     {
-        Image back = UITheme.Box(parent, UIArt.Panel, new Color(0.05f, 0.06f, 0.08f, 0.97f));
+        Image back = UITheme.Box(parent, UIArt.Panel, new Color(0.032f, 0.024f, 0.025f, 0.98f));
         back.name = name;
         back.rectTransform.sizeDelta = new Vector2(width, height);
 

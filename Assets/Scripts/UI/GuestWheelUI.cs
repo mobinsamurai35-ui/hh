@@ -370,10 +370,10 @@ public sealed class GuestWheelUI : MonoBehaviour
             }
 
             bool active = form.isUnlocked && form.isInActiveDial;
-            Color edge = !form.isUnlocked ? Muted : active ? Emerald : new Color(0.42f, 0.48f, 0.72f);
+            Color edge = !form.isUnlocked ? Muted : active ? Emerald : new Color(0.5f, 0.38f, 0.22f);
 
             Image tile = CreatePanel(grid, Vector2.zero, new Vector2(240f, 140f),
-                active ? new Color(0.13f, 0.24f, 0.36f, 0.95f) : Panel, edge, out Image border);
+                active ? new Color(0.25f, 0.12f, 0.095f, 0.96f) : Panel, edge, out Image border);
             CreateBadge(tile.transform, new Vector2(0f, 28f), 54f, UIFormStyles.For(form.id).Bright,
                 out Text initials);
             initials.text = Initials(form.DisplayName);
@@ -428,7 +428,7 @@ public sealed class GuestWheelUI : MonoBehaviour
     private void BuildCarousel(Transform parent)
     {
         Image strip = CreatePanel(parent, Vector2.zero, new Vector2(960f, 340f),
-            new Color(0.06f, 0.075f, 0.18f, 0.82f), UITheme.Metal, out _);
+            new Color(0.036f, 0.025f, 0.028f, 0.9f), UITheme.Metal, out _);
         RectTransform rect = strip.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, 310f);
@@ -474,7 +474,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         {
             for (int i = 0; i < 4; i++)
             {
-                Image chip = CreateImage(fill.transform, rounded, new Color(0.14f, 0.19f, 0.38f, 0.95f),
+                Image chip = CreateImage(fill.transform, rounded, new Color(0.21f, 0.115f, 0.085f, 0.95f),
                     Vector2.zero, new Vector2(84f, 24f));
                 card.Chips.Add(chip);
                 card.ChipLabels.Add(CreateText(chip.transform, Vector2.zero, new Vector2(82f, 22f), 13, Emerald));
@@ -495,7 +495,7 @@ public sealed class GuestWheelUI : MonoBehaviour
 
     private void BuildPlaylist(Transform parent)
     {
-        Image shade = CreateImage(parent, null, new Color(0.02f, 0.025f, 0.07f, 0.78f), Vector2.zero, Vector2.zero);
+        Image shade = CreateImage(parent, null, new Color(0.012f, 0.007f, 0.009f, 0.84f), Vector2.zero, Vector2.zero);
         shade.raycastTarget = true;
         RectTransform shadeRect = shade.rectTransform;
         shadeRect.anchorMin = Vector2.zero;
@@ -581,7 +581,7 @@ public sealed class GuestWheelUI : MonoBehaviour
     private Image CreateBadge(Transform parent, Vector2 position, float size, Color color, out Text initials)
     {
         Image badge = CreateImage(parent, circle, color, position, new Vector2(size, size));
-        CreateImage(badge.transform, circle, new Color(0.06f, 0.07f, 0.16f), Vector2.zero,
+        CreateImage(badge.transform, circle, new Color(0.045f, 0.028f, 0.03f), Vector2.zero,
             new Vector2(size - 8f, size - 8f));
         initials = CreateText(badge.transform, Vector2.zero, new Vector2(size, size),
             Mathf.RoundToInt(size * 0.36f), Soft);

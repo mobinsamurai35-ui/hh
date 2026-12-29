@@ -14,3 +14,7 @@ MemoryCaptures/
 LOD_Output/
 __pycache__/
 .venv/
+
+# Heavy free textures, copied locally (see WHAT_IS_WHERE_FA.md)
+/Assets/Art/
+/Assets/Art.meta
