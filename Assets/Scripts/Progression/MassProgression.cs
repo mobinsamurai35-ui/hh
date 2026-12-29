@@ -220,7 +220,7 @@ public sealed class MassProgression : MonoBehaviour
         entry.trust = Mathf.Min(RankAt[MaxRank], entry.trust + amount);
         if (Rank(id) > before)
         {
-            string gained = CanAwaken(id) ? "It can Awaken (U)." : Rank(id) == 2 ? "Its special has deepened." : "It hits harder and tires less.";
+            string gained = CanAwaken(id) ? "It can Awaken (U)." : Rank(id) == BeingSoul.AwakeRank ? "Its eyes are awake now. Its special has deepened." : "It hits harder and tires less.";
             Announced?.Invoke(Array.Find(Beings, b => b.Id == id).Name + " trusts you: rank " + Rank(id) + ". " + gained);
         }
 

@@ -193,6 +193,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
         visual.gameObject.layer = gameObject.layer;
         CharacterModel model = CharacterModelLibrary.Dress(visual, id, manner.Height);
         if (model == null) StandIn();
+        BeingSoul.Bind(visual, id);
         CombatMotion.Attach(gameObject, model != null ? model.hitMoment : 0.42f);
 
         // Called beings and the hero never push each other around.
@@ -212,10 +213,19 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
         foreach (int side in new[] { -1, 1 })
         {
             Prims.Part(visual, "Capsule", new Vector3(side * h * 0.23f, h * 0.46f, h * 0.05f), new Vector3(h * 0.1f, h * 0.22f, h * 0.1f), black);
-            Prims.Part(visual, "Sphere", new Vector3(side * h * 0.045f, h * 0.88f, h * 0.14f), Vector3.one * (h * 0.025f), MotionColor, 6f);
+            Vector3 socket = new Vector3(side * h * 0.045f, h * 0.88f, h * 0.135f);
+            Prims.Part(visual, "Sphere", socket, new Vector3(h * 0.03f, h * 0.014f, h * 0.025f), MotionColor * 0.7f, 3f).name = "Hollow_Eye";
+
+            // The real eye: a dark ball, an iris and a pupil, turned by BeingSoul.
+            Transform eye = new GameObject("Awake_Eye").transform;
+            eye.SetParent(visual, false);
+            eye.localPosition = socket;
+            Prims.Part(eye, "Sphere", Vector3.zero, Vector3.one * (h * 0.034f), black);
+            Prims.Part(eye, "Sphere", new Vector3(0f, 0f, h * 0.0125f), new Vector3(h * 0.019f, h * 0.019f, h * 0.011f), MotionColor, 3f);
+            Prims.Part(eye, "Sphere", new Vector3(0f, 0f, h * 0.0165f), new Vector3(h * 0.008f, h * 0.008f, h * 0.006f), Color.black);
         }
 
-        Prims.Part(visual, "Sphere", new Vector3(0f, h * 0.55f, h * 0.12f), Vector3.one * (h * 0.1f), MotionColor, 4f);
+        Prims.Part(visual, "Sphere", new Vector3(0f, h * 0.55f, h * 0.12f), Vector3.one * (h * 0.1f), MotionColor, 4f).name = "Heart";
     }
 
     public void Leave()

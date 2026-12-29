@@ -43,3 +43,6 @@
 7. Save and reload in both cases: no wave, just the right state.
 8. P > TREE at 1920x1080 and 1280x720: 35 cells, check for text that overlaps.
 9. Frame rate in Lantern Park. Trees now have about 2,000 triangles each up close.
+10. `Lamplit > Set Up Tollwarden`, then call or wear it. It must face forward, stand on the ground and cast a shadow.
+    Below trust 2 it has flat, empty eyes. From trust 2 the living eyes open and follow the camera.
+    It has a skeleton but no animation clips yet, so its limbs do not move.

@@ -404,6 +404,7 @@ public sealed class GuestManager : MonoBehaviour
         current = null;
         IsAwakened = false;
         player.SetForm(null);
+        BeingSoul.Bind(player.VisualRoot, null);
         TransformFlashRequested?.Invoke(new Color(1f, 0.2f, 0.15f), 0.35f);
         FormChanged?.Invoke(humanSlot);
         RevertedAudio?.Invoke();
@@ -456,6 +457,7 @@ public sealed class GuestManager : MonoBehaviour
         }
 
         player.SetForm(settings);
+        BeingSoul.Bind(player.VisualRoot, definition.id);
         player.MotionColor = UIFormStyles.For(definition.id, awakened).Bright;
         player.GrantInvulnerability(0.8f);
         TransformFlashRequested?.Invoke(awakened ? Color.cyan : definition.color, 0.45f);

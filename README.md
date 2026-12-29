@@ -12,12 +12,12 @@ Kian Daryan was born weighing nothing, which leaves room for the beings of the d
 2. Run `Lamplit > Set Up URP For The City` once.
 3. Run `Lamplit > Build Vertical Slice Scene`, then press Play. The city is generated on Play.
 
-This repository has no models, textures, audio, `ProjectSettings` or `Packages`. Everything falls back to generated
+Tollwarden is the first finished being: run `Lamplit > Set Up Tollwarden`. There are no other models yet, and no audio, `ProjectSettings` or `Packages`. Everything falls back to generated
 stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
 
 ## Status
 
-- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 60 files.
+- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 62 files.
 - Progression, the tree, vows, grafts, hunters' rewards and saving were tested outside Unity. So was the city's geometry.
 - **Not yet run in the Unity Editor.** The feel of the styles, the new menu page and the frame rate are untested.
 
