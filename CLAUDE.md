@@ -32,7 +32,7 @@
    - Render a preview with `Tools/preview_specs.py`, open it and look at it.
    - Report the number of gaps, the triangle count, and the WORST visible problem.
 4. At most 3 fix rounds per part, one problem per round, then stop and ask.
-5. Heavy props get LOD0, LOD1 and LOD2 with `Tools/blender_prop_lods.py`.
+5. Heavy props get LOD0, LOD1 and LOD2 with `Tools/decimate_lods.py`.
 6. No untrusted third-party scripts. Work on copies and commit before large edits.
 7. One phase at a time. Stop for approval before the next.
 

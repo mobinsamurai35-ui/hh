@@ -16,7 +16,7 @@ or `Packages`, because they were not in the archive it was made from. Keep yours
 Best quality, with your Blender 5.x:
 
 ```
-blender --background --factory-startup --python Tools/blender_prop_lods.py -- Assets/Models LOD_Output --only street_lamp_01,jacaranda_tree,fire_hydrant,large_iron_gate,exterior_aircon_unit,potted_plant_02,metal_trash_can
+blender --background --factory-startup --python Tools/decimate_lods.py -- Assets/Models LOD_Output --only heavy --format fbx
 ```
 
 Keeps 25% of the triangles at LOD0, 6% at LOD1 and 1.5% at LOD2. Import the results and Unity builds the LODGroup

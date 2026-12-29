@@ -93,7 +93,7 @@ Assets/Scripts/City/PropLod.cs
 Assets/Scripts/Core/SceneQuery.cs
 Assets/Scripts/UI/CityNavigatorUI.cs
 Assets/Editor/Ben10OptimizeMenu.cs
-Tools/blender_prop_lods.py
+Tools/decimate_lods.py
 Tools/check_environment.ps1
 Assets/Scripts/Combat/CombatMotion.cs
 Assets/Scripts/Combat/CombatVfxKit.cs
