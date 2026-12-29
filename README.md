@@ -22,7 +22,18 @@ blender --background --factory-startup --python Tools/blender_prop_lods.py -- As
 Keeps 25% of the triangles at LOD0, 6% at LOD1 and 1.5% at LOD2. Import the results and Unity builds the LODGroup
 from the names. Without Blender, use `Ben10 > Bake Prop LODs`.
 
+## Your own packs
+
+- `Ben10 > Link Character Packs` finds character packs already in the project, builds an animator for each and dresses
+  the enemies and bosses with them. Check the choices in `Assets/Resources/CharacterModels`.
+- Select a city pack's prefab folder, then `Ben10 > Link Selected City Buildings`. The city uses each model where it fits.
+
+Without packs, everything falls back to generated stand-ins.
+
 ## Documents
+
+- `CLAUDE.md`: pipeline rules for later sessions.
+- `Tools/assets_specs`: part files for nine original designs. `python Tools/check_gaps.py --math` prints the height math.
 
 - `DEVLOG_FA.md`: everything that changed, in Persian.
 - `AUDIT.md`: the engineering audit and the Phase 0 toolchain plan.

@@ -1,0 +1,242 @@
+{
+ "name": "Tidewrist",
+ "idea": "A wrist device for the hero: an oval lens under six sliding petals, on a woven band. Petals open like an iris.",
+ "units": "m",
+ "palette": {
+  "band": "#23304f woven band",
+  "metal": "#8a93a8 brushed steel",
+  "glass": "#5ce0c6 lit lens",
+  "accent": "#ffb45c petal edge"
+ },
+ "note": "Socket: WristMount at [0, 0, 0.040], forward -Y",
+ "parts": [
+  {
+   "name": "band",
+   "shape": "ring",
+   "size": [
+    0.034,
+    0.006
+   ],
+   "axis": "y",
+   "at": [
+    0,
+    0,
+    0.04
+   ],
+   "squash": [
+    1.0,
+    3.2,
+    1.0
+   ],
+   "on": "ground",
+   "material": "band"
+  },
+  {
+   "name": "cradle",
+   "shape": "box",
+   "size": [
+    0.056,
+    0.07,
+    0.01
+   ],
+   "at": [
+    0,
+    0,
+    0.081
+   ],
+   "on": "band",
+   "material": "metal"
+  },
+  {
+   "name": "housing",
+   "shape": "cylinder",
+   "size": [
+    0.062,
+    0.012
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0,
+    0.092
+   ],
+   "on": "cradle",
+   "material": "metal"
+  },
+  {
+   "name": "lens",
+   "shape": "cylinder",
+   "size": [
+    0.04,
+    0.006
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0,
+    0.101
+   ],
+   "on": "housing",
+   "material": "glass"
+  },
+  {
+   "name": "petal_1",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    0.0,
+    -0.0215,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    0
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "petal_2",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    0.01862,
+    -0.01075,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    60
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "petal_3",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    0.01862,
+    0.01075,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    120
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "petal_4",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    -0.0,
+    0.0215,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    180
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "petal_5",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    -0.01862,
+    0.01075,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    240
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "petal_6",
+   "shape": "box",
+   "size": [
+    0.013,
+    0.02,
+    0.003
+   ],
+   "at": [
+    -0.01862,
+    -0.01075,
+    0.0995
+   ],
+   "rot": [
+    0,
+    0,
+    300
+   ],
+   "on": "housing",
+   "material": "accent"
+  },
+  {
+   "name": "release_L",
+   "shape": "box",
+   "size": [
+    0.01,
+    0.022,
+    0.008
+   ],
+   "at": [
+    0.0345,
+    0,
+    0.092
+   ],
+   "on": "housing",
+   "material": "accent",
+   "mirror": true
+  },
+  {
+   "name": "socket_plate",
+   "shape": "box",
+   "size": [
+    0.03,
+    0.012,
+    0.004
+   ],
+   "at": [
+    0,
+    0.038,
+    0.087
+   ],
+   "on": "cradle",
+   "material": "metal"
+  }
+ ]
+}

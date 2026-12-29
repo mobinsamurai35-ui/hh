@@ -1,0 +1,407 @@
+{
+ "name": "Meridian GT",
+ "idea": "Long-nosed coupe with a floating roof blade and a copper spine line. Deep petrol paint.",
+ "units": "m",
+ "palette": {
+  "body": "#10414f petrol paint",
+  "glass": "#0c1520 glass",
+  "metal": "#2a2c30 graphite",
+  "accent": "#c9753d copper"
+ },
+ "target_size": [
+  1.99,
+  4.52,
+  1.19
+ ],
+ "parts": [
+  {
+   "name": "Wheel_FL",
+   "shape": "cylinder",
+   "size": [
+    0.68,
+    0.25
+   ],
+   "axis": "x",
+   "at": [
+    0.86,
+    -1.4,
+    0.34
+   ],
+   "on": "ground",
+   "material": "metal"
+  },
+  {
+   "name": "Wheel_FR",
+   "shape": "cylinder",
+   "size": [
+    0.68,
+    0.25
+   ],
+   "axis": "x",
+   "at": [
+    -0.86,
+    -1.4,
+    0.34
+   ],
+   "on": "ground",
+   "material": "metal"
+  },
+  {
+   "name": "Wheel_RL",
+   "shape": "cylinder",
+   "size": [
+    0.68,
+    0.25
+   ],
+   "axis": "x",
+   "at": [
+    0.86,
+    1.36,
+    0.34
+   ],
+   "on": "ground",
+   "material": "metal"
+  },
+  {
+   "name": "Wheel_RR",
+   "shape": "cylinder",
+   "size": [
+    0.68,
+    0.25
+   ],
+   "axis": "x",
+   "at": [
+    -0.86,
+    1.36,
+    0.34
+   ],
+   "on": "ground",
+   "material": "metal"
+  },
+  {
+   "name": "axle_front",
+   "shape": "cylinder",
+   "size": [
+    0.09,
+    1.5
+   ],
+   "axis": "x",
+   "at": [
+    0,
+    -1.4,
+    0.34
+   ],
+   "on": "Wheel_FL",
+   "material": "metal"
+  },
+  {
+   "name": "axle_rear",
+   "shape": "cylinder",
+   "size": [
+    0.09,
+    1.5
+   ],
+   "axis": "x",
+   "at": [
+    0,
+    1.36,
+    0.34
+   ],
+   "on": "Wheel_RL",
+   "material": "metal"
+  },
+  {
+   "name": "floor",
+   "shape": "box",
+   "size": [
+    1.44,
+    3.9,
+    0.12
+   ],
+   "at": [
+    0,
+    -0.02,
+    0.24
+   ],
+   "on": "axle_front",
+   "material": "metal"
+  },
+  {
+   "name": "body_lower",
+   "shape": "box",
+   "size": [
+    1.46,
+    4.36,
+    0.3
+   ],
+   "at": [
+    0,
+    0,
+    0.45
+   ],
+   "on": "floor",
+   "material": "body"
+  },
+  {
+   "name": "sill_L",
+   "shape": "box",
+   "size": [
+    0.22,
+    1.9,
+    0.2
+   ],
+   "at": [
+    0.84,
+    -0.02,
+    0.4
+   ],
+   "on": "body_lower",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "nose",
+   "shape": "box",
+   "size": [
+    1.7,
+    0.42,
+    0.22
+   ],
+   "at": [
+    0,
+    -2.02,
+    0.44
+   ],
+   "on": "body_lower",
+   "material": "body"
+  },
+  {
+   "name": "tail_block",
+   "shape": "box",
+   "size": [
+    1.74,
+    0.4,
+    0.34
+   ],
+   "at": [
+    0,
+    2.0,
+    0.5
+   ],
+   "on": "body_lower",
+   "material": "body"
+  },
+  {
+   "name": "bonnet",
+   "shape": "box",
+   "size": [
+    1.52,
+    1.4,
+    0.16
+   ],
+   "at": [
+    0,
+    -1.32,
+    0.68
+   ],
+   "on": "body_lower",
+   "material": "body"
+  },
+  {
+   "name": "fender_front_L",
+   "shape": "box",
+   "size": [
+    0.24,
+    0.96,
+    0.16
+   ],
+   "at": [
+    0.86,
+    -1.4,
+    0.76
+   ],
+   "on": "bonnet",
+   "material": "body",
+   "mirror": true
+  },
+  {
+   "name": "door_L",
+   "shape": "box",
+   "size": [
+    0.2,
+    1.72,
+    0.3
+   ],
+   "at": [
+    0.83,
+    0.02,
+    0.65
+   ],
+   "on": "body_lower",
+   "material": "body",
+   "mirror": true
+  },
+  {
+   "name": "fender_rear_L",
+   "shape": "box",
+   "size": [
+    0.26,
+    1.0,
+    0.2
+   ],
+   "at": [
+    0.86,
+    1.36,
+    0.8
+   ],
+   "on": "deck",
+   "material": "body",
+   "mirror": true
+  },
+  {
+   "name": "deck",
+   "shape": "box",
+   "size": [
+    1.52,
+    1.04,
+    0.22
+   ],
+   "at": [
+    0,
+    1.5,
+    0.71
+   ],
+   "on": "body_lower",
+   "material": "body"
+  },
+  {
+   "name": "cabin_base",
+   "shape": "box",
+   "size": [
+    1.46,
+    1.76,
+    0.18
+   ],
+   "at": [
+    0,
+    0.1,
+    0.69
+   ],
+   "on": "body_lower",
+   "material": "body"
+  },
+  {
+   "name": "canopy",
+   "shape": "box",
+   "size": [
+    1.26,
+    1.6,
+    0.36
+   ],
+   "at": [
+    0,
+    0.16,
+    0.96
+   ],
+   "on": "cabin_base",
+   "material": "glass"
+  },
+  {
+   "name": "roof_blade",
+   "shape": "box",
+   "size": [
+    1.18,
+    1.3,
+    0.05
+   ],
+   "at": [
+    0,
+    0.22,
+    1.165
+   ],
+   "on": "canopy",
+   "material": "body"
+  },
+  {
+   "name": "spine_line",
+   "shape": "box",
+   "size": [
+    0.1,
+    1.36,
+    0.012
+   ],
+   "at": [
+    0,
+    -1.32,
+    0.766
+   ],
+   "on": "bonnet",
+   "material": "accent"
+  },
+  {
+   "name": "splitter",
+   "shape": "box",
+   "size": [
+    1.76,
+    0.3,
+    0.04
+   ],
+   "at": [
+    0,
+    -2.1,
+    0.31
+   ],
+   "on": "nose",
+   "material": "metal"
+  },
+  {
+   "name": "diffuser",
+   "shape": "box",
+   "size": [
+    1.4,
+    0.26,
+    0.12
+   ],
+   "at": [
+    0,
+    2.06,
+    0.27
+   ],
+   "on": "tail_block",
+   "material": "metal"
+  },
+  {
+   "name": "lamp_L",
+   "shape": "box",
+   "size": [
+    0.46,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.56,
+    -2.255,
+    0.49
+   ],
+   "on": "nose",
+   "material": "accent",
+   "mirror": true
+  },
+  {
+   "name": "tail_lamp",
+   "shape": "box",
+   "size": [
+    1.5,
+    0.04,
+    0.05
+   ],
+   "at": [
+    0,
+    2.22,
+    0.56
+   ],
+   "on": "tail_block",
+   "material": "accent"
+  }
+ ]
+}

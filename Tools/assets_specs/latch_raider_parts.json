@@ -1,0 +1,488 @@
+{
+ "name": "Latch Raider",
+ "idea": "Salvage Court scout. Boards wrecks with a three-claw latch on one forearm.",
+ "units": "m",
+ "palette": {
+  "skin": "#4a4a44 patched suit",
+  "metal": "#7c6a55 scrap plate",
+  "accent": "#ff8a33 signal paint"
+ },
+ "height": 1.98,
+ "parts": [
+  {
+   "name": "boot_L",
+   "shape": "box",
+   "size": [
+    0.13,
+    0.3,
+    0.12
+   ],
+   "at": [
+    0.14,
+    -0.04,
+    0.06
+   ],
+   "on": "ground",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "shin_L",
+   "shape": "limb",
+   "from": [
+    0.14,
+    0.0,
+    0.12
+   ],
+   "to": [
+    0.15,
+    -0.03,
+    0.5
+   ],
+   "r": [
+    0.065,
+    0.075
+   ],
+   "on": "boot_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "shin_plate_L",
+   "shape": "box",
+   "size": [
+    0.12,
+    0.05,
+    0.3
+   ],
+   "at": [
+    0.148,
+    -0.095,
+    0.32
+   ],
+   "rot": [
+    4,
+    0,
+    0
+   ],
+   "on": "shin_L",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "thigh_L",
+   "shape": "limb",
+   "from": [
+    0.15,
+    -0.03,
+    0.5
+   ],
+   "to": [
+    0.1,
+    0.0,
+    0.92
+   ],
+   "r": [
+    0.08,
+    0.105
+   ],
+   "on": "shin_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "hips",
+   "shape": "ball",
+   "size": [
+    0.18,
+    0.13,
+    0.12
+   ],
+   "at": [
+    0,
+    0.0,
+    0.95
+   ],
+   "on": "thigh_L",
+   "material": "skin"
+  },
+  {
+   "name": "belt",
+   "shape": "ring",
+   "size": [
+    0.155,
+    0.035
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0.0,
+    1.02
+   ],
+   "squash": [
+    1.15,
+    0.9,
+    1
+   ],
+   "on": "hips",
+   "material": "metal"
+  },
+  {
+   "name": "pouch_L",
+   "shape": "box",
+   "size": [
+    0.09,
+    0.08,
+    0.12
+   ],
+   "at": [
+    0.2,
+    -0.03,
+    0.98
+   ],
+   "on": "belt",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "waist",
+   "shape": "limb",
+   "from": [
+    0,
+    0.0,
+    1.0
+   ],
+   "to": [
+    0,
+    0.0,
+    1.2
+   ],
+   "r": [
+    0.125,
+    0.13
+   ],
+   "on": "hips",
+   "material": "skin"
+  },
+  {
+   "name": "chest",
+   "shape": "ball",
+   "size": [
+    0.21,
+    0.15,
+    0.21
+   ],
+   "at": [
+    0,
+    0.0,
+    1.36
+   ],
+   "on": "waist",
+   "material": "skin"
+  },
+  {
+   "name": "chest_plate",
+   "shape": "box",
+   "size": [
+    0.3,
+    0.07,
+    0.24
+   ],
+   "at": [
+    0,
+    -0.135,
+    1.38
+   ],
+   "rot": [
+    -8,
+    0,
+    0
+   ],
+   "on": "chest",
+   "material": "metal"
+  },
+  {
+   "name": "pack",
+   "shape": "box",
+   "size": [
+    0.28,
+    0.16,
+    0.34
+   ],
+   "at": [
+    0,
+    0.2,
+    1.36
+   ],
+   "on": "chest",
+   "material": "metal"
+  },
+  {
+   "name": "neck",
+   "shape": "limb",
+   "from": [
+    0,
+    0.0,
+    1.54
+   ],
+   "to": [
+    0,
+    -0.02,
+    1.64
+   ],
+   "r": [
+    0.065,
+    0.06
+   ],
+   "on": "chest",
+   "material": "skin"
+  },
+  {
+   "name": "helmet",
+   "shape": "ball",
+   "size": [
+    0.115,
+    0.14,
+    0.135
+   ],
+   "at": [
+    0,
+    -0.03,
+    1.755
+   ],
+   "on": "neck",
+   "material": "metal"
+  },
+  {
+   "name": "visor",
+   "shape": "box",
+   "size": [
+    0.17,
+    0.04,
+    0.035
+   ],
+   "at": [
+    0,
+    -0.158,
+    1.75
+   ],
+   "on": "helmet",
+   "material": "accent"
+  },
+  {
+   "name": "antenna",
+   "shape": "limb",
+   "from": [
+    0.09,
+    0.04,
+    1.8
+   ],
+   "to": [
+    0.13,
+    0.12,
+    1.98
+   ],
+   "r": [
+    0.012,
+    0.006
+   ],
+   "on": "helmet",
+   "material": "metal"
+  },
+  {
+   "name": "upper_arm_L",
+   "shape": "limb",
+   "from": [
+    0.23,
+    0.0,
+    1.47
+   ],
+   "to": [
+    0.31,
+    0.03,
+    1.18
+   ],
+   "r": [
+    0.075,
+    0.06
+   ],
+   "on": "chest",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "left_forearm",
+   "shape": "limb",
+   "from": [
+    0.31,
+    0.03,
+    1.18
+   ],
+   "to": [
+    0.32,
+    -0.16,
+    0.96
+   ],
+   "r": [
+    0.06,
+    0.05
+   ],
+   "on": "upper_arm_L",
+   "material": "skin"
+  },
+  {
+   "name": "left_hand",
+   "shape": "ball",
+   "size": [
+    0.045,
+    0.055,
+    0.065
+   ],
+   "at": [
+    0.32,
+    -0.2,
+    0.9
+   ],
+   "on": "left_forearm",
+   "material": "skin"
+  },
+  {
+   "name": "right_forearm",
+   "shape": "limb",
+   "from": [
+    -0.31,
+    0.03,
+    1.18
+   ],
+   "to": [
+    -0.34,
+    -0.16,
+    0.96
+   ],
+   "r": [
+    0.07,
+    0.08
+   ],
+   "on": "upper_arm_R",
+   "material": "skin"
+  },
+  {
+   "name": "latch_housing",
+   "shape": "cylinder",
+   "size": [
+    0.2,
+    0.24
+   ],
+   "axis": "y",
+   "at": [
+    -0.34,
+    -0.17,
+    0.96
+   ],
+   "on": "right_forearm",
+   "material": "metal"
+  },
+  {
+   "name": "claw_1",
+   "shape": "limb",
+   "from": [
+    -0.34,
+    -0.27,
+    1.03
+   ],
+   "to": [
+    -0.34,
+    -0.52,
+    1.02
+   ],
+   "r": [
+    0.032,
+    0.01
+   ],
+   "on": "latch_housing",
+   "material": "accent"
+  },
+  {
+   "name": "claw_2",
+   "shape": "limb",
+   "from": [
+    -0.41,
+    -0.27,
+    0.92
+   ],
+   "to": [
+    -0.41,
+    -0.52,
+    0.9
+   ],
+   "r": [
+    0.032,
+    0.01
+   ],
+   "on": "latch_housing",
+   "material": "accent"
+  },
+  {
+   "name": "claw_3",
+   "shape": "limb",
+   "from": [
+    -0.27,
+    -0.27,
+    0.92
+   ],
+   "to": [
+    -0.27,
+    -0.52,
+    0.9
+   ],
+   "r": [
+    0.032,
+    0.01
+   ],
+   "on": "latch_housing",
+   "material": "accent"
+  },
+  {
+   "name": "half_cape",
+   "shape": "box",
+   "size": [
+    0.3,
+    0.025,
+    0.72
+   ],
+   "at": [
+    0.2,
+    0.265,
+    1.16
+   ],
+   "rot": [
+    -7,
+    0,
+    0
+   ],
+   "on": "pack",
+   "material": "cloth"
+  },
+  {
+   "name": "shoulder_plate",
+   "shape": "box",
+   "size": [
+    0.24,
+    0.26,
+    0.07
+   ],
+   "at": [
+    0.27,
+    0.0,
+    1.56
+   ],
+   "rot": [
+    0,
+    22,
+    0
+   ],
+   "on": "upper_arm_L",
+   "material": "metal"
+  }
+ ]
+}

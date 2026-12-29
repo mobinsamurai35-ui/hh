@@ -72,7 +72,10 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
         PropLod.OptimizeChildren(world);   // Before the districts, which bring their own LODGroups.
         if (buildWholeCity)
         {
-            new CityDistricts(world, generated, seed, asphalt, puddle, paintWhite, paintYellow).Build();
+            new CityDistricts(world, generated, seed, asphalt, puddle, paintWhite, paintYellow)
+            {
+                Library = CityBuildingLibrary.Load()
+            }.Build();
         }
         else
         {
@@ -637,6 +640,7 @@ public sealed class DenseVerticalSliceBuilder : MonoBehaviour
             typeof(FullMenusUI), typeof(BellwoodWorldUI), typeof(GameDirector));
         new GameObject("Navigator").AddComponent<CityNavigatorUI>();
         SpawnWorldSystems(player);
+        if (buildWholeCity) new GameObject("DistrictPatrols").AddComponent<DistrictPatrols>();
 
         Color human = new Color(0.12f, 0.6f, 0.25f);
         forms.FormChanged += form => body.SetColor("_BaseColor", form.id == "human" ? human : form.color);

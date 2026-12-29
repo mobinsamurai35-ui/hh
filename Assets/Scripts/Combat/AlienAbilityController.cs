@@ -32,6 +32,7 @@ public sealed class AlienAbilityController : MonoBehaviour
         public float Spread = 8f;
         public int Count = 1;
         public int Pierce;
+        public bool Stored;   // Adds the damage this form has soaked up, then empties it.
 
         public Ability Evolve(string name, Color color)
         {
@@ -75,6 +76,11 @@ public sealed class AlienAbilityController : MonoBehaviour
     private ActionPlayerController player;
     private CharacterController body;
     private LayerMask targets;
+    private float stored;
+
+    /// <summary>Damage the Tollwarden has taken and not yet rung back out, 0 to 1.</summary>
+    public float StoredNormalized => stored / MaxStored;
+    private const float MaxStored = 80f;
 
     public event Action<string, bool> AbilityUsed;        // (name, isSpecial)
     public event Action<string> AbilityFailed;            // (reason)
@@ -114,6 +120,15 @@ public sealed class AlienAbilityController : MonoBehaviour
         }
 
         player.Died += StopEffects;
+        player.DamageTaken += Store;
+    }
+
+    private void Store(float damage, Vector3 point)
+    {
+        if (formManager != null && formManager.CurrentForm.id == "tollwarden")
+        {
+            stored = Mathf.Min(MaxStored, stored + damage * 1.6f);
+        }
     }
 
     private void OnDestroy()
@@ -126,6 +141,7 @@ public sealed class AlienAbilityController : MonoBehaviour
         if (player != null)
         {
             player.Died -= StopEffects;
+            player.DamageTaken -= Store;
         }
     }
 
@@ -320,6 +336,14 @@ public sealed class AlienAbilityController : MonoBehaviour
 
     private void Execute(Ability a)
     {
+        if (a.Stored)
+        {
+            a = a.Evolve(a.Name, a.Color);   // A copy, so the kit itself never changes.
+            a.Damage = a.Damage / 1.4f + stored;
+            a.Radius = a.Radius / 1.25f + stored * 0.03f;
+            stored = 0f;
+        }
+
         Vector3 direction = Aim(a.Range, out Transform target);
         Vector3 chest = transform.TransformPoint(body.center);
 
@@ -334,6 +358,7 @@ public sealed class AlienAbilityController : MonoBehaviour
             case AbilityType.Area:
                 Blast(a, chest, a.Radius, true);
                 CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.45f);
+                CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.6f, a.Color);
                 break;
             case AbilityType.Cone:
                 Blast(a, chest, a.Range, false, 35f);
@@ -481,6 +506,7 @@ public sealed class AlienAbilityController : MonoBehaviour
 
         Blast(a, transform.position + Vector3.up, a.Radius, true);
         CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 1f, a.Radius, a.Color, 0.4f);
+        CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.7f, a.Color);
         Impact(true);
     }
 
@@ -749,5 +775,34 @@ public sealed class AlienAbilityController : MonoBehaviour
         trap.Radius = 3f;
         trap.Duration = 4f;
         Kit("grey_matter", zap, trap);
+
+        // ---- Original forms
+        Color bronze = new Color(1f, 0.68f, 0.3f);
+        Color silk = new Color(1f, 0.72f, 0.8f);
+        Color reef = new Color(0.25f, 0.85f, 0.8f);
+
+        Ability peal = New("Peal", AbilityType.Cone, bronze, 20f, 1.4f, 3f);
+        peal.Range = 7f;
+        Ability toll = New("Great Toll", AbilityType.Area, bronze, 25f, 9f, 10f);
+        toll.Radius = 5f;
+        toll.Stored = true;   // Every hit taken comes back out here.
+        Kit("tollwarden", peal, toll);
+
+        Ability tether = New("Tether Line", AbilityType.Chain, silk, 12f, 0.9f, 3f);
+        tether.Count = 5;
+        Ability gale = New("Gale Loom", AbilityType.Dome, silk, 7f, 12f, 11f);
+        gale.Radius = 5f;
+        gale.Duration = 4f;
+        gale.Slow = 0.35f;
+        gale.SlowTime = 1f;
+        Kit("kitewright", tether, gale);
+
+        Ability spikes = New("Coral Lance", AbilityType.Shot, reef, 22f, 1f, 3f);
+        spikes.Pierce = 3;
+        spikes.Speed = 34f;
+        Ability plate = New("Living Bulwark", AbilityType.Shield, reef, 0f, 14f, 12f);
+        plate.Duration = 7f;
+        plate.Heal = 25f;
+        Kit("reefbound", spikes, plate);
     }
 }

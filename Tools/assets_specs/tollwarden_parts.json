@@ -1,0 +1,415 @@
+{
+ "name": "Tollwarden",
+ "idea": "A walking belfry. Its ribs are open bronze hoops around a hanging clapper; blows make it swing.",
+ "units": "m",
+ "palette": {
+  "skin": "#5a4636 cracked clay",
+  "metal": "#a8703a worn bronze",
+  "accent": "#ffb45c hot clapper"
+ },
+ "height": 2.5,
+ "parts": [
+  {
+   "name": "foot_L",
+   "shape": "box",
+   "size": [
+    0.36,
+    0.56,
+    0.16
+   ],
+   "at": [
+    0.36,
+    -0.06,
+    0.08
+   ],
+   "on": "ground",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "shin_L",
+   "shape": "limb",
+   "from": [
+    0.36,
+    0.02,
+    0.175
+   ],
+   "to": [
+    0.4,
+    -0.06,
+    0.6
+   ],
+   "r": [
+    0.17,
+    0.16
+   ],
+   "on": "foot_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "thigh_L",
+   "shape": "limb",
+   "from": [
+    0.4,
+    -0.06,
+    0.6
+   ],
+   "to": [
+    0.24,
+    0.04,
+    1.02
+   ],
+   "r": [
+    0.17,
+    0.22
+   ],
+   "on": "shin_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "hips",
+   "shape": "ball",
+   "size": [
+    0.42,
+    0.3,
+    0.22
+   ],
+   "at": [
+    0,
+    0.04,
+    1.05
+   ],
+   "on": "thigh_L",
+   "material": "skin"
+  },
+  {
+   "name": "spine",
+   "shape": "limb",
+   "from": [
+    0,
+    0.24,
+    1.05
+   ],
+   "to": [
+    0,
+    0.34,
+    2.02
+   ],
+   "r": [
+    0.17,
+    0.2
+   ],
+   "on": "hips",
+   "material": "skin"
+  },
+  {
+   "name": "rib_1",
+   "shape": "ring",
+   "size": [
+    0.34,
+    0.045
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0.02,
+    1.28
+   ],
+   "squash": [
+    1.25,
+    1.0,
+    1
+   ],
+   "on": "spine",
+   "material": "metal"
+  },
+  {
+   "name": "rib_2",
+   "shape": "ring",
+   "size": [
+    0.4,
+    0.05
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0.0,
+    1.47
+   ],
+   "squash": [
+    1.3,
+    1.0,
+    1
+   ],
+   "on": "spine",
+   "material": "metal"
+  },
+  {
+   "name": "rib_3",
+   "shape": "ring",
+   "size": [
+    0.43,
+    0.055
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    -0.01,
+    1.67
+   ],
+   "squash": [
+    1.35,
+    1.0,
+    1
+   ],
+   "on": "spine",
+   "material": "metal"
+  },
+  {
+   "name": "rib_4",
+   "shape": "ring",
+   "size": [
+    0.4,
+    0.055
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0.01,
+    1.87
+   ],
+   "squash": [
+    1.4,
+    1.0,
+    1
+   ],
+   "on": "spine",
+   "material": "metal"
+  },
+  {
+   "name": "yoke",
+   "shape": "ball",
+   "size": [
+    0.72,
+    0.36,
+    0.2
+   ],
+   "at": [
+    0,
+    0.12,
+    2.07
+   ],
+   "on": "spine",
+   "material": "skin"
+  },
+  {
+   "name": "clapper_rod",
+   "shape": "limb",
+   "from": [
+    0,
+    0.02,
+    1.95
+   ],
+   "to": [
+    0,
+    0.0,
+    1.62
+   ],
+   "r": [
+    0.035,
+    0.035
+   ],
+   "on": "yoke",
+   "material": "metal"
+  },
+  {
+   "name": "clapper",
+   "shape": "ball",
+   "size": [
+    0.15,
+    0.15,
+    0.18
+   ],
+   "at": [
+    0,
+    0.0,
+    1.5
+   ],
+   "on": "clapper_rod",
+   "material": "accent"
+  },
+  {
+   "name": "neck",
+   "shape": "limb",
+   "from": [
+    0,
+    0.04,
+    2.1
+   ],
+   "to": [
+    0,
+    -0.12,
+    2.26
+   ],
+   "r": [
+    0.17,
+    0.15
+   ],
+   "on": "yoke",
+   "material": "skin"
+  },
+  {
+   "name": "head",
+   "shape": "ball",
+   "size": [
+    0.19,
+    0.23,
+    0.2
+   ],
+   "at": [
+    0,
+    -0.17,
+    2.34
+   ],
+   "on": "neck",
+   "material": "skin"
+  },
+  {
+   "name": "brow_hoop",
+   "shape": "ring",
+   "size": [
+    0.2,
+    0.035
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    -0.16,
+    2.42
+   ],
+   "squash": [
+    1,
+    1.2,
+    1
+   ],
+   "on": "head",
+   "material": "metal"
+  },
+  {
+   "name": "eye_slit",
+   "shape": "box",
+   "size": [
+    0.22,
+    0.04,
+    0.035
+   ],
+   "at": [
+    0,
+    -0.385,
+    2.35
+   ],
+   "on": "head",
+   "material": "accent"
+  },
+  {
+   "name": "shoulder_L",
+   "shape": "ball",
+   "size": [
+    0.29,
+    0.27,
+    0.25
+   ],
+   "at": [
+    0.8,
+    0.1,
+    2.02
+   ],
+   "on": "yoke",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "upper_arm_L",
+   "shape": "limb",
+   "from": [
+    0.82,
+    0.08,
+    1.95
+   ],
+   "to": [
+    1.0,
+    0.02,
+    1.42
+   ],
+   "r": [
+    0.17,
+    0.15
+   ],
+   "on": "shoulder_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "forearm_L",
+   "shape": "limb",
+   "from": [
+    1.0,
+    0.02,
+    1.42
+   ],
+   "to": [
+    0.98,
+    -0.2,
+    0.92
+   ],
+   "r": [
+    0.16,
+    0.21
+   ],
+   "on": "upper_arm_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "cuff_L",
+   "shape": "cylinder",
+   "size": [
+    0.5,
+    0.26
+   ],
+   "axis": "z",
+   "at": [
+    0.98,
+    -0.17,
+    1.02
+   ],
+   "rot": [
+    -20,
+    0,
+    0
+   ],
+   "on": "forearm_L",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "fist_L",
+   "shape": "ball",
+   "size": [
+    0.22,
+    0.24,
+    0.22
+   ],
+   "at": [
+    0.98,
+    -0.27,
+    0.72
+   ],
+   "on": "forearm_L",
+   "material": "skin",
+   "mirror": true
+  }
+ ]
+}

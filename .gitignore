@@ -12,3 +12,5 @@ MemoryCaptures/
 .vs/
 .idea/
 LOD_Output/
+__pycache__/
+.venv/

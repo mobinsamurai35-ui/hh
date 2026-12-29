@@ -11,7 +11,7 @@ using UnityEngine.InputSystem;
 /// </summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController))]
-public sealed class ActionPlayerController : MonoBehaviour, IDamageable
+public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotionSource
 {
     private enum State { Locomotion, Attack, Roll, Guard, Stagger, Dead }
 
@@ -97,6 +97,48 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable
     public event Action<Transform, DamageInfo> HitLanded;
     public event Action<float, Vector3> DamageTaken;   // (damage, hit point)
     public event Action Died;
+
+    // ---- IMotionSource: read by CombatMotion.
+
+    public MotionPhase Phase
+    {
+        get
+        {
+            switch (state)
+            {
+                case State.Attack:
+                    return stateTime < attack.Startup ? MotionPhase.Windup
+                        : stateTime < attack.Startup + attack.Active ? MotionPhase.Strike : MotionPhase.Recover;
+                case State.Roll: return MotionPhase.Dodge;
+                case State.Guard: return MotionPhase.Guard;
+                case State.Stagger: return MotionPhase.Hit;
+                case State.Dead: return MotionPhase.Dead;
+                default: return MotionPhase.Move;
+            }
+        }
+    }
+
+    public float PhaseProgress
+    {
+        get
+        {
+            switch (Phase)
+            {
+                case MotionPhase.Windup: return Mathf.Clamp01(stateTime / attack.Startup);
+                case MotionPhase.Strike: return Mathf.Clamp01((stateTime - attack.Startup) / attack.Active);
+                case MotionPhase.Recover:
+                    return Mathf.Clamp01((stateTime - attack.Startup - attack.Active) / attack.Recovery);
+                case MotionPhase.Dodge: return Mathf.Clamp01(stateTime / rollDuration);
+                case MotionPhase.Hit: return Mathf.Clamp01(stateTime / Mathf.Max(0.05f, staggerDuration));
+                default: return 0f;
+            }
+        }
+    }
+
+    public bool IsHeavyMove => attack != null && attack.IsHeavy;
+    public int MoveVariant => Mathf.Max(0, comboIndex);
+    public Transform MotionRoot => visualRoot;
+    public Color MotionColor { get; set; } = new Color(0.55f, 0.9f, 1f);
 
     public bool CanUseAbility => state == State.Locomotion || state == State.Guard;
 
@@ -263,6 +305,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable
         health = maxHealth;
         stamina = maxStamina;
         viewCamera = Camera.main;
+        CombatMotion.Attach(gameObject);
 
         if (enemyMask.value == ~0)
         {
@@ -718,6 +761,8 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable
         Transform target = ((Component)victim).transform;
         if (victim.TakeDamage(info))
         {
+            CombatVfxKit.Impact(info.Point, direction, isHeavy, MotionColor);
+            Hitstop.Request(isHeavy ? 0.095f : 0.045f);
             HitLanded?.Invoke(target, info);
         }
     }

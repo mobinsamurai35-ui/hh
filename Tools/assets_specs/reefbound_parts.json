@@ -1,0 +1,564 @@
+{
+ "name": "Reefbound",
+ "idea": "One arm is a man, the other is a reef. The coral grows over old wounds and hardens into a wall.",
+ "units": "m",
+ "palette": {
+  "skin": "#1f4a52 deep teal hide",
+  "metal": "#c9b79c pale coral",
+  "accent": "#ff8f6b living polyps"
+ },
+ "height": 2.3,
+ "parts": [
+  {
+   "name": "foot_L",
+   "shape": "ball",
+   "size": [
+    0.13,
+    0.22,
+    0.085
+   ],
+   "at": [
+    0.24,
+    -0.06,
+    0.085
+   ],
+   "on": "ground",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "shin_L",
+   "shape": "limb",
+   "from": [
+    0.24,
+    0.0,
+    0.12
+   ],
+   "to": [
+    0.27,
+    -0.05,
+    0.56
+   ],
+   "r": [
+    0.1,
+    0.115
+   ],
+   "on": "foot_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "thigh_L",
+   "shape": "limb",
+   "from": [
+    0.27,
+    -0.05,
+    0.56
+   ],
+   "to": [
+    0.15,
+    0.02,
+    0.98
+   ],
+   "r": [
+    0.12,
+    0.165
+   ],
+   "on": "shin_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "hips",
+   "shape": "ball",
+   "size": [
+    0.27,
+    0.19,
+    0.17
+   ],
+   "at": [
+    0,
+    0.02,
+    1.02
+   ],
+   "on": "thigh_L",
+   "material": "skin"
+  },
+  {
+   "name": "belly",
+   "shape": "limb",
+   "from": [
+    0,
+    0.02,
+    1.04
+   ],
+   "to": [
+    0.03,
+    -0.01,
+    1.34
+   ],
+   "r": [
+    0.2,
+    0.22
+   ],
+   "on": "hips",
+   "material": "skin"
+  },
+  {
+   "name": "chest",
+   "shape": "ball",
+   "size": [
+    0.35,
+    0.24,
+    0.27
+   ],
+   "at": [
+    0.05,
+    0.0,
+    1.54
+   ],
+   "on": "belly",
+   "material": "skin"
+  },
+  {
+   "name": "neck",
+   "shape": "limb",
+   "from": [
+    0.0,
+    -0.04,
+    1.74
+   ],
+   "to": [
+    -0.04,
+    -0.13,
+    1.9
+   ],
+   "r": [
+    0.13,
+    0.11
+   ],
+   "on": "chest",
+   "material": "skin"
+  },
+  {
+   "name": "head",
+   "shape": "ball",
+   "size": [
+    0.135,
+    0.18,
+    0.15
+   ],
+   "at": [
+    -0.05,
+    -0.18,
+    1.98
+   ],
+   "on": "neck",
+   "material": "skin"
+  },
+  {
+   "name": "jaw",
+   "shape": "ball",
+   "size": [
+    0.1,
+    0.13,
+    0.06
+   ],
+   "at": [
+    -0.05,
+    -0.24,
+    1.88
+   ],
+   "on": "head",
+   "material": "skin"
+  },
+  {
+   "name": "eye_a",
+   "shape": "ball",
+   "size": [
+    0.026,
+    0.02,
+    0.026
+   ],
+   "at": [
+    -0.115,
+    -0.325,
+    2.02
+   ],
+   "on": "head",
+   "material": "accent"
+  },
+  {
+   "name": "eye_b",
+   "shape": "ball",
+   "size": [
+    0.026,
+    0.02,
+    0.026
+   ],
+   "at": [
+    0.015,
+    -0.325,
+    2.02
+   ],
+   "on": "head",
+   "material": "accent"
+  },
+  {
+   "name": "frill_1",
+   "shape": "limb",
+   "from": [
+    -0.05,
+    -0.06,
+    2.08
+   ],
+   "to": [
+    -0.1,
+    0.12,
+    2.3
+   ],
+   "r": [
+    0.04,
+    0.015
+   ],
+   "on": "head",
+   "material": "metal"
+  },
+  {
+   "name": "frill_2",
+   "shape": "limb",
+   "from": [
+    -0.12,
+    -0.06,
+    2.05
+   ],
+   "to": [
+    -0.26,
+    0.1,
+    2.2
+   ],
+   "r": [
+    0.035,
+    0.012
+   ],
+   "on": "head",
+   "material": "metal"
+  },
+  {
+   "name": "frill_3",
+   "shape": "limb",
+   "from": [
+    0.03,
+    -0.06,
+    2.06
+   ],
+   "to": [
+    0.12,
+    0.1,
+    2.24
+   ],
+   "r": [
+    0.035,
+    0.012
+   ],
+   "on": "head",
+   "material": "metal"
+  },
+  {
+   "name": "right_upper_arm",
+   "shape": "limb",
+   "from": [
+    -0.3,
+    0.0,
+    1.62
+   ],
+   "to": [
+    -0.46,
+    0.04,
+    1.24
+   ],
+   "r": [
+    0.115,
+    0.09
+   ],
+   "on": "chest",
+   "material": "skin"
+  },
+  {
+   "name": "right_forearm",
+   "shape": "limb",
+   "from": [
+    -0.46,
+    0.04,
+    1.24
+   ],
+   "to": [
+    -0.44,
+    -0.16,
+    0.9
+   ],
+   "r": [
+    0.09,
+    0.07
+   ],
+   "on": "right_upper_arm",
+   "material": "skin"
+  },
+  {
+   "name": "right_hand",
+   "shape": "ball",
+   "size": [
+    0.07,
+    0.08,
+    0.1
+   ],
+   "at": [
+    -0.44,
+    -0.19,
+    0.79
+   ],
+   "on": "right_forearm",
+   "material": "skin"
+  },
+  {
+   "name": "reef_shoulder",
+   "shape": "ball",
+   "size": [
+    0.3,
+    0.28,
+    0.27
+   ],
+   "at": [
+    0.46,
+    0.03,
+    1.68
+   ],
+   "on": "chest",
+   "material": "metal"
+  },
+  {
+   "name": "reef_upper",
+   "shape": "limb",
+   "from": [
+    0.52,
+    0.02,
+    1.6
+   ],
+   "to": [
+    0.76,
+    0.0,
+    1.18
+   ],
+   "r": [
+    0.21,
+    0.2
+   ],
+   "on": "reef_shoulder",
+   "material": "metal"
+  },
+  {
+   "name": "reef_forearm",
+   "shape": "limb",
+   "from": [
+    0.76,
+    0.0,
+    1.18
+   ],
+   "to": [
+    0.78,
+    -0.22,
+    0.66
+   ],
+   "r": [
+    0.2,
+    0.29
+   ],
+   "on": "reef_upper",
+   "material": "metal"
+  },
+  {
+   "name": "reef_club",
+   "shape": "ball",
+   "size": [
+    0.31,
+    0.33,
+    0.27
+   ],
+   "at": [
+    0.78,
+    -0.27,
+    0.5
+   ],
+   "on": "reef_forearm",
+   "material": "metal"
+  },
+  {
+   "name": "branch_1",
+   "shape": "limb",
+   "from": [
+    0.48,
+    0.08,
+    1.86
+   ],
+   "to": [
+    0.4,
+    0.18,
+    2.2
+   ],
+   "r": [
+    0.075,
+    0.022
+   ],
+   "on": "reef_shoulder",
+   "material": "metal"
+  },
+  {
+   "name": "branch_2",
+   "shape": "limb",
+   "from": [
+    0.58,
+    0.08,
+    1.84
+   ],
+   "to": [
+    0.74,
+    0.16,
+    2.14
+   ],
+   "r": [
+    0.07,
+    0.02
+   ],
+   "on": "reef_shoulder",
+   "material": "metal"
+  },
+  {
+   "name": "branch_3",
+   "shape": "limb",
+   "from": [
+    0.64,
+    0.1,
+    1.74
+   ],
+   "to": [
+    0.94,
+    0.2,
+    1.92
+   ],
+   "r": [
+    0.065,
+    0.018
+   ],
+   "on": "reef_shoulder",
+   "material": "metal"
+  },
+  {
+   "name": "branch_4",
+   "shape": "limb",
+   "from": [
+    0.72,
+    0.12,
+    2.08
+   ],
+   "to": [
+    0.86,
+    0.16,
+    2.24
+   ],
+   "r": [
+    0.03,
+    0.012
+   ],
+   "on": "branch_2",
+   "material": "metal"
+  },
+  {
+   "name": "branch_5",
+   "shape": "limb",
+   "from": [
+    0.9,
+    0.02,
+    1.04
+   ],
+   "to": [
+    1.16,
+    0.1,
+    1.2
+   ],
+   "r": [
+    0.065,
+    0.02
+   ],
+   "on": "reef_forearm",
+   "material": "metal"
+  },
+  {
+   "name": "branch_6",
+   "shape": "limb",
+   "from": [
+    0.98,
+    -0.16,
+    0.72
+   ],
+   "to": [
+    1.24,
+    -0.1,
+    0.82
+   ],
+   "r": [
+    0.07,
+    0.02
+   ],
+   "on": "reef_forearm",
+   "material": "metal"
+  },
+  {
+   "name": "polyp_1",
+   "shape": "ball",
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "at": [
+    0.4,
+    0.18,
+    2.21
+   ],
+   "on": "branch_1",
+   "material": "accent"
+  },
+  {
+   "name": "polyp_2",
+   "shape": "ball",
+   "size": [
+    0.045,
+    0.045,
+    0.045
+   ],
+   "at": [
+    0.94,
+    0.2,
+    1.93
+   ],
+   "on": "branch_3",
+   "material": "accent"
+  },
+  {
+   "name": "polyp_3",
+   "shape": "ball",
+   "size": [
+    0.05,
+    0.05,
+    0.05
+   ],
+   "at": [
+    1.24,
+    -0.1,
+    0.83
+   ],
+   "on": "branch_6",
+   "material": "accent"
+  }
+ ]
+}

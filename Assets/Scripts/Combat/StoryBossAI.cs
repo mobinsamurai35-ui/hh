@@ -5,7 +5,7 @@ using UnityEngine;
 /// <summary>Souls-style story boss. Set bossId to psyphon, sevenseven or aggregor.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(CharacterController))]
-public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, ISlowable
+public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, ISlowable, IMotionSource
 {
     private enum State { Idle, Chase, Windup, Strike, Recover, Stagger, Transition, Dead }
 
@@ -79,6 +79,48 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
     public Vector3 HealthBarAnchor => transform.position + Vector3.up * (controller != null
         ? controller.center.y + controller.height * 0.5f + 0.4f
         : 3.4f);
+
+    // ---- IMotionSource: read by CombatMotion.
+
+    public MotionPhase Phase
+    {
+        get
+        {
+            switch (state)
+            {
+                case State.Windup: return MotionPhase.Windup;
+                case State.Strike: return MotionPhase.Strike;
+                case State.Recover: return MotionPhase.Recover;
+                case State.Stagger: return MotionPhase.Hit;
+                case State.Transition: return MotionPhase.Guard;
+                case State.Dead: return MotionPhase.Dead;
+                default: return MotionPhase.Move;
+            }
+        }
+    }
+
+    public float PhaseProgress
+    {
+        get
+        {
+            switch (state)
+            {
+                case State.Windup: return Mathf.Clamp01(stateTime / current.Windup);
+                case State.Strike: return Mathf.Clamp01(stateTime / current.Active);
+                case State.Recover: return Mathf.Clamp01(stateTime / current.Recovery);
+                case State.Stagger: return Mathf.Clamp01(stateTime / Mathf.Max(0.05f, staggerTime));
+                default: return 0f;
+            }
+        }
+    }
+
+    public bool IsHeavyMove => current != null && (current.Kind == Kind.Lunge || current.Kind == Kind.Slam);
+    public int MoveVariant => attackCount;
+    public Transform MotionRoot => visual;
+    public Color MotionColor => color;
+
+    private Transform visual;
+    private int attackCount;
 
     private float Pace => (phaseTwo ? 1.3f : 1f) * (Time.time < slowUntil ? slowMultiplier : 1f);
 
@@ -182,8 +224,19 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
 
     private void BuildFallbackVisual()
     {
-        if (GetComponentInChildren<Renderer>() != null)
+        bool placedByHand = GetComponentInChildren<Renderer>() != null;
+        visual = new GameObject("Visual").transform;
+        visual.SetParent(transform, false);
+        visual.gameObject.layer = gameObject.layer;
+        if (placedByHand)
         {
+            for (int i = transform.childCount - 1; i >= 0; i--)
+            {
+                Transform child = transform.GetChild(i);
+                if (child != visual) child.SetParent(visual, true);
+            }
+
+            CombatMotion.Attach(gameObject);
             return;
         }
 
@@ -191,9 +244,13 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         controller.radius = 0.7f;
         controller.center = Vector3.up * 1.5f;
 
-        GameObject torso = CombatVfx.CreateOrb(transform, Vector3.up * 1.5f, 1f, color * 0.25f);
+        CharacterModel model = CharacterModelLibrary.Dress(visual, bossId, 3f);
+        CombatMotion.Attach(gameObject, model != null ? model.hitMoment : 0.42f);
+        if (model != null) return;
+
+        GameObject torso = CombatVfx.CreateOrb(visual, Vector3.up * 1.5f, 1f, color * 0.25f);
         torso.transform.localScale = new Vector3(1.4f, 3f, 1.1f);
-        CombatVfx.CreateOrb(transform, new Vector3(0f, 2.4f, 0.55f), 0.3f, Color.white * 0.6f);
+        CombatVfx.CreateOrb(visual, new Vector3(0f, 2.4f, 0.55f), 0.3f, Color.white * 0.6f);
     }
 
     private void Update()
@@ -334,6 +391,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         Enter(State.Strike);
         struck = false;
         shotsFired = 0;
+        attackCount++;
 
         if (current.Kind == Kind.Spread)
         {
@@ -348,6 +406,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             shockRadius = 0.5f;
             shockDamage = current.Damage;
             CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, maxRadius, color, (maxRadius - 0.5f) / 12f);
+            CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, maxRadius * 0.6f, color);
             CombatUtility.Shake(0.25f, 0.35f);
             ShockwaveFired?.Invoke(transform.position, maxRadius);
         }
@@ -554,6 +613,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         }
 
         CombatVfx.Ring(transform.position + Vector3.up * 0.2f, 0.5f, 10f, color, 1.2f);
+        CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, 8f, color);
         CombatUtility.Shake(0.3f, 0.8f);
         PhaseTwoTriggered?.Invoke();
     }

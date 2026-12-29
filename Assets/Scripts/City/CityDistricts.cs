@@ -25,8 +25,26 @@ public sealed class CityDistricts
         }
     }
 
+    /// <summary>A building model from an asset pack, placed on a plot.</summary>
+    public readonly struct Placed
+    {
+        public readonly CityBuilding Building;
+        public readonly Vector3 Foot;
+        public readonly float Yaw;
+        public readonly float Scale;
+
+        public Placed(CityBuilding building, Vector3 foot, float yaw, float scale)
+        {
+            Building = building;
+            Foot = foot;
+            Yaw = yaw;
+            Scale = scale;
+        }
+    }
+
     public sealed class BlockPlan
     {
+        public readonly List<Placed> Models = new List<Placed>();
         public int Column;
         public int Row;
         public readonly Dictionary<Material, MeshSink> Far = new Dictionary<Material, MeshSink>();
@@ -45,6 +63,9 @@ public sealed class CityDistricts
     private Material signAmber, signTeal, signRose, beaconRed, wood, plaster, skyline, craneSteel;
     private Material[] towers, bricks, sheds, leaves, containers, awnings;
     private BlockPlan block;
+
+    /// <summary>Set before Build to use models from asset packs.</summary>
+    public CityBuildingLibrary Library;
 
     public IReadOnlyList<Vector3> Lamps => lamps;
 
@@ -174,6 +195,33 @@ public sealed class CityDistricts
 
     private void Solid(Vector3 center, Vector3 size, float yaw = 0f) => block.Solids.Add(new Blocker(center, size, yaw));
 
+    /// <summary>Uses a pack model if one fits the plot without being stretched. Front is the way it faces.</summary>
+    private bool TryModel(CityBuildingKind kind, Vector3 foot, float width, float depth, Vector3 front)
+    {
+        if (Library == null || Library.buildings.Count == 0 || !Chance(Library.share)) return false;
+
+        float yaw = Mathf.Atan2(front.x, front.z) * Mathf.Rad2Deg;
+        bool turned = Mathf.Abs(front.x) > 0.5f;
+        float wide = turned ? depth : width;
+        float deep = turned ? width : depth;
+        int start = random.Next(Library.buildings.Count);
+        for (int i = 0; i < Library.buildings.Count; i++)
+        {
+            CityBuilding building = Library.buildings[(start + i) % Library.buildings.Count];
+            if (building.kind != kind || building.prefab == null) continue;
+
+            bool sideways = Mathf.Abs(Mathf.Sin(building.frontYaw * Mathf.Deg2Rad)) > 0.7f;
+            float scale = Mathf.Min(wide / (sideways ? building.size.z : building.size.x),
+                deep / (sideways ? building.size.x : building.size.z));
+            if (scale < 0.78f) continue;   // Doors and storeys would look wrong any smaller.
+
+            block.Models.Add(new Placed(building, foot, yaw + building.frontYaw, Mathf.Min(scale, 1.15f)));
+            return true;
+        }
+
+        return false;
+    }
+
     /// <summary>A main building volume standing on 'foot', with its windows starting on a random bay.</summary>
     private void Volume(Vector3 foot, Vector3 size, Material facade, float yaw = 0f)
     {
@@ -295,6 +343,9 @@ public sealed class CityDistricts
 
     private void Tower(Vector3 foot, float width, float depth, float height, Vector2 inward)
     {
+        Vector3 outward = Mathf.Abs(inward.x) > 0f ? new Vector3(-inward.x, 0f, 0f) : Vector3.forward;
+        if (TryModel(CityBuildingKind.Tower, foot, width + 1f, depth + 1f, outward)) return;
+
         Material skin = Pick(towers);
         float lower = Mathf.Round(height * Range(0.55f, 0.8f) / 3.6f) * 3.6f;
         Volume(foot + Vector3.up * 4.4f, new Vector3(width, lower - 4.4f, depth), skin);
@@ -377,6 +428,8 @@ public sealed class CityDistricts
 
     private void WalkUp(Vector3 foot, Vector3 plan, Vector3 front)
     {
+        if (TryModel(CityBuildingKind.Street, foot, plan.x, plan.z, front)) return;
+
         float height = random.Next(3, 7) * 3.6f + 4f;
         Volume(foot, new Vector3(plan.x, height, plan.z), Pick(bricks));
         Far(plaster).Box(foot + Vector3.up * (height + 0.2f), new Vector3(plan.x + 0.7f, 0.5f, plan.z + 0.7f));
@@ -531,6 +584,8 @@ public sealed class CityDistricts
 
     private void House(Vector3 foot, int side)
     {
+        if (TryModel(CityBuildingKind.House, foot, 13f, 12f, new Vector3(0f, 0f, side))) return;
+
         Vector3 size = new Vector3(Range(9f, 11f), random.Next(1, 3) * 2.9f + 0.4f, Range(8f, 9.5f));
         Far(Chance(0.5f) ? plaster : Pick(awnings)).Box(foot + Vector3.up * (size.y * 0.5f), size);
         Solid(foot + Vector3.up * (size.y * 0.5f), size);
@@ -610,9 +665,33 @@ public sealed class CityDistricts
             new LOD(0.01f, far.ToArray())
         });
 
+        foreach (Placed placed in plan.Models) Place(root.transform, placed);
+
         GameObject solids = new GameObject("Solids");
         solids.transform.SetParent(root.transform, false);
         foreach (Blocker solid in plan.Solids) AddCollider(solids, solid);
+    }
+
+    private static void Place(Transform parent, Placed placed)
+    {
+        Quaternion turn = Quaternion.Euler(0f, placed.Yaw, 0f);
+        GameObject go = Object.Instantiate(placed.Building.prefab, parent);
+        go.transform.SetPositionAndRotation(placed.Foot - turn * (placed.Building.pivot * placed.Scale), turn);
+        go.transform.localScale *= placed.Scale;
+
+        if (go.GetComponentInChildren<LODGroup>(true) == null)
+        {
+            LODGroup group = go.AddComponent<LODGroup>();   // At least skip it when it is a speck.
+            group.SetLODs(new[] { new LOD(0.02f, go.GetComponentsInChildren<Renderer>()) });
+            group.RecalculateBounds();
+        }
+
+        if (go.GetComponentInChildren<Collider>(true) == null)
+        {
+            BoxCollider box = go.AddComponent<BoxCollider>();   // Local space, so it follows the scale.
+            box.center = placed.Building.pivot + Vector3.up * (placed.Building.size.y * 0.5f);
+            box.size = placed.Building.size;
+        }
     }
 
     /// <summary>Upright boxes share one object. Turned ones need their own transform.</summary>

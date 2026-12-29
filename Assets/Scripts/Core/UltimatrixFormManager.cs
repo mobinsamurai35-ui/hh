@@ -448,7 +448,14 @@ public sealed class UltimatrixFormManager : MonoBehaviour
         IsUltimate = ultimate;
         FormSettings settings = ultimate ? definition.ultimateSettings : definition.settings;
         settings.IsUltimate = ultimate;
+        if (settings.Prefab == null)
+        {
+            CharacterModel model = CharacterModelLibrary.Find(definition.id);
+            if (model != null) settings.Prefab = model.prefab;
+        }
+
         player.SetForm(settings);
+        player.MotionColor = UIFormStyles.For(definition.id, ultimate).Bright;
         player.GrantInvulnerability(0.8f);
         TransformFlashRequested?.Invoke(ultimate ? Color.cyan : definition.color, 0.45f);
         FormChanged?.Invoke(definition);
@@ -556,7 +563,12 @@ public sealed class UltimatrixFormManager : MonoBehaviour
             Make("way_big", "Way Big", 3.1f, 0.8f, 3f),
             Make("echo_echo", "Echo Echo", 0.6f, 1.1f, 0.9f, ultimate: true, inDial: false),
             Make("spidermonkey", "Spidermonkey", 0.9f, 1.35f, 1f, ultimate: true, inDial: false),
-            Make("grey_matter", "Grey Matter", 0.35f, 1.1f, 0.4f, inDial: false)
+            Make("grey_matter", "Grey Matter", 0.35f, 1.1f, 0.4f, inDial: false),
+
+            // Original forms, designed for this game. Design sheets are in Tools/assets_specs.
+            Make("tollwarden", "Tollwarden", 1.4f, 0.85f, 1.5f, inDial: false),
+            Make("kitewright", "Kitewright", 1.15f, 1.3f, 0.95f, true, inDial: false),
+            Make("reefbound", "Reefbound", 1.2f, 0.95f, 1.25f, inDial: false)
         };
     }
 

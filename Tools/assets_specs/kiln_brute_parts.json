@@ -1,0 +1,382 @@
+{
+ "name": "Kiln Brute",
+ "idea": "Salvage Court smelter. The furnace on its back heats the slab before every heavy blow.",
+ "units": "m",
+ "palette": {
+  "skin": "#6b5148 scorched hide",
+  "metal": "#3b3a3c soot iron",
+  "accent": "#ff5a1f furnace light"
+ },
+ "height": 2.78,
+ "parts": [
+  {
+   "name": "boot_L",
+   "shape": "box",
+   "size": [
+    0.3,
+    0.48,
+    0.2
+   ],
+   "at": [
+    0.34,
+    -0.05,
+    0.1
+   ],
+   "on": "ground",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "shin_L",
+   "shape": "limb",
+   "from": [
+    0.34,
+    0.02,
+    0.2
+   ],
+   "to": [
+    0.37,
+    -0.05,
+    0.62
+   ],
+   "r": [
+    0.15,
+    0.17
+   ],
+   "on": "boot_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "thigh_L",
+   "shape": "limb",
+   "from": [
+    0.37,
+    -0.05,
+    0.62
+   ],
+   "to": [
+    0.24,
+    0.02,
+    1.06
+   ],
+   "r": [
+    0.18,
+    0.24
+   ],
+   "on": "shin_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "hips",
+   "shape": "ball",
+   "size": [
+    0.42,
+    0.32,
+    0.22
+   ],
+   "at": [
+    0,
+    0.02,
+    1.1
+   ],
+   "on": "thigh_L",
+   "material": "skin"
+  },
+  {
+   "name": "gut",
+   "shape": "ball",
+   "size": [
+    0.48,
+    0.42,
+    0.4
+   ],
+   "at": [
+    0,
+    -0.06,
+    1.42
+   ],
+   "on": "hips",
+   "material": "skin"
+  },
+  {
+   "name": "chest",
+   "shape": "ball",
+   "size": [
+    0.56,
+    0.38,
+    0.36
+   ],
+   "at": [
+    0,
+    0.04,
+    1.86
+   ],
+   "on": "gut",
+   "material": "skin"
+  },
+  {
+   "name": "apron",
+   "shape": "box",
+   "size": [
+    0.52,
+    0.05,
+    0.86
+   ],
+   "at": [
+    0,
+    -0.47,
+    1.16
+   ],
+   "rot": [
+    -3,
+    0,
+    0
+   ],
+   "on": "gut",
+   "material": "metal"
+  },
+  {
+   "name": "head",
+   "shape": "ball",
+   "size": [
+    0.16,
+    0.19,
+    0.17
+   ],
+   "at": [
+    0,
+    -0.36,
+    2.12
+   ],
+   "on": "chest",
+   "material": "skin"
+  },
+  {
+   "name": "jaw_guard",
+   "shape": "box",
+   "size": [
+    0.3,
+    0.16,
+    0.14
+   ],
+   "at": [
+    0,
+    -0.47,
+    2.04
+   ],
+   "on": "head",
+   "material": "metal"
+  },
+  {
+   "name": "eye_L",
+   "shape": "ball",
+   "size": [
+    0.028,
+    0.02,
+    0.022
+   ],
+   "at": [
+    0.065,
+    -0.535,
+    2.17
+   ],
+   "on": "head",
+   "material": "accent",
+   "mirror": true
+  },
+  {
+   "name": "furnace",
+   "shape": "cylinder",
+   "size": [
+    0.62,
+    0.86
+   ],
+   "axis": "z",
+   "at": [
+    0,
+    0.58,
+    1.76
+   ],
+   "on": "chest",
+   "material": "metal"
+  },
+  {
+   "name": "furnace_door",
+   "shape": "box",
+   "size": [
+    0.3,
+    0.05,
+    0.34
+   ],
+   "at": [
+    0,
+    0.895,
+    1.7
+   ],
+   "on": "furnace",
+   "material": "accent"
+  },
+  {
+   "name": "chimney",
+   "shape": "cylinder",
+   "size": [
+    0.2,
+    0.62
+   ],
+   "axis": "z",
+   "at": [
+    0.16,
+    0.6,
+    2.45
+   ],
+   "on": "furnace",
+   "material": "metal"
+  },
+  {
+   "name": "chimney_lip",
+   "shape": "ring",
+   "size": [
+    0.105,
+    0.03
+   ],
+   "axis": "z",
+   "at": [
+    0.16,
+    0.6,
+    2.75
+   ],
+   "on": "chimney",
+   "material": "metal"
+  },
+  {
+   "name": "shoulder_L",
+   "shape": "ball",
+   "size": [
+    0.26,
+    0.25,
+    0.22
+   ],
+   "at": [
+    0.62,
+    0.04,
+    2.02
+   ],
+   "on": "chest",
+   "material": "metal",
+   "mirror": true
+  },
+  {
+   "name": "upper_arm_L",
+   "shape": "limb",
+   "from": [
+    0.64,
+    0.02,
+    1.95
+   ],
+   "to": [
+    0.84,
+    0.0,
+    1.48
+   ],
+   "r": [
+    0.18,
+    0.16
+   ],
+   "on": "shoulder_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "forearm_L",
+   "shape": "limb",
+   "from": [
+    0.84,
+    0.0,
+    1.48
+   ],
+   "to": [
+    0.82,
+    -0.3,
+    1.08
+   ],
+   "r": [
+    0.16,
+    0.15
+   ],
+   "on": "upper_arm_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "hand_L",
+   "shape": "ball",
+   "size": [
+    0.13,
+    0.15,
+    0.14
+   ],
+   "at": [
+    0.82,
+    -0.38,
+    0.98
+   ],
+   "on": "forearm_L",
+   "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "slab_grip",
+   "shape": "limb",
+   "from": [
+    -0.82,
+    -0.16,
+    0.98
+   ],
+   "to": [
+    -0.82,
+    -0.72,
+    0.98
+   ],
+   "r": [
+    0.04,
+    0.04
+   ],
+   "on": "hand_R",
+   "material": "metal"
+  },
+  {
+   "name": "slab",
+   "shape": "box",
+   "size": [
+    0.09,
+    0.98,
+    0.42
+   ],
+   "at": [
+    -0.82,
+    -1.18,
+    1.02
+   ],
+   "on": "slab_grip",
+   "material": "metal"
+  },
+  {
+   "name": "slab_edge",
+   "shape": "box",
+   "size": [
+    0.045,
+    0.98,
+    0.07
+   ],
+   "at": [
+    -0.82,
+    -1.18,
+    0.775
+   ],
+   "on": "slab",
+   "material": "accent"
+  }
+ ]
+}

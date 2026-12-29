@@ -1,0 +1,647 @@
+{
+ "name": "Cloud Cup",
+ "idea": "Corner drinks bar. Rounded brick corner, deep glass front, striped awning and a tilted cup on the roof.",
+ "units": "m",
+ "palette": {
+  "wall": "#7a3b35 brick",
+  "trim": "#efe3d0 cream stone",
+  "glass": "#18222e glass",
+  "metal": "#2b2e36 steel",
+  "accent": "#ff8f9c rose sign",
+  "cloth": "#4fb8a8 sea awning"
+ },
+ "parts": [
+  {
+   "name": "slab",
+   "shape": "box",
+   "size": [
+    12,
+    10,
+    0.2
+   ],
+   "at": [
+    0,
+    0,
+    0.1
+   ],
+   "on": "ground",
+   "material": "trim"
+  },
+  {
+   "name": "back_wall",
+   "shape": "box",
+   "size": [
+    12,
+    0.4,
+    4.6
+   ],
+   "at": [
+    0,
+    4.8,
+    2.5
+   ],
+   "on": "slab",
+   "material": "wall"
+  },
+  {
+   "name": "side_wall_L",
+   "shape": "box",
+   "size": [
+    0.4,
+    9.2,
+    4.6
+   ],
+   "at": [
+    5.8,
+    0,
+    2.5
+   ],
+   "on": "slab",
+   "material": "wall",
+   "mirror": true
+  },
+  {
+   "name": "kick_base",
+   "shape": "box",
+   "size": [
+    11.2,
+    0.3,
+    0.6
+   ],
+   "at": [
+    0,
+    -3.6,
+    0.5
+   ],
+   "on": "slab",
+   "material": "trim"
+  },
+  {
+   "name": "front_glass",
+   "shape": "box",
+   "size": [
+    8.4,
+    0.1,
+    2.6
+   ],
+   "at": [
+    -1.2,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "glass"
+  },
+  {
+   "name": "door",
+   "shape": "box",
+   "size": [
+    1.5,
+    0.12,
+    2.5
+   ],
+   "at": [
+    4.2,
+    -3.6,
+    1.45
+   ],
+   "on": "slab",
+   "material": "glass"
+  },
+  {
+   "name": "mullion_1",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.18,
+    2.6
+   ],
+   "at": [
+    -5.4,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "metal"
+  },
+  {
+   "name": "mullion_2",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.18,
+    2.6
+   ],
+   "at": [
+    -3.3000000000000003,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "metal"
+  },
+  {
+   "name": "mullion_3",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.18,
+    2.6
+   ],
+   "at": [
+    -1.2000000000000002,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "metal"
+  },
+  {
+   "name": "mullion_4",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.18,
+    2.6
+   ],
+   "at": [
+    0.9000000000000004,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "metal"
+  },
+  {
+   "name": "mullion_5",
+   "shape": "box",
+   "size": [
+    0.1,
+    0.18,
+    2.6
+   ],
+   "at": [
+    3.0,
+    -3.6,
+    2.1
+   ],
+   "on": "kick_base",
+   "material": "metal"
+  },
+  {
+   "name": "lintel",
+   "shape": "box",
+   "size": [
+    11.2,
+    0.6,
+    1.4
+   ],
+   "at": [
+    0,
+    -3.6,
+    4.1
+   ],
+   "on": "front_glass",
+   "material": "wall"
+  },
+  {
+   "name": "door_transom",
+   "shape": "box",
+   "size": [
+    1.7,
+    0.14,
+    0.7
+   ],
+   "at": [
+    4.2,
+    -3.6,
+    3.05
+   ],
+   "on": "door",
+   "material": "glass"
+  },
+  {
+   "name": "corner_post_L",
+   "shape": "box",
+   "size": [
+    0.5,
+    1.4,
+    4.6
+   ],
+   "at": [
+    5.75,
+    -4.2,
+    2.5
+   ],
+   "on": "slab",
+   "material": "trim",
+   "mirror": true
+  },
+  {
+   "name": "roof",
+   "shape": "box",
+   "size": [
+    12,
+    10,
+    0.3
+   ],
+   "at": [
+    0,
+    0,
+    4.95
+   ],
+   "on": "back_wall",
+   "material": "metal"
+  },
+  {
+   "name": "parapet_front",
+   "shape": "box",
+   "size": [
+    12,
+    0.35,
+    0.8
+   ],
+   "at": [
+    0,
+    -4.8,
+    5.5
+   ],
+   "on": "roof",
+   "material": "trim"
+  },
+  {
+   "name": "parapet_back",
+   "shape": "box",
+   "size": [
+    12,
+    0.35,
+    0.8
+   ],
+   "at": [
+    0,
+    4.8,
+    5.5
+   ],
+   "on": "roof",
+   "material": "trim"
+  },
+  {
+   "name": "parapet_side_L",
+   "shape": "box",
+   "size": [
+    0.35,
+    9.25,
+    0.8
+   ],
+   "at": [
+    5.8,
+    0,
+    5.5
+   ],
+   "on": "roof",
+   "material": "trim",
+   "mirror": true
+  },
+  {
+   "name": "awning_1",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    -4.95,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "trim"
+  },
+  {
+   "name": "awning_2",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    -3.85,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "cloth"
+  },
+  {
+   "name": "awning_3",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    -2.75,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "trim"
+  },
+  {
+   "name": "awning_4",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    -1.65,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "cloth"
+  },
+  {
+   "name": "awning_5",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    -0.55,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "trim"
+  },
+  {
+   "name": "awning_6",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    0.55,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "cloth"
+  },
+  {
+   "name": "awning_7",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    1.65,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "trim"
+  },
+  {
+   "name": "awning_8",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    2.75,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "cloth"
+  },
+  {
+   "name": "awning_9",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    3.85,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "trim"
+  },
+  {
+   "name": "awning_10",
+   "shape": "box",
+   "size": [
+    1.1,
+    1.6,
+    0.07
+   ],
+   "at": [
+    4.95,
+    -4.58,
+    3.62
+   ],
+   "rot": [
+    14,
+    0,
+    0
+   ],
+   "on": "lintel",
+   "material": "cloth"
+  },
+  {
+   "name": "sign_frame",
+   "shape": "box",
+   "size": [
+    6.4,
+    0.16,
+    0.9
+   ],
+   "at": [
+    -1,
+    -5.05,
+    5.55
+   ],
+   "on": "parapet_front",
+   "material": "metal"
+  },
+  {
+   "name": "sign_light",
+   "shape": "box",
+   "size": [
+    6.0,
+    0.05,
+    0.6
+   ],
+   "at": [
+    -1,
+    -5.155,
+    5.55
+   ],
+   "on": "sign_frame",
+   "material": "accent"
+  },
+  {
+   "name": "cup_mount",
+   "shape": "cylinder",
+   "size": [
+    0.5,
+    0.7
+   ],
+   "axis": "z",
+   "at": [
+    3.6,
+    -2.6,
+    5.45
+   ],
+   "on": "roof",
+   "material": "metal"
+  },
+  {
+   "name": "cup_body",
+   "shape": "cylinder",
+   "size": [
+    2.0,
+    2.6
+   ],
+   "axis": "z",
+   "at": [
+    3.6,
+    -2.6,
+    7.05
+   ],
+   "rot": [
+    0,
+    8,
+    0
+   ],
+   "on": "cup_mount",
+   "material": "trim"
+  },
+  {
+   "name": "cup_sleeve",
+   "shape": "cylinder",
+   "size": [
+    2.12,
+    0.9
+   ],
+   "axis": "z",
+   "at": [
+    3.55,
+    -2.6,
+    6.85
+   ],
+   "rot": [
+    0,
+    8,
+    0
+   ],
+   "on": "cup_body",
+   "material": "accent"
+  },
+  {
+   "name": "cup_lid",
+   "shape": "cylinder",
+   "size": [
+    2.2,
+    0.24
+   ],
+   "axis": "z",
+   "at": [
+    3.79,
+    -2.6,
+    8.44
+   ],
+   "rot": [
+    0,
+    8,
+    0
+   ],
+   "on": "cup_body",
+   "material": "cloth"
+  },
+  {
+   "name": "straw",
+   "shape": "limb",
+   "from": [
+    3.7,
+    -2.6,
+    8.4
+   ],
+   "to": [
+    4.25,
+    -2.75,
+    9.9
+   ],
+   "r": [
+    0.09,
+    0.09
+   ],
+   "on": "cup_lid",
+   "material": "accent"
+  }
+ ]
+}

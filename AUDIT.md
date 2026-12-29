@@ -2,8 +2,9 @@
 
 ## How it was checked
 
-- All 43 C# files were type-checked against Unity's published 7000.0.0b2 C# reference source, plus the URP, Input
+- All 49 C# files were type-checked against Unity's published 7000.0.0b2 C# reference source, plus the URP, Input
   System and uGUI sources: 0 errors, 0 warnings. The original 36 files had 0 errors and 14 obsolete-API warnings.
+- Pack buildings: 310 test models placed outside Unity, none overlapping or leaving their block.
 - The city generator ran outside Unity: 96 blocks, about 109,000 triangles, 0 inverted or degenerate faces,
   nothing solid sticking into a road.
 - The Blender script ran in Blender 5.3.1 on a generated 367,208-triangle lamp: 91,802 / 22,032 / 5,508 triangles,
