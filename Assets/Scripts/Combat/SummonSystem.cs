@@ -156,7 +156,8 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
     public float PhaseProgress => phase == MotionPhase.Windup ? Mathf.Clamp01(phaseTime / manner.Windup)
         : phase == MotionPhase.Strike ? Mathf.Clamp01(phaseTime / 0.14f)
         : phase == MotionPhase.Recover ? Mathf.Clamp01(phaseTime / manner.Recovery) : 0f;
-    public bool IsHeavyMove => manner.Splash > 0f;
+    /// <summary>The big ones swing twice, then bring everything down.</summary>
+    public bool IsHeavyMove => manner.Splash > 0f && (manner.Ranged || swing % 3 == 0);
     public int MoveVariant => swing;
     public Transform MotionRoot => visual;
     public Color MotionColor { get; private set; }
@@ -335,7 +336,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
     private void Strike()
     {
         Vector3 chest = transform.position + Vector3.up * (manner.Height * 0.55f);
-        float damage = manner.Damage * power;
+        float damage = manner.Damage * power * (manner.Splash > 0f && !IsHeavyMove ? 0.75f : 1f);
         if (manner.Ranged)
         {
             if (target == null) return;
@@ -352,7 +353,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
         {
             Damage = damage, PoiseDamage = manner.Damage, Knockback = IsHeavyMove ? 6f : 2f, IsHeavy = IsHeavyMove, Source = transform
         };
-        float radius = Mathf.Max(manner.Reach * 0.7f, manner.Splash);
+        float radius = IsHeavyMove ? Mathf.Max(manner.Reach * 0.7f, manner.Splash) : manner.Reach * 0.7f;
         int hits = CombatUtility.DamageArea(chest + transform.forward * (manner.Reach * 0.5f), radius, enemies, 1, info, transform);
         if (hits > 0 && MassProgression.Instance != null) MassProgression.Instance.AddTrustTo(id, 1);
         if (IsHeavyMove) CombatVfxKit.Slam(transform.position + transform.forward * manner.Reach * 0.6f + Vector3.up * 0.1f, radius * 0.7f, MotionColor);

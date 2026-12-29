@@ -42,6 +42,7 @@ public sealed class CombatMotion : MonoBehaviour
 
     private IMotionSource source;
     private Animator animator;
+    private StrideSync strideSync;
     private MotionPhase phase;
     private int playing;
     private float nextLook;
@@ -91,6 +92,7 @@ public sealed class CombatMotion : MonoBehaviour
             {
                 animator.applyRootMotion = false;   // The CharacterController moves the fighter.
                 if (animator.runtimeAnimatorController == null) animator = null;
+                strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
             }
         }
 
@@ -112,6 +114,7 @@ public sealed class CombatMotion : MonoBehaviour
 
     private void DriveAnimator()
     {
+        if (phase != MotionPhase.Move) animator.speed = 1f;
         switch (phase)
         {
             case MotionPhase.Windup:
@@ -129,7 +132,10 @@ public sealed class CombatMotion : MonoBehaviour
             case MotionPhase.Dead: Fade(Death, 0.1f); break;
             default:
                 float speed = smoothVelocity.magnitude;
-                Fade(speed > 5.5f ? Run : speed > 0.4f ? Walk : Idle, 0.18f);
+                bool moving = speed > 0.4f;
+                bool running = moving && (strideSync != null ? strideSync.Runs(speed) : speed > 5.5f);
+                Fade(running ? Run : moving ? Walk : Idle, 0.18f);
+                animator.speed = moving && strideSync != null ? strideSync.Pace(speed, running) : 1f;
                 break;
         }
     }
