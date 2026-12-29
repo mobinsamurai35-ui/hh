@@ -45,6 +45,7 @@ public sealed class InteractableScanner : MonoBehaviour
     private float messageUntil;
     private Camera view;
     private GUIStyle style;
+    private BellwoodWorldUI worldUI;
 
     /// <summary>Forces one target (e.g. the car being driven), even while input is blocked.</summary>
     public void Pin(IInteractable target)
@@ -106,10 +107,22 @@ public sealed class InteractableScanner : MonoBehaviour
         SetPrompt(Current != null ? "[" + interactKey + "] " + Current.PromptText : string.Empty);
 
         Keyboard keys = Keyboard.current;
-        if (Current != null && keys != null && interactKey != Key.None && keys[interactKey].wasPressedThisFrame)
+        if (Current != null && keys != null && interactKey != Key.None && keys[interactKey].wasPressedThisFrame &&
+            !WorldUiTakesInteract())
         {
             Current.Interact(player.gameObject);
         }
+    }
+
+    /// <summary>
+    /// BellwoodWorldUI handles contacts, shops and the arcade with the same F key. When its nearby spot
+    /// is active, this scanner stays quiet so a single press never fires both systems.
+    /// </summary>
+    private bool WorldUiTakesInteract()
+    {
+        if (interactKey != Key.F) return false;
+        if (worldUI == null) worldUI = FindAnyObjectByType<BellwoodWorldUI>();
+        return worldUI != null && worldUI.HasNearbySpot;
     }
 
     private bool CanInteract()
@@ -241,14 +254,14 @@ public static class BellwoodBridge
     public static Action<int, int> Rewarder;           // (fame, cash)
     public static event Action<string> Message;
 
-    /// <summary>
-    /// True from the moment Ben wrecks the apple cart until he makes it right. It is its own flag because
-    /// bond points stop at 0, where a stranger and an enemy look the same. Saved by RelationshipSystem.
-    /// </summary>
-    public static bool BaumannApplesBroken { get; set; }
-
     public static int Fame { get; private set; }
     public static int Cash { get; private set; } = 50;
+
+    /// <summary>
+    /// Set when Ben smashes Mr. Baumann's apple cart. Relationship points clamp at 0..500, so this
+    /// one-shot flag is what makes Baumann yell on the next chat. Cleared after he yells once.
+    /// </summary>
+    public static bool BaumannApplesBroken;
 
     private static readonly Dictionary<string, int> Bonds = new Dictionary<string, int>();
 
@@ -314,9 +327,9 @@ public static class BellwoodBridge
         CashSpender = null;
         Rewarder = null;
         Message = null;
-        BaumannApplesBroken = false;
         Fame = 0;
         Cash = 50;
+        BaumannApplesBroken = false;
         Bonds.Clear();
     }
 }
@@ -376,28 +389,6 @@ public static class BellwoodPrims
         }
 
         Materials[(color, glow)] = material;
-        return material;
-    }
-
-    /// <summary>A new URP Lit material that the caller owns.</summary>
-    public static Material NewLit(string name, Color color, float metallic, float smoothness, float glow = 0f)
-    {
-        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-        if (shader == null)
-        {
-            shader = GraphicsSettings.currentRenderPipeline.defaultShader;
-        }
-
-        Material material = new Material(shader) { name = name };
-        material.SetColor("_BaseColor", color);
-        material.SetFloat("_Metallic", metallic);
-        material.SetFloat("_Smoothness", smoothness);
-        if (glow > 0f)
-        {
-            material.EnableKeyword("_EMISSION");
-            material.SetColor("_EmissionColor", color * glow);
-        }
-
         return material;
     }
 

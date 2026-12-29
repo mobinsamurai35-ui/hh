@@ -46,7 +46,6 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
     private Card center;
     private Card next;
 
-    private readonly List<Image> slots = new List<Image>();
     private CursorLockMode savedLock;
     private bool savedCursorVisible;
     private bool cursorReleased;
@@ -179,7 +178,6 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         pop = 0f;
 
         Fill(center, form);
-        FillRail(index, total);
         previous.Root.gameObject.SetActive(total > 1);
         next.Root.gameObject.SetActive(total > 1);
         Fill(previous, formManager.GetDialForm(index - 1));
@@ -268,24 +266,6 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         }
     }
 
-    /// <summary>One lit stud per dial slot, so the whole playlist is visible while cycling.</summary>
-    private void FillRail(int index, int total)
-    {
-        const float gap = 34f;
-        for (int i = 0; i < slots.Count; i++)
-        {
-            FormDefinition form = i < total ? formManager.GetDialForm(i) : null;
-            slots[i].gameObject.SetActive(form != null);
-            if (form == null) continue;
-
-            Color color = UIFormStyles.For(form.id).Bright;
-            bool chosen = i == index;
-            slots[i].color = chosen ? color : color * new Color(0.6f, 0.6f, 0.7f, 0.75f);
-            slots[i].rectTransform.sizeDelta = Vector2.one * (chosen ? 26f : 15f);
-            slots[i].rectTransform.anchoredPosition = new Vector2((i - (total - 1) * 0.5f) * gap, 196f);
-        }
-    }
-
     private static string Initials(string displayName)
     {
         string[] words = displayName.Split(' ');
@@ -370,10 +350,10 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
             }
 
             bool active = form.isUnlocked && form.isInActiveDial;
-            Color edge = !form.isUnlocked ? Muted : active ? Emerald : new Color(0.42f, 0.48f, 0.72f);
+            Color edge = !form.isUnlocked ? Muted : active ? Emerald : new Color(0.3f, 0.55f, 0.65f);
 
             Image tile = CreatePanel(grid, Vector2.zero, new Vector2(240f, 140f),
-                active ? new Color(0.13f, 0.24f, 0.36f, 0.95f) : Panel, edge, out Image border);
+                active ? new Color(0.02f, 0.18f, 0.12f, 0.95f) : Panel, edge, out Image border);
             CreateBadge(tile.transform, new Vector2(0f, 28f), 54f, UIFormStyles.For(form.id).Bright,
                 out Text initials);
             initials.text = Initials(form.DisplayName);
@@ -428,7 +408,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
     private void BuildCarousel(Transform parent)
     {
         Image strip = CreatePanel(parent, Vector2.zero, new Vector2(960f, 340f),
-            new Color(0.06f, 0.075f, 0.18f, 0.82f), UITheme.Metal, out _);
+            new Color(0.03f, 0.06f, 0.05f, 0.75f), UITheme.Metal, out _);
         RectTransform rect = strip.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
         rect.anchoredPosition = new Vector2(0f, 310f);
@@ -439,12 +419,6 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         previous = CreateCard(strip.transform, -330f, false);
         next = CreateCard(strip.transform, 330f, false);
         center = CreateCard(strip.transform, 0f, true);
-
-        // The human slot can sit beside a full dial, hence one extra.
-        for (int i = 0; i < (formManager != null ? formManager.MaxActiveSlots : 10) + 1; i++)
-        {
-            slots.Add(CreateImage(strip.transform, UITheme.Diamond, Color.white, Vector2.zero, Vector2.one * 15f));
-        }
 
         Text hint = CreateText(strip.transform, new Vector2(0f, -148f), new Vector2(940f, 24f), 15, Muted);
         dialHint = hint.gameObject;
@@ -474,7 +448,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
         {
             for (int i = 0; i < 4; i++)
             {
-                Image chip = CreateImage(fill.transform, rounded, new Color(0.14f, 0.19f, 0.38f, 0.95f),
+                Image chip = CreateImage(fill.transform, rounded, new Color(0.05f, 0.2f, 0.17f, 0.95f),
                     Vector2.zero, new Vector2(84f, 24f));
                 card.Chips.Add(chip);
                 card.ChipLabels.Add(CreateText(chip.transform, Vector2.zero, new Vector2(82f, 22f), 13, Emerald));
@@ -495,7 +469,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
 
     private void BuildPlaylist(Transform parent)
     {
-        Image shade = CreateImage(parent, null, new Color(0.02f, 0.025f, 0.07f, 0.78f), Vector2.zero, Vector2.zero);
+        Image shade = CreateImage(parent, null, new Color(0f, 0.02f, 0.03f, 0.75f), Vector2.zero, Vector2.zero);
         shade.raycastTarget = true;
         RectTransform shadeRect = shade.rectTransform;
         shadeRect.anchorMin = Vector2.zero;
@@ -581,7 +555,7 @@ public sealed class UltimatrixDialMenuUI : MonoBehaviour
     private Image CreateBadge(Transform parent, Vector2 position, float size, Color color, out Text initials)
     {
         Image badge = CreateImage(parent, circle, color, position, new Vector2(size, size));
-        CreateImage(badge.transform, circle, new Color(0.06f, 0.07f, 0.16f), Vector2.zero,
+        CreateImage(badge.transform, circle, new Color(0.01f, 0.07f, 0.06f), Vector2.zero,
             new Vector2(size - 8f, size - 8f));
         initials = CreateText(badge.transform, Vector2.zero, new Vector2(size, size),
             Mathf.RoundToInt(size * 0.36f), Soft);

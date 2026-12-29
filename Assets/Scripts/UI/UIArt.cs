@@ -35,7 +35,7 @@ public static class UIArt
 
     public static Sprite Panel => panel != null ? panel : (panel = Slice(Paint(64, 64, (u, v) =>
     {
-        float d = Rounded(u * 64f, v * 64f);
+        float d = Chamfer(u * 64f, v * 64f);
         float shade = 0.7f + 0.3f * v + (Fbm(u, v, 16) - 0.5f) * 0.3f;
         shade *= Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(-d / 9f));
         return Grey(shade, 0.5f - d);
@@ -44,7 +44,7 @@ public static class UIArt
     /// <summary>A thin forged-metal edge: dark lip, lit ridge, inner shadow.</summary>
     public static Sprite Frame => frame != null ? frame : (frame = Slice(Paint(64, 64, (u, v) =>
     {
-        float d = Rounded(u * 64f, v * 64f);
+        float d = Chamfer(u * 64f, v * 64f);
         float shine = 0.42f + 0.58f * Mathf.Pow(v, 2f) + 0.35f * Mathf.Pow(1f - v, 6f) +
                       (Fbm(u, v, 24) - 0.5f) * 0.35f;
         if (d > -0.8f) return Grey(0.16f, 0.5f - d);
@@ -161,14 +161,13 @@ public static class UIArt
 
     private static float Radius(float u, float v) => Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f));
 
-    /// <summary>Signed distance to a 64 px box with 14 px rounded corners. Negative is inside.</summary>
-    private static float Rounded(float x, float y)
+    /// <summary>Signed distance to a 64 px box with its top-left and bottom-right corners cut.</summary>
+    private static float Chamfer(float x, float y)
     {
-        const float radius = 14f;
-        float dx = Mathf.Abs(x - 32f) - (32f - radius);
-        float dy = Mathf.Abs(y - 32f) - (32f - radius);
-        float outside = new Vector2(Mathf.Max(dx, 0f), Mathf.Max(dy, 0f)).magnitude;
-        return outside + Mathf.Min(Mathf.Max(dx, dy), 0f) - radius;
+        float box = Mathf.Max(Mathf.Max(-x, x - 64f), Mathf.Max(-y, y - 64f));
+        float cutTop = (y - x - 52f) * 0.7071f;
+        float cutBottom = (x - y - 52f) * 0.7071f;
+        return Mathf.Max(box, Mathf.Max(cutTop, cutBottom));
     }
 
     private static float Hash(int x, int y)

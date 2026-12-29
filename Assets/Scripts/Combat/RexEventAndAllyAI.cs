@@ -103,10 +103,14 @@ public sealed class RexEventAndAllyAI : MonoBehaviour, IDamageable, IParryable, 
 
         if (GetComponentInChildren<Renderer>() == null)
         {
-            GameObject torso = CombatVfx.CreateOrb(transform, Vector3.up, 1f, new Color(0.2f, 0.05f, 0.04f));
-            torso.transform.localScale = new Vector3(0.8f, 2f, 0.65f);
-            CombatVfx.CreateOrb(transform, new Vector3(-0.6f, 0.9f, 0.1f), 0.5f, Orange * 0.4f);
-            CombatVfx.CreateOrb(transform, new Vector3(0.6f, 0.9f, 0.1f), 0.5f, Orange * 0.4f);
+            // Rex Salazar art model (original stylized build); energy-orb stand-in only if the model is missing.
+            if (CharacterArtLibrary.AttachNpcModel(transform, "Rex", Orange, 1f) == null)
+            {
+                GameObject torso = CombatVfx.CreateOrb(transform, Vector3.up, 1f, new Color(0.2f, 0.05f, 0.04f));
+                torso.transform.localScale = new Vector3(0.8f, 2f, 0.65f);
+                CombatVfx.CreateOrb(transform, new Vector3(-0.6f, 0.9f, 0.1f), 0.5f, Orange * 0.4f);
+                CombatVfx.CreateOrb(transform, new Vector3(0.6f, 0.9f, 0.1f), 0.5f, Orange * 0.4f);
+            }
         }
 
         bodyRenderers = GetComponentsInChildren<Renderer>(true);

@@ -68,7 +68,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
     [Tooltip("Transform within 10 m of each for Jimmy's quest.")]
     [SerializeField] private Vector3[] landmarks =
     {
-        new Vector3(9f, 0f, -37f), CityMap.ParkGreen, CityMap.CivicSquare
+        new Vector3(9f, 0f, -37f), new Vector3(0f, 0f, 18f), new Vector3(0f, 0f, 55f)
     };
 
     private readonly Dictionary<string, QuestEntry> entries = new Dictionary<string, QuestEntry>();
@@ -279,7 +279,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
             UnlockBlaster();
         }
 
-        foreach (StoryBossAI boss in SceneQuery.All<StoryBossAI>())
+        foreach (StoryBossAI boss in FindObjectsByType<StoryBossAI>(FindObjectsSortMode.None))
         {
             if (trackedBosses.Add(boss)) boss.BossDefeated += OnBossDefeated;
         }

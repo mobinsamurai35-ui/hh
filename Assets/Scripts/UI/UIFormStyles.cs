@@ -64,9 +64,6 @@ public static class UIFormStyles
         { "echo_echo", Make("101e2a", "bfe8ff", "ffffff", FxMotion.Ripple, 1.5f, AuraKind.Waves) },
         { "spidermonkey", Make("080a32", "4a63ff", "b8c4ff", FxMotion.Drift, 1.2f, AuraKind.Motes,
             AuraKind.Comets) },
-        { "tollwarden", Make("2a1606", "d98c3f", "ffe2a8", FxMotion.Ripple, 0.6f, AuraKind.Waves, AuraKind.Motes) },
-        { "kitewright", Make("2b1020", "f2a7b8", "fff1e2", FxMotion.Drift, 1.1f, AuraKind.Comets, AuraKind.Motes) },
-        { "reefbound", Make("072a33", "35b7b0", "ff9d7a", FxMotion.Rise, 0.4f, AuraKind.Motes) },
         { "grey_matter", Make("042814", "3dff80", "d0ffe0", FxMotion.Rise, 0.35f, AuraKind.Motes) }
     };
 

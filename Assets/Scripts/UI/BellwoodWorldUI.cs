@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 /// <summary>
-/// World markers, pickups and progression HUD. I talks, shops or plays; H gifts a snack.
+/// World markers, pickups and progression HUD. F talks, shops or plays; H gifts a snack.
 /// Menus come from FullMenusUI when present; otherwise K and number keys work here.
 /// </summary>
 [DisallowMultipleComponent]
@@ -50,6 +50,14 @@ public sealed class BellwoodWorldUI : MonoBehaviour
     private RexEventAndAllyAI rex;
     private AlienAbilityController abilities;
     private FullMenusUI menus;
+    private UltimatrixFormManager forms;
+    private Spot nearbySpot;
+
+    /// <summary>
+    /// True while a contact/shop/arcade marker is in reach and F may be used by this script.
+    /// InteractableScanner yields its own F interaction on those frames so one press never fires twice.
+    /// </summary>
+    public bool HasNearbySpot => nearbySpot != null;
 
     private Font font;
     private Transform canvas;
@@ -80,6 +88,7 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         quests = FindAnyObjectByType<QuestAndStoryManager>();
         shop = FindAnyObjectByType<SmoothyShopAndBuffs>();
         player = FindAnyObjectByType<ActionPlayerController>();
+        forms = FindAnyObjectByType<UltimatrixFormManager>();
         menus = FindAnyObjectByType<FullMenusUI>();
 
         if (level == null || bonds == null || quests == null || shop == null)
@@ -151,10 +160,12 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         if (player == null)
         {
             player = FindAnyObjectByType<ActionPlayerController>();
+            nearbySpot = null;
             return;
         }
 
         Spot near = NearestSpot();
+        nearbySpot = CanUseSpot(near) ? near : null;
         HandleInput(near);
 
         if (Time.unscaledTime >= nextRefresh)
@@ -229,9 +240,9 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         }
 
         AddPickups("smoothy", new Color(1f, 0.35f, 0.65f),
-            new Vector3(-9f, 1f, -28f), new Vector3(-86f, 1f, 38f), new Vector3(226f, 1f, -112f));
+            new Vector3(-9f, 1f, -28f), new Vector3(9f, 1f, 6f), new Vector3(-9f, 1f, 48f));
         AddPickups("kevin", new Color(0.2f, 0.8f, 1f),
-            new Vector3(9f, 1f, -52f), new Vector3(38f, 1f, -86f), new Vector3(156f, 1f, -182f));
+            new Vector3(9f, 1f, -52f), new Vector3(-9f, 1f, 12f), new Vector3(9f, 1f, 54f));
 
         foreach (Vector3 landmark in quests.Landmarks)
         {
@@ -335,10 +346,16 @@ public sealed class BellwoodWorldUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Input
 
+    private bool CanUseSpot(Spot near)
+    {
+        return near != null && player != null && !player.IsDead && !player.InputBlocked &&
+               Time.timeScale > 0f && (forms == null || !forms.CapturesInput);
+    }
+
     private void HandleInput(Spot near)
     {
         Keyboard keys = Keyboard.current;
-        if (keys == null || player.InputBlocked || player.IsDead || Time.timeScale <= 0f) return;
+        if (keys == null || !CanUseSpot(near)) return;
 
         if (openShop != null && openShop != near) openShop = null;
 
@@ -349,7 +366,7 @@ public sealed class BellwoodWorldUI : MonoBehaviour
             nextRefresh = 0f;
         }
 
-        if (near != null && keys.iKey.wasPressedThisFrame)   // G is the weather key.
+        if (keys.fKey.wasPressedThisFrame)   // Shared interact key with InteractableScanner (vehicles, selfies, Ship).
         {
             if (near.Contact != null)
             {
@@ -451,8 +468,8 @@ public sealed class BellwoodWorldUI : MonoBehaviour
         if (near != null)
         {
             prompt.text = near.Contact != null
-                ? "I  Talk to " + near.Label + "    H  Gift    Bond " + bonds.GetLevel(near.Contact) + "/5"
-                : "I  " + (near.Arcade ? "Play " : "Browse ") + near.Label;
+                ? "F  Talk to " + near.Label + "    H  Gift    Bond " + bonds.GetLevel(near.Contact) + "/5"
+                : "F  " + (near.Arcade ? "Play " : "Browse ") + near.Label;
         }
 
         RefreshMenu();

@@ -16,7 +16,6 @@ public sealed class BondEntry
 public sealed class RelationshipData
 {
     public List<BondEntry> entries = new List<BondEntry>();
-    public bool applesBroken;
 }
 
 /// <summary>Bond levels 0-5 (100 points each) with gameplay perks. Cooldowns use real time.</summary>
@@ -62,7 +61,7 @@ public sealed class RelationshipSystem : MonoBehaviour
                                        (quests != null && quests.HasNitro ? 0.15f : 0f);
     public float MaxHealthBonus => GetLevel("max") * 10f;
     public float FameMultiplier => 1f + GetLevel("jimmy") * 0.1f;
-    public bool IsBaumannCalm => !BellwoodBridge.BaumannApplesBroken;
+    public bool IsBaumannCalm => GetLevel("baumann") >= 1;
     public bool HasRexSwordAura => GetLevel("rex") >= 2;
 
     private static long Now => DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -76,17 +75,6 @@ public sealed class RelationshipSystem : MonoBehaviour
     {
         level = FindAnyObjectByType<LevelSystem>();
         quests = FindAnyObjectByType<QuestAndStoryManager>();
-        if (quests != null) quests.SideQuestCompleted += OnSideQuest;
-    }
-
-    private void OnDestroy()
-    {
-        if (quests != null) quests.SideQuestCompleted -= OnSideQuest;
-    }
-
-    private static void OnSideQuest(QuestAndStoryManager.SideQuest quest)
-    {
-        if (quest.Id == "baumann") BellwoodBridge.BaumannApplesBroken = false;   // Clearing the alley squares it.
     }
 
     public int GetPoints(string id)
@@ -162,7 +150,6 @@ public sealed class RelationshipSystem : MonoBehaviour
         }
 
         entry.lastGiftUnix = Now;
-        if (id == "baumann") BellwoodBridge.BaumannApplesBroken = false;   // An apology he accepts.
         AddPoints(id, 35);
         return true;
     }
@@ -170,7 +157,7 @@ public sealed class RelationshipSystem : MonoBehaviour
     public bool TryClaimFreeApple()
     {
         BondEntry entry = entries["baumann"];
-        if (player == null || player.IsDead || BellwoodBridge.BaumannApplesBroken || GetLevel("baumann") < 2 || Now - entry.lastAppleUnix < AppleCooldown)
+        if (player == null || player.IsDead || GetLevel("baumann") < 2 || Now - entry.lastAppleUnix < AppleCooldown)
         {
             return false;
         }
@@ -183,14 +170,13 @@ public sealed class RelationshipSystem : MonoBehaviour
 
     public RelationshipData Capture()
     {
-        RelationshipData data = new RelationshipData { applesBroken = BellwoodBridge.BaumannApplesBroken };
+        RelationshipData data = new RelationshipData();
         data.entries.AddRange(entries.Values);
         return data;
     }
 
     public void Restore(RelationshipData data)
     {
-        BellwoodBridge.BaumannApplesBroken = data != null && data.applesBroken;
         entries.Clear();
         foreach (string id in Ids)
         {

@@ -7,7 +7,7 @@ using UnityEngine;
 /// Builds a placeholder knight from primitives if no model is assigned.
 /// </summary>
 [RequireComponent(typeof(CharacterController))]
-public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHealthBarSource, IMotionSource
+public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHealthBarSource
 {
     private enum EnemyState { Idle, Chase, Windup, Attack, Recovery, Stagger, Dead }
 
@@ -72,73 +72,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     [SerializeField] private MinimalUltimatrixHUD hud;
     [SerializeField] private string bossName = "AGGREGOR";
 
-    // ---- IMotionSource: read by CombatMotion.
-
-    public MotionPhase Phase
-    {
-        get
-        {
-            switch (state)
-            {
-                case EnemyState.Windup: return MotionPhase.Windup;
-                case EnemyState.Attack: return MotionPhase.Strike;
-                case EnemyState.Recovery: return MotionPhase.Recover;
-                case EnemyState.Stagger: return MotionPhase.Hit;
-                case EnemyState.Dead: return MotionPhase.Dead;
-                default: return MotionPhase.Move;
-            }
-        }
-    }
-
-    public float PhaseProgress
-    {
-        get
-        {
-            switch (state)
-            {
-                case EnemyState.Windup: return Mathf.Clamp01(stateTime / windup);
-                case EnemyState.Attack: return Mathf.Clamp01(stateTime / attack.active);
-                case EnemyState.Recovery: return Mathf.Clamp01(stateTime / attack.recovery);
-                case EnemyState.Stagger: return Mathf.Clamp01(stateTime / Mathf.Max(0.05f, stateDuration));
-                default: return 0f;
-            }
-        }
-    }
-
-    public bool IsHeavyMove => attack != null && attack.isHeavy;
-    public int MoveVariant => swing;
-    public Transform MotionRoot => visualHolder;
-    public Color MotionColor => profile != null ? profile.Color : new Color(1f, 0.6f, 0.3f);
-
-    private EnemyProfile profile;
-    private Animator model;
-    private float windup = 0.65f;
-    private float hold;
-    private int maxCombo = 1;
-    private int comboLeft;
-    private int swing;
-
-    /// <summary>Turns this enemy into one from the roster. Call it before the object is activated.</summary>
-    public void ApplyProfile(EnemyProfile next)
-    {
-        profile = next;
-        maxHealth = next.Health;
-        maxPoise = next.Poise;
-        moveSpeed = next.Speed;
-        turnRate = next.TurnRate;
-        attackRange = next.Reach;
-        crushChance = next.HeavyChance;
-        maxCombo = Mathf.Max(1, next.MaxCombo);
-        hold = next.Hold;
-        heavyAlwaysStaggers = next.Poise < 100f;   // Heavies have to be worn down.
-        slash.windup = next.LightWindup;
-        slash.damage = next.LightDamage;
-        slash.reach = next.Reach + 0.3f;
-        crush.windup = next.HeavyWindup;
-        crush.damage = next.HeavyDamage;
-        crush.reach = next.Reach + 0.6f;
-    }
-
     public event Action<float> HealthChanged;
     public event Action Died;
 
@@ -165,8 +98,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     private Vector3 spawnPosition;
     private Quaternion spawnRotation;
     private bool swingConnected;
-    private CharacterModel dressed;
-    private DamageInfo lastHit;
     private bool bossBarVisible;
 
     private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
@@ -211,7 +142,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         poise = maxPoise;
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
-        CombatMotion.Attach(gameObject, dressed != null ? dressed.hitMoment : 0.42f);
     }
 
     private void Start()
@@ -227,13 +157,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
 
         if (state == EnemyState.Dead)
         {
-            // A model with a death clip falls by itself.
-            if (model == null || model.runtimeAnimatorController == null)
-            {
-                visualHolder.localRotation = Quaternion.RotateTowards(
-                    visualHolder.localRotation, Quaternion.Euler(-90f, 0f, 0f), 220f * dt);
-            }
-
+            visualHolder.localRotation = Quaternion.RotateTowards(
+                visualHolder.localRotation, Quaternion.Euler(-90f, 0f, 0f), 220f * dt);
             UpdateFeedback();
             return;
         }
@@ -264,8 +189,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                 break;
 
             case EnemyState.Windup:
-                if (stateTime < windup - trackingLockTime) Face(toPlayer, dt);
-                if (stateTime >= windup)
+                if (stateTime < attack.windup - trackingLockTime) Face(toPlayer, dt);
+                if (stateTime >= attack.windup)
                 {
                     swingConnected = false;
                     Enter(EnemyState.Attack);
@@ -280,18 +205,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                 break;
 
             case EnemyState.Recovery:
-                // Mid-string: turn, then swing again early if the player is still in reach.
-                if (comboLeft > 0 && stateTime >= attack.recovery * 0.3f && !player.IsDead)
-                {
-                    Face(toPlayer, dt * 1.5f);
-                    if (stateTime >= attack.recovery * 0.45f && distance <= attack.reach + 0.8f)
-                    {
-                        comboLeft--;
-                        BeginSwing(swing + 1, 0.72f);
-                        break;
-                    }
-                }
-
                 if (stateTime >= attack.recovery)
                 {
                     readyAt = Time.time + attackCooldown;
@@ -328,18 +241,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
 
     private void StartAttack()
     {
-        comboLeft = UnityEngine.Random.Range(0, maxCombo);
-        BeginSwing(0, 1f);
-    }
-
-    private void BeginSwing(int index, float pace)
-    {
-        swing = index;
-        // A string ends on its heavy, so the last hit is the one worth punishing.
-        bool heavy = UnityEngine.Random.value < crushChance && (comboLeft == 0 || index > 0);
-        if (heavy) comboLeft = 0;
-        attack = heavy ? crush : slash;
-        windup = attack.windup * pace + (heavy ? UnityEngine.Random.value * hold : 0f);
+        attack = UnityEngine.Random.value < crushChance ? crush : slash;
         Enter(EnemyState.Windup);
     }
 
@@ -382,11 +284,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
             Source = transform
         };
         // Stays armed while the player is invulnerable: i-frames must cover the whole swing.
-        if (player.TakeDamage(info))
-        {
-            swingConnected = true;
-            CombatVfxKit.Impact(info.Point, info.Direction, attack.isHeavy, MotionColor);
-        }
+        if (player.TakeDamage(info)) swingConnected = true;
     }
 
     // ---------------- Damage ----------------
@@ -397,7 +295,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
 
         health = Mathf.Max(0f, health - info.Damage);
         flashUntil = Time.unscaledTime + 0.1f;
-        lastHit = info;
         knockbackVelocity = info.Direction * info.Knockback;
         HealthChanged?.Invoke(HealthNormalized);
         if (bossBarVisible) hud.SetBossHealth(health);
@@ -425,7 +322,6 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     private void Stagger(float duration)
     {
         poise = 0f;
-        comboLeft = 0;
         stateDuration = duration;
         Enter(EnemyState.Stagger);
     }
@@ -435,17 +331,13 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         Enter(EnemyState.Dead);
         body.enabled = false; // also releases the player's lock-on
         SetBossBar(false);
-        CombatVfxKit.Impact(lastHit.Point, lastHit.Direction, true, MotionColor);
-        Hitstop.Request(0.12f);
         Died?.Invoke();
-        Destroy(gameObject, 12f);   // Bodies used to stay, each with a light, for the whole session.
     }
 
     [ContextMenu("Test/Respawn")]
     public void Respawn()
     {
         if (!Application.isPlaying) return;
-        if (state == EnemyState.Dead) return;   // The body is already on its way out.
         body.enabled = false;
         transform.SetPositionAndRotation(spawnPosition, spawnRotation);
         body.enabled = true;
@@ -480,18 +372,11 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
             visualHolder.SetParent(transform, false);
         }
 
-        if (profile != null)
-        {
-            dressed = CharacterModelLibrary.Dress(visualHolder, profile.Id, profile.Height);
-            model = visualHolder.GetComponentInChildren<Animator>();
-        }
-
         if (visualHolder.GetComponentInChildren<Renderer>() == null)
         {
             CreatePart(PrimitiveType.Capsule, new Vector3(0f, 0.95f, 0f), new Vector3(0.85f, 0.95f, 0.85f));
             CreatePart(PrimitiveType.Cube, new Vector3(0.6f, 1.1f, 0.55f), new Vector3(0.09f, 0.09f, 1.3f));
             CreatePart(PrimitiveType.Cube, new Vector3(0f, 1.55f, 0.38f), new Vector3(0.5f, 0.1f, 0.12f));
-            if (profile != null) visualHolder.localScale = new Vector3(profile.Radius / 0.42f, profile.Height / 1.9f, profile.Radius / 0.42f);
         }
         // Meshes added beside the holder (the slice builder does this) must pulse and fall too.
         for (int i = transform.childCount - 1; i >= 0; i--)
@@ -561,8 +446,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         telegraphLight.enabled = winding;
         if (winding)
         {
-            float progress = Mathf.Clamp01(stateTime / windup);
-            bool finalBeat = windup - stateTime <= 0.16f; // the parry cue
+            float progress = Mathf.Clamp01(stateTime / attack.windup);
+            bool finalBeat = attack.windup - stateTime <= 0.16f; // the parry cue
             Color tint = finalBeat ? Color.white : attack.telegraph;
             float pulse = 0.75f + 0.25f * Mathf.Sin(stateTime * 18f);
             glow = tint * (finalBeat ? 0.9f : Mathf.Lerp(0.1f, 0.5f, progress) * pulse);

@@ -35,13 +35,11 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     }
 
     [Header("Citizens")]
-    [SerializeField] private int citizenCount = 34;
-    [Tooltip("Citizens further away than this move to a pavement near the player.")]
-    [SerializeField] private float citizenRadius = 95f;
+    [SerializeField] private int citizenCount = 14;
     [SerializeField] private Walkway[] walkways =
     {
-        new Walkway(new Vector3(9f, 0.15f, -60f), new Vector3(9f, 0.15f, 60f)),
-        new Walkway(new Vector3(-9f, 0.15f, 2f), new Vector3(-9f, 0.15f, 60f))
+        new Walkway(new Vector3(8.4f, 0.15f, -60f), new Vector3(8.4f, 0.15f, 60f)),
+        new Walkway(new Vector3(-8.4f, 0.15f, 2f), new Vector3(-8.4f, 0.15f, 60f))
     };
 
     [Header("Story NPCs")]
@@ -72,11 +70,9 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     private readonly Dictionary<NpcRole, NpcActor> actors = new Dictionary<NpcRole, NpcActor>();
     private MinimalUltimatrixHUD hud;
     private float selfieReadyAt;
-    private float nextStream;
-    private readonly List<CitizenWalker> walkers = new List<CitizenWalker>();
     private RelationshipSystem bonds;
 
-    /// <summary>These talk through BellwoodWorldUI ([I] talk, [H] gift), which also draws their names.</summary>
+    /// <summary>These talk through BellwoodWorldUI ([F] talk, [H] gift), which also draws their names.</summary>
     internal static bool IsContact(NpcRole role)
     {
         return role != NpcRole.Ship && role != NpcRole.Cashier;
@@ -94,10 +90,8 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
             Color shirt = Color.HSVToRGB(Random.value, 0.55f, 0.75f);
             GameObject go = CreatePerson("Citizen", Vector3.Lerp(way.From, way.To, Random.value), shirt,
                 Random.Range(0.9f, 1.05f));
-            CitizenWalker walker = go.AddComponent<CitizenWalker>();
-            walker.Initialise(this, transform.TransformPoint(way.From), transform.TransformPoint(way.To),
-                Random.Range(1f, 1.8f));
-            walkers.Add(walker);
+            go.AddComponent<CitizenWalker>().Initialise(this, transform.TransformPoint(way.From),
+                transform.TransformPoint(way.To), Random.Range(1f, 1.8f));
         }
 
         foreach (Placement placement in npcs)
@@ -116,11 +110,40 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
             actors[placement.Role] = actor;
         }
 
+        // Survivalist NPCs (Slayver "Survivalist character" pack): four outfit variants keeping watch on the sidewalks.
+        SpawnSurvivalist("Survivalist A", "npc_survivalist_a", new Vector3(10.9f, 0.15f, -22f), -90f, "Scout");
+        SpawnSurvivalist("Survivalist B", "npc_survivalist_b", new Vector3(-10.9f, 0.15f, -30f), 90f, "Armored");
+        SpawnSurvivalist("Survivalist C", "npc_survivalist_c", new Vector3(10.9f, 0.15f, 14f), -90f, "Ranger");
+        SpawnSurvivalist("Survivalist D", "npc_survivalist_d", new Vector3(-10.9f, 0.15f, 32f), 90f, "Heavy");
+
         bonds = FindAnyObjectByType<RelationshipSystem>();
         if (bonds != null)
         {
             bonds.Chatted += OnChatted;
         }
+    }
+
+    private void SpawnSurvivalist(string personName, string modelId, Vector3 localPosition, float facingY, string role)
+    {
+        GameObject model = CharacterArtLibrary.CreateInstance(modelId);
+        if (model == null) return;
+
+        GameObject go = new GameObject(personName);
+        go.transform.SetParent(transform, false);
+        go.transform.localPosition = localPosition;
+        go.transform.localRotation = Quaternion.Euler(0f, facingY, 0f);
+        model.transform.SetParent(go.transform, false);
+        model.transform.localPosition = Vector3.zero;
+        model.transform.localRotation = Quaternion.identity;
+        BellwoodPrims.Label(go.transform, new Vector3(0f, 2.08f, 0f), "Survivalist " + role, new Color(1f, 0.85f, 0.3f));
+
+        // Trigger only: findable by the scanner without blocking the player or cars.
+        CapsuleCollider capsule = go.AddComponent<CapsuleCollider>();
+        capsule.isTrigger = true;
+        capsule.radius = 0.35f;
+        capsule.height = 2f;
+        capsule.center = new Vector3(0f, 1f, 0f);
+        go.AddComponent<Rigidbody>().isKinematic = true;
     }
 
     private void OnDestroy()
@@ -131,28 +154,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         }
     }
 
-    /// <summary>The crowd follows the player across the city, always arriving out of sight.</summary>
-    private void Update()
-    {
-        if (Player == null || Time.time < nextStream) return;
-
-        nextStream = Time.time + 0.25f;
-        Vector3 centre = Player.transform.position;
-        foreach (CitizenWalker walker in walkers)
-        {
-            if ((walker.transform.position - centre).sqrMagnitude < citizenRadius * citizenRadius * 1.3f) continue;
-
-            if (CityMap.TryFindSidewalk(centre, 30f, citizenRadius, out Vector3 from, out Vector3 to))
-            {
-                Vector3 spot = Vector3.Lerp(from, to, Random.value);
-                if ((spot - centre).sqrMagnitude > 1200f) walker.MoveTo(from, to, spot);
-            }
-
-            return;   // One per tick keeps the cost flat.
-        }
-    }
-
-    /// <summary>The body turns to Ben, and Baumann complains while his cart is still unpaid for.</summary>
+    /// <summary>The body turns to Ben, and an unfriendly Baumann says so.</summary>
     private void OnChatted(string id, string line)
     {
         foreach (KeyValuePair<NpcRole, NpcActor> pair in actors)
@@ -167,9 +169,10 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
                 pair.Value.Face(Player.transform.position);
             }
 
+            // Relationship points clamp at 0..500, so use the one-shot apple-cart flag instead of bond.
             if (pair.Key == NpcRole.Baumann && BellwoodBridge.BaumannApplesBroken)
             {
-                pair.Value.SayOwnLine();
+                pair.Value.SayOwnLine();   // NpcActor.Line() consumes and clears the flag.
             }
         }
     }
@@ -221,10 +224,23 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         go.transform.SetParent(transform, false);
         go.transform.localPosition = localPosition;
 
-        BellwoodPrims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
-            new Vector3(0.6f, 0.75f, 0.45f) * size, color);
-        BellwoodPrims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
-            Vector3.one * (0.4f * size), new Color(0.85f, 0.65f, 0.5f));
+        // Art-overhaul NPC model; the two placeholders stay as fallback when a model is missing.
+        GameObject model = CharacterArtLibrary.AttachNpcModel(go.transform, personName, color, size);
+        if (model == null)
+        {
+            BellwoodPrims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
+                new Vector3(0.6f, 0.75f, 0.45f) * size, color);
+            BellwoodPrims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
+                Vector3.one * (0.4f * size), new Color(0.85f, 0.65f, 0.5f));
+        }
+        else if (string.Equals(personName, "Ship", StringComparison.OrdinalIgnoreCase))
+        {
+            // Ship is a hovering Galvanic Mechamorph: add a soft hover bob + sway to the model only.
+            ArtIdleMotion hover = model.AddComponent<ArtIdleMotion>();
+            hover.bobAmplitude = 0.065f;
+            hover.bobFrequency = 0.5f;
+            hover.swayDegrees = 4.5f;
+        }
 
         // Trigger only: findable by the scanner without blocking the player or cars.
         CapsuleCollider capsule = go.AddComponent<CapsuleCollider>();
@@ -282,15 +298,6 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         target = Random.value < 0.5f ? from : to;
         speed = walkSpeed;
         bubble = BellwoodPrims.Label(transform, new Vector3(0f, 2.2f, 0f), string.Empty, Color.white);
-    }
-
-    public void MoveTo(Vector3 start, Vector3 end, Vector3 at)
-    {
-        from = start;
-        to = end;
-        target = Random.value < 0.5f ? from : to;
-        fleeUntil = 0f;
-        transform.position = at;
     }
 
     public void Interact(GameObject actor)
@@ -461,9 +468,13 @@ public sealed class NpcActor : MonoBehaviour, IInteractable
             case NpcRole.Cashier: return "Welcome to Mr. Smoothy. What'll it be?";
             case NpcRole.Jimmy: return "Get me alien shots at three landmarks!";   // Tracked by QuestAndStoryManager.
             default:
-                return BellwoodBridge.BaumannApplesBroken
-                    ? "Tennyson! Stay AWAY from my apples!"
-                    : "Fresh apples! Look, don't smash.";
+                if (BellwoodBridge.BaumannApplesBroken)
+                {
+                    BellwoodBridge.BaumannApplesBroken = false;   // Yells once per broken cart.
+                    return "MY APPLES!!! TENNYSOOOON! Stay AWAY from my cart!";
+                }
+
+                return "Fresh apples! Look, don't smash.";
         }
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -41,15 +42,16 @@ public sealed class GameDirector : MonoBehaviour
     [SerializeField] private RexEventAndAllyAI rex;
 
     [Header("Story Boss Spawns (chapters 4, 5, 6)")]
-    [SerializeField] private Vector3 psyphonSpawn = CityMap.ParkGreen;
-    [SerializeField] private Vector3 sevenSevenSpawn = CityMap.OldTownCourt;
-    [SerializeField] private Vector3 aggregorSpawn = CityMap.CivicSquare;
+    // Street is x = -7..+7, traffic lanes at x = +-1.9, sidewalks from +-7, buildings at +-11.
+    // x = 5.0 is the safe outer lane: clear of both traffic lanes and the curb/buildings.
+    [SerializeField] private Vector3 psyphonSpawn = new Vector3(5.0f, 0.1f, 14f);
+    [SerializeField] private Vector3 sevenSevenSpawn = new Vector3(5.0f, 0.1f, 46f);
+    [SerializeField] private Vector3 aggregorSpawn = new Vector3(5.0f, 0.1f, 14f);
 
-    [Header("Quest Enemy Spawns (all clear of the traffic lanes)")]
+    [Header("Quest Enemy Spawns (kept out of the x = +-2.8 m traffic lanes)")]
     [SerializeField] private Vector3[] knightSpawns =
     {
-        CityMap.HarborYard, CityMap.HarborYard + new Vector3(-5f, 0f, 4f),
-        CityMap.HarborYard + new Vector3(5f, 0f, 4f)
+        new Vector3(5.2f, 0.1f, -22f), new Vector3(5.2f, 0.1f, -25.5f), new Vector3(5.2f, 0.1f, -29f)
     };
     [SerializeField] private Vector3[] scoutSpawns =
     {
@@ -57,8 +59,8 @@ public sealed class GameDirector : MonoBehaviour
     };
     [SerializeField] private Vector3[] thugSpawns =
     {
-        CityMap.BackLot + new Vector3(-3f, 0f, -2f), CityMap.BackLot + new Vector3(3f, 0f, -2f),
-        CityMap.BackLot + new Vector3(-3f, 0f, 3f), CityMap.BackLot + new Vector3(3f, 0f, 3f)
+        new Vector3(-5.2f, 0.1f, 60f), new Vector3(-5.2f, 0.1f, 62.5f),
+        new Vector3(-5.2f, 0.1f, 65f), new Vector3(-5.2f, 0.1f, 67.5f)
     };
 
     [Tooltip("Enables F6, F7 and F8. Only works in the Editor and development builds.")]
@@ -73,6 +75,7 @@ public sealed class GameDirector : MonoBehaviour
     private float bossMusicUntil;
     private float nextScan;
     private bool wired;
+    private bool warnedVehicle;
     private bool sideEnemiesSpawned;
     private bool knightsChecked;
 
@@ -355,7 +358,7 @@ public sealed class GameDirector : MonoBehaviour
 
         GameObject go = new GameObject("StoryBoss_" + id);
         go.SetActive(false);             // Configure before Awake runs.
-        go.transform.position = ClearSpot(position, 1.6f);
+        go.transform.position = position;
         go.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
         try
         {
@@ -371,22 +374,6 @@ public sealed class GameDirector : MonoBehaviour
         go.SetActive(true);
     }
 
-    /// <summary>The nearest free standing room, so nobody spawns inside a car, a prop or the player.</summary>
-    private static Vector3 ClearSpot(Vector3 wanted, float radius)
-    {
-        for (int i = 0; i < 25; i++)
-        {
-            // Zero first, then an outward spiral.
-            Vector3 spot = wanted + Quaternion.Euler(0f, i * 137.5f, 0f) * Vector3.forward * (Mathf.Sqrt(i) * 1.8f);
-            if (!Physics.CheckSphere(spot + Vector3.up * (radius + 0.3f), radius, ~0, QueryTriggerInteraction.Ignore))
-            {
-                return spot;
-            }
-        }
-
-        return wanted;
-    }
-
     private void SpawnBossForCurrentChapter()
     {
         if (quests == null || (saves != null && !saves.IsReady)) return;
@@ -395,8 +382,8 @@ public sealed class GameDirector : MonoBehaviour
     }
 
     /// <summary>
-    /// Side quest enemies appear once, after the save has loaded. Knights appear in the harbor yard when
-    /// chapter 2 begins, so kills made earlier cannot stall it.
+    /// Side quest enemies appear once, after the save has loaded. Knights appear when chapter 2 begins
+    /// with fewer than three story enemies left, so kills made earlier cannot stall it.
     /// </summary>
     private void SpawnQuestEnemies()
     {
@@ -419,13 +406,13 @@ public sealed class GameDirector : MonoBehaviour
         knightsChecked = true;
 
         int living = 0;
-        foreach (TestEnemySouls enemy in SceneQuery.All<TestEnemySouls>())
+        foreach (TestEnemySouls enemy in FindObjectsByType<TestEnemySouls>(FindObjectsSortMode.None))
         {
-            // Only knights count. Counting the street grunts left the harbor yard empty.
-            if (enemy.HealthNormalized > 0f && enemy.name == "Knight") living++;
+            // Side quest enemies do not count, otherwise the knights would never appear.
+            if (enemy.HealthNormalized > 0f && enemy.name != "Scout Bot" && enemy.name != "Alley Thug") living++;
         }
 
-        if (living == 0) SpawnGroup("Knight", knightSpawns, new Color(0.4f, 0.42f, 0.48f));
+        if (living < knightSpawns.Length) SpawnGroup("Knight", knightSpawns, new Color(0.4f, 0.42f, 0.48f));
     }
 
     /// <summary>Same tag and layer setup as the slice builder. QuestAndStoryManager matches the name.</summary>
@@ -437,7 +424,7 @@ public sealed class GameDirector : MonoBehaviour
             GameObject go = new GameObject(enemyName);
             go.SetActive(false);   // Configure before Awake runs.
             if (enemyLayer >= 0) go.layer = enemyLayer;
-            go.transform.position = ClearSpot(position, 0.8f);
+            go.transform.position = position;
             try
             {
                 go.tag = "Enemy";
@@ -477,7 +464,7 @@ public sealed class GameDirector : MonoBehaviour
 
     private static StoryBossAI FindLivingBoss(string id)
     {
-        foreach (StoryBossAI boss in SceneQuery.All<StoryBossAI>())
+        foreach (StoryBossAI boss in FindObjectsByType<StoryBossAI>(FindObjectsSortMode.None))
         {
             if (boss.HealthNormalized > 0f && boss.DisplayName != null &&
                 boss.DisplayName.IndexOf(id, StringComparison.OrdinalIgnoreCase) >= 0)
@@ -491,7 +478,7 @@ public sealed class GameDirector : MonoBehaviour
 
     private void WatchBosses()
     {
-        foreach (StoryBossAI boss in SceneQuery.All<StoryBossAI>())
+        foreach (StoryBossAI boss in FindObjectsByType<StoryBossAI>(FindObjectsSortMode.None))
         {
             if (!bosses.Add(boss)) continue;
 
@@ -523,13 +510,39 @@ public sealed class GameDirector : MonoBehaviour
         sound.SetBattleMusic(rexFight ? "rex_battle" : bossFight ? "boss" : null);
     }
 
+    /// <summary>Matches vehicle members by name. Rename here if your controller differs.</summary>
     private void FeedVehicles()
     {
+        Type type = FindGameType("ArcadeVehicleController");
+        if (type == null) return;
+
         bool driving = false;
-        foreach (ArcadeVehicleController car in SceneQuery.All<ArcadeVehicleController>())
+        bool speedSet = false;
+        UnityEngine.Object[] vehicles = FindObjectsByType(type, FindObjectsSortMode.None);
+        foreach (UnityEngine.Object vehicle in vehicles)
         {
-            if (bonds != null) car.ExternalSpeedMultiplier = bonds.CarSpeedMultiplier;
-            driving |= car.IsOccupied;
+            PropertyInfo speed = type.GetProperty("ExternalSpeedMultiplier");
+            if (bonds != null && speed != null && speed.CanWrite && speed.PropertyType == typeof(float))
+            {
+                speed.SetValue(vehicle, bonds.CarSpeedMultiplier);
+                speedSet = true;
+            }
+
+            foreach (string name in new[] { "IsDriven", "IsDriving", "IsOccupied" })
+            {
+                PropertyInfo occupied = type.GetProperty(name);
+                if (occupied != null && occupied.PropertyType == typeof(bool))
+                {
+                    driving |= (bool)occupied.GetValue(vehicle);
+                }
+            }
+        }
+
+        if (vehicles.Length > 0 && !speedSet && !warnedVehicle)
+        {
+            warnedVehicle = true;
+            Debug.LogWarning("ArcadeVehicleController has no public float ExternalSpeedMultiplier property, " +
+                             "so Kevin's speed bonus is not applied.", this);
         }
 
         if (sound != null) sound.SetDrivingRadio(driving);

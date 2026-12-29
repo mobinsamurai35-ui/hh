@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 /// <summary>
@@ -31,7 +30,6 @@ public sealed class FullMenusUI : MonoBehaviour
     private ActionPlayerController player;
     private TargetLockCamera cameraRig;
     private UltimatrixFormManager forms;
-    private QuestAndStoryManager quests;
 
     private UltimatrixDialMenuUI dialMenu;
     private GameObject window;
@@ -298,7 +296,11 @@ public sealed class FullMenusUI : MonoBehaviour
         if (player == null || Time.unscaledTime < nextDistrictCheck) return;
 
         nextDistrictCheck = Time.unscaledTime + 0.5f;
-        string here = CityMap.DistrictName(player.transform.position);
+        float z = player.transform.position.z;
+        string here = z < -25f ? "Smoothy Plaza"
+            : z < 15f ? "Downtown Bellwood"
+            : z < 45f ? "Arcade Row"
+            : "Aggregor Square";
 
         if (here != district)
         {
@@ -454,7 +456,7 @@ public sealed class FullMenusUI : MonoBehaviour
         {
             UIElement element = (UIElement)i;
             float x = i < rows ? -255f : 255f;
-            AddSetting(x, 220f - i % rows * 44f, UISettings.Label(element), UISettings.IsEnabled(element), value =>
+            AddSetting(x, 215f - i % rows * 50f, UISettings.Label(element), UISettings.IsEnabled(element), value =>
             {
                 UISettings.Set(element, value);
                 PlayerPrefs.Save();
@@ -485,95 +487,62 @@ public sealed class FullMenusUI : MonoBehaviour
     private void AddSetting(float x, float y, string label, bool value, Action<bool> onChanged)
     {
         Image row = Surface(content);
-        UITheme.At(row, x, y, 490f, 39f);
+        UITheme.At(row, x, y, 490f, 42f);
         AddText(row.transform, -55f, 0f, 340f, 28f, 19, UITheme.White).text = label;
         UITheme.MakeSwitch(row.transform, 200f, 0f, value, onChanged);
     }
 
     // ---------------------------------------------------------------- Map
 
-    private const float MapPixels = 500f;
-    private const float MapX = -262f;
-    private const float MapY = -8f;
-
     private void BuildMap(string message)
     {
-        Prepare("CITY MAP", UITheme.Lime, "Pick a place to fast travel.        " + message);
+        Prepare("BELLWOOD", UITheme.Lime, "Click a place to fast travel.        " + message);
+        AddZone(-297f, 230f, "SMOOTHY PLAZA");
+        AddZone(-36f, 278f, "DOWNTOWN");
+        AddZone(216f, 214f, "ARCADE ROW");
+        AddZone(414f, 170f, "AGGREGOR SQ.");
 
-        RawImage picture = new GameObject("City", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
-        picture.transform.SetParent(content, false);
-        picture.texture = CityMap.Picture;
-        picture.raycastTarget = false;
-        UITheme.At(picture, MapX, MapY, MapPixels, MapPixels);
-        UITheme.At(UITheme.Box(content, UITheme.Frame, UITheme.Metal), MapX, MapY, MapPixels + 6f, MapPixels + 6f);
-
-        AddZone(new Vector3(-287f, 0f, 290f), "WEST HEIGHTS");
-        AddZone(new Vector3(-75f, 0f, 262f), "PARK");
-        AddZone(new Vector3(147f, 0f, 262f), "UPTOWN");
-        AddZone(new Vector3(287f, 0f, 20f), "DOCKS");
-        AddZone(new Vector3(-147f, 0f, -20f), "OLD TOWN");
-        AddZone(new Vector3(112f, 0f, -217f), "WORKS");
-
-        // Numbered pins on the map match the buttons on the right.
-        (string Name, Vector3 Place)[] places =
+        Image road = UITheme.Box(content, null, UITheme.Raised);
+        UITheme.At(road, 0f, -10f, 1010f, 96f);
+        for (int i = 0; i < 20; i++)
         {
-            ("South Gate", new Vector3(0f, 0.2f, -56f)), ("Mr. Smoothy", new Vector3(8.5f, 0.3f, -37f)),
-            ("Burger Shack", new Vector3(-9f, 0.3f, -20f)), ("Plumber HQ", new Vector3(8.5f, 0.3f, -12f)),
-            ("Arcade", new Vector3(9f, 0.3f, 26f)), ("Coffee Cart", new Vector3(-9f, 0.3f, 34f)),
-            ("Civic Square", CityMap.CivicSquare + Vector3.back * 26f),
-            ("Bellwood Park", CityMap.ParkGreen + Vector3.back * 25f),
-            ("Old Town", CityMap.OldTownCourt + Vector3.right * 25f),
-            ("Beacon Docks", CityMap.HarborYard + Vector3.left * 25f),
-            ("Foundry Works", CityMap.BreachYard + Vector3.right * 27f),
-            ("West Heights", new Vector3(-289.5f + 11f, 0.3f, 40f))
-        };
-        for (int i = 0; i < places.Length; i++)
-        {
-            string label = places[i].Name;
-            Vector3 position = places[i].Place;
-            UITheme.MakeButton(content, i % 2 == 0 ? 142f : 396f, 208f - i / 2 * 62f, 244f, 50f,
-                (i + 1) + "   " + label, UITheme.Cyan, () => FastTravel(label, position), 17);
-
-            Vector2 spot = ToMap(position);
-            Image pin = UITheme.Box(content, UIArt.Disc, UITheme.InkSolid);
-            UITheme.At(pin, spot.x, spot.y, 20f, 20f);
-            UITheme.Stretch(UITheme.Label(pin.transform, (i + 1).ToString(), 12, UITheme.White));
+            UITheme.At(UITheme.Box(content, null, UITheme.Line), -475f + i * 50f, -10f, 26f, 3f);
         }
 
-        if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
-        if (CityMap.TryGetObjective(quests, out Vector3 goal))
-        {
-            Vector2 spot = ToMap(goal);
-            UITheme.At(UITheme.Box(content, UITheme.DiamondFrame, UITheme.Gold), spot.x, spot.y, 34f, 34f);
-            UITheme.At(UITheme.Box(content, UITheme.Diamond, UITheme.Gold), 34f, -196f, 18f, 18f);
-            AddText(content, 270f, -196f, 430f, 26f, 17, UITheme.White).text =
-                quests.CurrentChapter.Title + "  -  " + quests.CurrentChapter.Objective;
-        }
+        AddDestination("South Gate", new Vector3(0f, 0.2f, -56f));
+        AddDestination("Mr. Smoothy", new Vector3(8.5f, 0.3f, -37f));
+        AddDestination("Burger Shack", new Vector3(-9f, 0.3f, -20f));
+        AddDestination("Plumber HQ", new Vector3(8.5f, 0.3f, -12f));
+        AddDestination("Arcade", new Vector3(9f, 0.3f, 26f));
+        AddDestination("Coffee Cart", new Vector3(-9f, 0.3f, 34f));
+        AddDestination("North Square", new Vector3(0f, 0.2f, 50f));
 
         if (player != null)
         {
             Vector2 here = ToMap(player.transform.position);
-            Image self = UITheme.Box(content, UITheme.Arrow, UITheme.White);
-            UITheme.At(self, here.x, here.y, 24f, 24f);
-            self.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -player.transform.eulerAngles.y);
-            Image legend = UITheme.Box(content, UITheme.Arrow, UITheme.White);
-            UITheme.At(legend, 34f, -228f, 18f, 18f);
-            AddText(content, 270f, -228f, 430f, 26f, 17, UITheme.Muted).text =
-                "You are in " + CityMap.DistrictName(player.transform.position);
+            UITheme.At(UITheme.Box(content, UITheme.Hex, UITheme.Gold), here.x, here.y, 22f, 22f);
+            UITheme.At(UITheme.Label(content, "YOU", 13, UITheme.Gold), here.x, here.y + 22f, 60f, 18f);
         }
     }
 
-    private void AddZone(Vector3 world, string label)
+    private void AddZone(float x, float width, string label)
     {
-        Vector2 spot = ToMap(world);
-        UITheme.At(UITheme.Shade(UITheme.Label(content, label, 12, UITheme.White, TextAnchor.MiddleCenter, 2f)),
-            spot.x, spot.y, 130f, 18f);
+        Image zone = UITheme.Box(content, UITheme.Panel, UITheme.Raised * new Color(1f, 1f, 1f, 0.35f));
+        UITheme.At(zone, x, -10f, width, 410f);
+        UITheme.At(UITheme.Label(zone.transform, label, 14, UITheme.Muted, TextAnchor.MiddleCenter, 3f),
+            0f, 182f, width, 20f);
     }
 
     private static Vector2 ToMap(Vector3 world)
     {
-        Vector2 uv = CityMap.ToUv(world);
-        return new Vector2(MapX + (uv.x - 0.5f) * MapPixels, MapY + (uv.y - 0.5f) * MapPixels);
+        return new Vector2(world.z * 7.2f, world.x * 14f - 10f);
+    }
+
+    private void AddDestination(string label, Vector3 position)
+    {
+        Vector2 spot = ToMap(position);
+        UITheme.MakeButton(content, spot.x, spot.y, 150f, 40f, label, UITheme.Cyan,
+            () => FastTravel(label, position), 15);
     }
 
     private void FastTravel(string label, Vector3 position)
@@ -581,7 +550,7 @@ public sealed class FullMenusUI : MonoBehaviour
         foreach (Collider nearby in Physics.OverlapSphere(player.transform.position, 14f,
                      LayerMask.GetMask("Enemy")))
         {
-            if (nearby.GetComponentInParent<IDamageable>() is Component threat && threat.CompareTag("Enemy"))
+            if (nearby.GetComponentInParent<IDamageable>() != null)
             {
                 BuildMap("Can't travel while enemies are close.");
                 return;
@@ -711,14 +680,14 @@ public sealed class FullMenusUI : MonoBehaviour
         for (int i = 0; i < keys.Length; i++)
         {
             Image face = UITheme.Box(dock.transform, UITheme.Panel, Color.white);
-            face.gameObject.AddComponent<UIGradient>().Set(new Color(0.05f, 0.06f, 0.15f, 0.95f),
-                new Color(0.17f, 0.21f, 0.42f, 0.95f), true);
+            face.gameObject.AddComponent<UIGradient>().Set(new Color(0.015f, 0.04f, 0.03f, 0.95f),
+                new Color(0.1f, 0.24f, 0.17f, 0.95f), true);
             UITheme.Pin(face, new Vector2(1f, 0f), new Vector2(-32f - (keys.Length - 1 - i) * 74f, 32f),
                 new Vector2(66f, 66f));
             face.rectTransform.pivot = new Vector2(0.5f, 0.5f);
             face.rectTransform.anchoredPosition += new Vector2(-33f, 33f);   // Scales from the middle.
 
-            Image edge = UITheme.Box(face.transform, UITheme.Frame, UITheme.Metal);
+            Image edge = UITheme.Box(face.transform, UITheme.Frame, UITheme.Lime);
             UITheme.Stretch(edge);
             UITheme.At(UITheme.Label(face.transform, keys[i], 24, UITheme.White), 0f, 8f, 60f, 28f);
             UITheme.At(UITheme.Label(face.transform, labels[i], 11, UITheme.Muted, TextAnchor.MiddleCenter, 2f),
@@ -815,8 +784,8 @@ public sealed class FullMenusUI : MonoBehaviour
     private static Image Surface(Transform parent)
     {
         Image surface = UITheme.Box(parent, UITheme.Panel, Color.white);
-        surface.gameObject.AddComponent<UIGradient>().Set(new Color(0.07f, 0.09f, 0.2f, 0.88f),
-            new Color(0.15f, 0.19f, 0.37f, 0.88f), true);
+        surface.gameObject.AddComponent<UIGradient>().Set(new Color(0.04f, 0.07f, 0.06f, 0.85f),
+            new Color(0.13f, 0.21f, 0.18f, 0.85f), true);
         UITheme.Stretch(UITheme.Box(surface.transform, UITheme.Frame, UITheme.Metal * new Color(1f, 1f, 1f, 0.45f)));
         return surface;
     }

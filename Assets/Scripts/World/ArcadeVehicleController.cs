@@ -67,7 +67,6 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     public float ExternalSpeedMultiplier { get; set; } = 1f;
 
     public bool IsOccupied => driver != null;
-    public bool IsParked => parked;
     public float ForwardSpeed => forwardSpeed;
     public float NitroNormalized => nitro;
     public Transform Transform => transform;
@@ -116,7 +115,6 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
     private bool boostHeld;
     private bool headlightsOn;
     private bool wasNight;
-    private bool parked;
     private float nitro = 1f;
     private float forwardSpeed;
     private float yawDegreesPerSecond;
@@ -145,23 +143,25 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         body.mass = 1400f;
         body.useGravity = false;
         body.interpolation = RigidbodyInterpolation.Interpolate;
+        body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
         body.constraints = RigidbodyConstraints.FreezeRotationX | RigidbodyConstraints.FreezeRotationZ;
+        body.isKinematic = true;   // Parked cars are solid, immovable obstacles until someone gets in.
 
         if (chassis == null)
         {
             bool isDx = kind == VehicleKind.DxMark10;
-            Color green = new Color(0.04f, 0.42f, 0.2f);
-            Color charcoal = new Color(0.05f, 0.055f, 0.06f);
-            CarRig rig = isDx
-                ? ProceduralCar.Build(transform, green, new Color(0.02f, 0.02f, 0.02f))
-                : ProceduralCar.Build(transform, charcoal, new Color(0.16f, 0.8f, 0.28f));
+            // Ben's DX Mark 10: bright emerald green body, matte black center stripe.
+            // Kevin's muscle car: dark charcoal/black metallic body, emerald green stripe.
+            Color paint = isDx ? new Color(0.02f, 0.52f, 0.2f) : new Color(0.035f, 0.038f, 0.042f);
+            Color stripe = isDx ? new Color(0.015f, 0.015f, 0.018f) : new Color(0.05f, 0.62f, 0.25f);
+            CarRig rig = ProceduralCar.Build(transform, paint, stripe);
             chassis = rig.Chassis;
             frontSteerPivots = rig.FrontPivots;
             spinningWheels = rig.Wheels;
             headlights = rig.Headlights;
         }
 
-        EnsureSolidBody();
+        ConfigureSolidCollider();
 
         // The body never rests on the ground (rays hold it up), so walls should not grab it.
         slide = new PhysicsMaterial("CarSlide")
@@ -179,54 +179,69 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 1f;
         SetHeadlights(false);
-        SetParked(true);
+        ParkVehicle();
     }
 
     /// <summary>
-    /// Imported cars often arrive with trigger or concave mesh colliders. Neither can stop anything on a
-    /// moving body, so the car always gets one solid box.
+    /// One solid, non-trigger body box on the root so CharacterController / Jolt cannot tunnel through
+    /// a parked car. Extra colliders from optional art are disabled; this box is the car's only body.
     /// </summary>
-    private void EnsureSolidBody()
+    private BoxCollider ConfigureSolidCollider()
     {
-        bool solid = false;
-        foreach (Collider part in GetComponentsInChildren<Collider>())
+        BoxCollider box = GetComponent<BoxCollider>();
+        if (box == null)
         {
-            if (part is MeshCollider mesh && !mesh.convex) part.enabled = false;
-            else solid |= part.enabled && !part.isTrigger;
+            box = gameObject.AddComponent<BoxCollider>();
         }
 
-        if (solid) return;
-
-        BoxCollider box = gameObject.AddComponent<BoxCollider>();
         box.isTrigger = false;
-        box.center = new Vector3(0f, 0.85f, 0f);
-        box.size = new Vector3(2.1f, 1f, 4.4f);
+        box.center = new Vector3(0f, 0.72f, 0f);
+        box.size = new Vector3(2.2f, 1.44f, 4.6f);
+
+        foreach (Collider part in GetComponentsInChildren<Collider>(true))
+        {
+            if (part != box)
+            {
+                part.enabled = false;
+            }
+        }
+
+        return box;
     }
 
-    /// <summary>A parked car is an immovable, solid obstacle. It only becomes dynamic while driven or rolling.</summary>
-    private void SetParked(bool value)
+    /// <summary>Parked state: kinematic, no stored velocity, solid body on Default (layer 0).</summary>
+    private void ParkVehicle()
     {
-        parked = value;
-        if (value)
+        if (body != null)
         {
+            // Clear velocities while still dynamic; setting them on a kinematic body logs a warning.
             if (!body.isKinematic)
             {
                 body.linearVelocity = Vector3.zero;
                 body.angularVelocity = Vector3.zero;
             }
 
-            // Kinematic bodies only support speculative detection, so switch before and after.
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousSpeculative;
             body.isKinematic = true;
-            forwardSpeed = 0f;
-            yawDegreesPerSecond = 0f;
-            targetPitch = 0f;
-            targetRoll = 0f;
         }
-        else
+
+        forwardSpeed = 0f;
+        yawDegreesPerSecond = 0f;
+        targetPitch = 0f;
+        targetRoll = 0f;
+        pitch = 0f;
+        roll = 0f;
+        if (chassis != null)
         {
-            body.isKinematic = false;
-            body.collisionDetectionMode = CollisionDetectionMode.ContinuousDynamic;
+            chassis.localRotation = Quaternion.identity;
+        }
+
+        gameObject.layer = 0;
+        BoxCollider box = GetComponent<BoxCollider>();
+        if (box != null)
+        {
+            box.isTrigger = false;
+            box.center = new Vector3(0f, 0.72f, 0f);
+            box.size = new Vector3(2.2f, 1.44f, 4.6f);
         }
     }
 
@@ -244,6 +259,10 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         if (driver != null)
         {
             TryExit(true);
+        }
+        else
+        {
+            ParkVehicle();
         }
     }
 
@@ -289,7 +308,12 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
             driver.VisualRoot.gameObject.SetActive(false);
         }
 
-        SetParked(false);
+        // Driven state: dynamic body (wake it explicitly so Jolt leaves the parked sleep state),
+        // and the car moves to the Player layer so the camera ignores its own car.
+        body.isKinematic = false;
+        body.linearVelocity = Vector3.zero;
+        body.angularVelocity = Vector3.zero;
+        body.WakeUp();
         MoveToPlayerLayer();
         driver.Died += OnDriverDied;
         if (driverScanner != null)
@@ -357,6 +381,7 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
         throttle = 0f;
         steer = 0f;
         boostHeld = false;
+        ParkVehicle();   // Back to kinematic solid obstacle on layer 0.
         Exited?.Invoke(this);
     }
 
@@ -472,8 +497,15 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
 
     private void FixedUpdate()
     {
-        if (parked)
+        if (driver == null)
         {
+            // Parked cars are kinematic and do not participate in driving physics at all.
+            if (body != null && !body.isKinematic)
+            {
+                ParkVehicle();
+            }
+
+            forwardSpeed = 0f;
             return;
         }
 
@@ -489,14 +521,6 @@ public sealed class ArcadeVehicleController : MonoBehaviour, IInteractable
             body.linearVelocity += Vector3.down * (25f * delta);
             body.angularVelocity = Vector3.zero;
             forwardSpeed = forward;
-            return;
-        }
-
-        // Left by its driver: hold still once it has stopped on the ground.
-        if (driver == null && Mathf.Abs(forward) < 0.05f && Mathf.Abs(side) < 0.05f &&
-            Mathf.Abs(groundY - body.position.y) < 0.03f)
-        {
-            SetParked(true);
             return;
         }
 

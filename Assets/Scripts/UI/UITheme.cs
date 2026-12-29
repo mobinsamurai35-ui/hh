@@ -10,20 +10,18 @@ using UnityEngine.UI;
 /// </summary>
 public static class UITheme
 {
-    // Twilight palette. The names are roles from the first version: Lime is the main accent (sea-glass teal),
-    // Gold is story and money (tungsten amber), Metal is the frame colour.
-    public static readonly Color Ink = new Color32(0x0e, 0x12, 0x2a, 0xd6);
-    public static readonly Color InkSolid = new Color32(0x0e, 0x12, 0x2a, 0xf7);
-    public static readonly Color Raised = new Color32(0x22, 0x2a, 0x52, 0xff);
-    public static readonly Color Line = new Color32(0xc9, 0xd2, 0xff, 0x24);
-    public static readonly Color Lime = new Color32(0x5c, 0xe0, 0xc6, 0xff);
-    public static readonly Color Cyan = new Color32(0x7d, 0xb4, 0xff, 0xff);
-    public static readonly Color Gold = new Color32(0xff, 0xb4, 0x5c, 0xff);
-    public static readonly Color Pink = new Color32(0xff, 0x8f, 0x9c, 0xff);
-    public static readonly Color Danger = new Color32(0xff, 0x5a, 0x5f, 0xff);
-    public static readonly Color White = new Color32(0xf6, 0xf1, 0xe7, 0xff);
-    public static readonly Color Muted = new Color32(0x9f, 0xa8, 0xcf, 0xff);
-    public static readonly Color Metal = new Color32(0x8d, 0x99, 0xd0, 0xff);
+    public static readonly Color Ink = new Color32(0x08, 0x10, 0x0c, 0xcc);
+    public static readonly Color InkSolid = new Color32(0x08, 0x10, 0x0c, 0xf7);
+    public static readonly Color Raised = new Color32(0x14, 0x23, 0x1c, 0xff);
+    public static readonly Color Line = new Color32(0xff, 0xff, 0xff, 0x1a);
+    public static readonly Color Lime = new Color32(0x39, 0xff, 0x14, 0xff);
+    public static readonly Color Cyan = new Color32(0x00, 0xe5, 0xff, 0xff);
+    public static readonly Color Gold = new Color32(0xff, 0xd4, 0x3b, 0xff);
+    public static readonly Color Pink = new Color32(0xff, 0x85, 0xd0, 0xff);
+    public static readonly Color Danger = new Color32(0xff, 0x3b, 0x4e, 0xff);
+    public static readonly Color White = new Color32(0xee, 0xf7, 0xf2, 0xff);
+    public static readonly Color Muted = new Color32(0x86, 0x9e, 0x93, 0xff);
+    public static readonly Color Metal = new Color32(0xd9, 0xbd, 0x8a, 0xff);
 
     private static Font typeface;
     private static Sprite hex;
@@ -31,8 +29,6 @@ public static class UITheme
     private static Sprite ring;
     private static Sprite soft;
     private static Sprite arrow;
-    private static Sprite diamond;
-    private static Sprite diamondFrame;
 
     /// <summary>Bahnschrift on Windows, otherwise Unity's built-in font.</summary>
     public static Font Typeface
@@ -68,17 +64,6 @@ public static class UITheme
     public static Sprite Soft => soft != null
         ? soft
         : (soft = Draw(8, 3f, p => Mathf.Max(Mathf.Abs(p.x - 4f), Mathf.Abs(p.y - 4f)) - 3f));
-
-    public static Sprite Diamond => diamond != null
-        ? diamond
-        : (diamond = Draw(64, 0f, p => Convex(p, Rhombus)));
-
-    public static Sprite DiamondFrame => diamondFrame != null
-        ? diamondFrame
-        : (diamondFrame = Draw(64, 0f, p => Hollow(Convex(p, Rhombus), 4f)));
-
-    private static readonly Vector2[] Rhombus =
-        { new Vector2(32f, 2f), new Vector2(62f, 32f), new Vector2(32f, 62f), new Vector2(2f, 32f) };
 
     /// <summary>Points up. Rotate the RectTransform for the other directions.</summary>
     public static Sprite Arrow => arrow != null
@@ -238,13 +223,15 @@ public static class UITheme
     {
         Image back = Box(parent, Panel, fill);
         Stretch(Box(back.transform, Frame, Metal * new Color(1f, 1f, 1f, 0.85f)));
-        Corner(back.transform, new Vector2(0f, 1f), Gold);
+        Corner(back.transform, new Vector2(0f, 0f), Lime);
+        Corner(back.transform, new Vector2(1f, 1f), Cyan);
         return back;
     }
 
     /// <summary>A short glint of light running out from one corner.</summary>
     private static void Corner(Transform parent, Vector2 anchor, Color colour)
     {
+        float direction = anchor.x > 0.5f ? -1f : 1f;
         for (int i = 0; i < 2; i++)
         {
             Image glint = UIArt.Light(parent, UIArt.Comet, colour);
@@ -252,8 +239,8 @@ public static class UITheme
             rect.anchorMin = rect.anchorMax = anchor;
             rect.pivot = new Vector2(1f, 0.5f);
             rect.sizeDelta = new Vector2(i == 0 ? 70f : 30f, 7f);
-            // The bright head sits in the top-left corner; the tails run right and down, like light from a lamp.
-            float angle = i == 0 ? 180f : 90f;
+            // The bright head of the comet sits in the corner and the tail runs along the edge.
+            float angle = i == 0 ? (direction > 0f ? 180f : 0f) : (direction > 0f ? 270f : 90f);
             rect.localRotation = Quaternion.Euler(0f, 0f, angle);
         }
     }

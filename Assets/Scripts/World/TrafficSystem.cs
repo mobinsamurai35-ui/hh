@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using Random = UnityEngine.Random;
 
-/// <summary>
-/// City traffic. With no lanes assigned, cars use the main street and CityMap's nested ring roads.
-/// Cars far from the player move to a road nearby, so a few dozen fill the whole city.
-/// </summary>
+/// <summary>Looping ambient traffic. With no lanes assigned it drives a two-lane loop along the street.</summary>
 public sealed class TrafficSystem : MonoBehaviour
 {
     [Serializable]
@@ -19,23 +16,16 @@ public sealed class TrafficSystem : MonoBehaviour
     }
 
     [SerializeField] private Lane[] lanes = new Lane[0];
-    [SerializeField] private int defaultCarCount = 5;
-    [SerializeField] private int cityCarCount = 26;
-    [SerializeField] private float cityRadius = 150f;
+    [SerializeField] private int defaultCarCount = 6;
     [SerializeField] private float defaultSpeed = 8f;
 
     public event Action<Transform> HornHonked;
 
     private readonly List<TrafficCar> cars = new List<TrafficCar>();
-    private readonly List<Vector3[]> cityLoops = new List<Vector3[]>();
-    private readonly Collider[] nearby = new Collider[8];
-    private ActionPlayerController player;
     private bool night;
-    private float nextStream;
 
     private void Start()
     {
-        player = FindAnyObjectByType<ActionPlayerController>();
         foreach (Lane lane in lanes)
         {
             Vector3[] points = new Vector3[lane.Waypoints.Length];
@@ -56,16 +46,6 @@ public sealed class TrafficSystem : MonoBehaviour
                 new Vector3(-1.9f, 0f, 62f), new Vector3(-1.9f, 0f, -62f)
             };
             Populate(loop, defaultCarCount, defaultSpeed);
-
-            cityLoops.AddRange(CityMap.TrafficLoops());
-            Vector3 centre = player != null ? player.transform.position : Vector3.zero;
-            for (int i = 0; i < cityCarCount; i++)
-            {
-                if (TryFindSpot(centre, 20f, out Vector3[] points, out int next, out Vector3 position))
-                {
-                    Create(points, next, position, defaultSpeed * 1.3f * Random.Range(0.85f, 1.15f)).Streams = true;
-                }
-            }
         }
 
         night = BellwoodClock.IsNight;
@@ -79,45 +59,6 @@ public sealed class TrafficSystem : MonoBehaviour
             night = BellwoodClock.IsNight;
             ApplyHeadlights();
         }
-
-        if (player == null || cityLoops.Count == 0 || Time.time < nextStream) return;
-
-        nextStream = Time.time + 0.4f;
-        Vector3 centre = player.transform.position;
-        foreach (TrafficCar car in cars)
-        {
-            float distance = Vector3.Distance(car.transform.position, centre);
-            car.SetHeadlights(night && distance < 70f);   // Real spot lights only where they can be seen.
-            if (car.Streams && distance > cityRadius * 1.25f &&
-                TryFindSpot(centre, cityRadius * 0.65f, out Vector3[] points, out int next, out Vector3 position))
-            {
-                car.MoveTo(points, next, position);
-                return;   // One move per tick is plenty.
-            }
-        }
-    }
-
-    /// <summary>A free piece of road between the two distances from the centre.</summary>
-    private bool TryFindSpot(Vector3 centre, float minimum, out Vector3[] points, out int next, out Vector3 position)
-    {
-        for (int attempt = 0; attempt < 30; attempt++)
-        {
-            points = cityLoops[Random.Range(0, cityLoops.Count)];
-            int from = Random.Range(0, points.Length);
-            next = (from + 1) % points.Length;
-            position = Vector3.Lerp(points[from], points[next], Random.Range(0.03f, 0.97f));
-            float distance = Vector3.Distance(position, centre);
-            if (distance < minimum || distance > cityRadius) continue;
-
-            // Ignores the road itself, which sits below the test sphere.
-            if (Physics.OverlapSphereNonAlloc(position + Vector3.up * 5.6f, 5f, nearby, ~0,
-                    QueryTriggerInteraction.Ignore) == 0) return true;
-        }
-
-        points = null;
-        next = 0;
-        position = default;
-        return false;
     }
 
     internal void RaiseHorn(Transform car)
@@ -158,19 +99,15 @@ public sealed class TrafficSystem : MonoBehaviour
 
             int next = (segment + 1) % points.Length;
             Vector3 position = Vector3.MoveTowards(points[segment], points[next], travel);
-            Create(points, next, position, speed * Random.Range(0.85f, 1.15f));
-        }
-    }
+            Quaternion rotation = Quaternion.LookRotation(points[next] - points[segment]);
 
-    private TrafficCar Create(Vector3[] points, int next, Vector3 position, float speed)
-    {
-        GameObject go = new GameObject("TrafficCar");
-        go.transform.SetParent(transform, false);
-        go.transform.SetPositionAndRotation(position, Quaternion.LookRotation(points[next] - position));
-        TrafficCar car = go.AddComponent<TrafficCar>();
-        car.Initialise(this, points, next, speed);
-        cars.Add(car);
-        return car;
+            GameObject go = new GameObject("TrafficCar");
+            go.transform.SetParent(transform, false);
+            go.transform.SetPositionAndRotation(position, rotation);
+            TrafficCar car = go.AddComponent<TrafficCar>();
+            car.Initialise(this, points, next, speed * Random.Range(0.85f, 1.15f));
+            cars.Add(car);
+        }
     }
 }
 
@@ -216,27 +153,6 @@ public sealed class TrafficCar : MonoBehaviour
         audioSource.playOnAwake = false;
         audioSource.spatialBlend = 1f;
         nextIdleHorn = Time.time + Random.Range(15f, 60f);
-
-        LODGroup group = gameObject.AddComponent<LODGroup>();   // Skips every part of a distant car at once.
-        group.SetLODs(new[] { new LOD(0.015f, GetComponentsInChildren<Renderer>()) });
-        group.RecalculateBounds();
-    }
-
-    /// <summary>True for city cars that may be moved to a road closer to the player.</summary>
-    public bool Streams { get; set; }
-
-    /// <summary>Carries on from another road, out of the player's sight.</summary>
-    public void MoveTo(Vector3[] lanePoints, int nextPoint, Vector3 at)
-    {
-        points = lanePoints;
-        next = nextPoint;
-        position = at;
-        speed = cruise;
-        blockedFor = 0f;
-        Quaternion rotation = Quaternion.LookRotation(points[next] - at);
-        transform.SetPositionAndRotation(at, rotation);
-        body.position = at;
-        body.rotation = rotation;
     }
 
     public void SetHeadlights(bool on)

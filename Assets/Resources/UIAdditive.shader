@@ -11,12 +11,11 @@ Shader "Bellwood/UIAdditive"
         _StencilWriteMask ("Stencil Write Mask", Float) = 255
         _StencilReadMask ("Stencil Read Mask", Float) = 255
         _ColorMask ("Color Mask", Float) = 15
-        [Toggle(UNITY_UI_ALPHACLIP)] _UseUIAlphaClip ("Use Alpha Clip", Float) = 0
     }
 
     SubShader
     {
-        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "PreviewType" = "Plane" "CanUseSpriteAtlas" = "True" }
+        Tags { "Queue" = "Transparent" "IgnoreProjector" = "True" "RenderType" = "Transparent" "CanUseSpriteAtlas" = "True" }
 
         Stencil
         {
@@ -28,22 +27,18 @@ Shader "Bellwood/UIAdditive"
         }
 
         Cull Off
+        Lighting Off
         ZWrite Off
         ZTest [unity_GUIZTestMode]
-        // Light is added to colour only. Writing alpha as well made glows punch holes in render textures.
-        Blend SrcAlpha One, Zero One
+        Blend SrcAlpha One
         ColorMask [_ColorMask]
 
         Pass
         {
-            Name "UIAdditive"
-
             CGPROGRAM
             #pragma vertex vert
             #pragma fragment frag
-            #pragma target 2.0
             #pragma multi_compile_local _ UNITY_UI_CLIP_RECT
-            #pragma multi_compile_local _ UNITY_UI_ALPHACLIP
             #include "UnityCG.cginc"
             #include "UnityUI.cginc"
 
@@ -52,7 +47,6 @@ Shader "Bellwood/UIAdditive"
                 float4 vertex : POSITION;
                 float4 color : COLOR;
                 float2 uv : TEXCOORD0;
-                UNITY_VERTEX_INPUT_INSTANCE_ID
             };
 
             struct v2f
@@ -61,40 +55,28 @@ Shader "Bellwood/UIAdditive"
                 fixed4 color : COLOR;
                 float2 uv : TEXCOORD0;
                 float4 local : TEXCOORD1;
-                UNITY_VERTEX_OUTPUT_STEREO
             };
 
             sampler2D _MainTex;
             float4 _MainTex_ST;
             fixed4 _Color;
-            fixed4 _TextureSampleAdd;   // Set by Unity for alpha-only textures such as fonts.
             float4 _ClipRect;
-            int _UIVertexColorAlwaysGammaSpace;
 
             v2f vert(appdata v)
             {
                 v2f o;
-                UNITY_SETUP_INSTANCE_ID(v);
-                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 o.local = v.vertex;
                 o.vertex = UnityObjectToClipPos(v.vertex);
                 o.uv = TRANSFORM_TEX(v.uv, _MainTex);
-                // Matches UI/Default, so glows keep the same strength in linear colour space.
-                #ifndef UNITY_COLORSPACE_GAMMA
-                if (_UIVertexColorAlwaysGammaSpace) v.color.rgb = GammaToLinearSpace(v.color.rgb);
-                #endif
                 o.color = v.color * _Color;
                 return o;
             }
 
             fixed4 frag(v2f i) : SV_Target
             {
-                fixed4 color = (tex2D(_MainTex, i.uv) + _TextureSampleAdd) * i.color;
+                fixed4 color = tex2D(_MainTex, i.uv) * i.color;
                 #ifdef UNITY_UI_CLIP_RECT
                 color.a *= UnityGet2DClipping(i.local.xy, _ClipRect);
-                #endif
-                #ifdef UNITY_UI_ALPHACLIP
-                clip(color.a - 0.001);
                 #endif
                 return color;
             }

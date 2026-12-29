@@ -19,9 +19,7 @@ public enum UIElement
     DistrictBanner,
     NameTags,
     QuickDock,
-    ControlHints,
-    Minimap,
-    Waypoint
+    ControlHints
 }
 
 /// <summary>Saved interface toggles, plus the F2 photo mode that hides the whole HUD.</summary>
@@ -34,7 +32,7 @@ public static class UISettings
         "Health & stamina", "Energy core & timer", "Form name", "Lock-on marker", "Enemy health",
         "Boss bar", "Low health vignette", "Transform flash", "Level & cash card", "Quest tracker",
         "Interact prompt", "Notifications", "District banner", "World name tags", "Quick menu dock",
-        "Control hints", "Minimap", "Story waypoint"
+        "Control hints"
     };
 
     private static bool[] enabled;

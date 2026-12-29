@@ -5,7 +5,7 @@ using UnityEngine;
 public static class Ben10SliceMenu
 {
     [MenuItem("Ben10/Build Vertical Slice Scene")]
-    private static void BuildScene()
+    public static void BuildScene()
     {
         if (EditorApplication.isPlaying || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
         {

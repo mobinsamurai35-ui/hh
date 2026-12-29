@@ -30,6 +30,10 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     private readonly List<Renderer> puddles = new List<Renderer>();
     private readonly List<Material> roads = new List<Material>();
     private readonly List<Material> owned = new List<Material>();
+    private readonly List<Material> skyPresets = new List<Material>();
+    private readonly List<string> skyNames = new List<string>();
+    private Material activeSky;
+    private int activeSkyIndex = -1;
 
     private Light moon;
     private Light lightning;
@@ -73,7 +77,6 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
         if (sun == null) sun = CreateDirectional("Sun", new Color(1f, 0.95f, 0.85f));
         moon = CreateDirectional("Moon", new Color(0.5f, 0.65f, 1f));
         lightning = CreateDirectional("Lightning", new Color(0.8f, 0.85f, 1f));
-        lightning.shadows = LightShadows.None;   // URP only shadows the main light; this just cost a warning.
         lightning.enabled = false;
 
         if (RenderSettings.skybox != null)
@@ -83,6 +86,7 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
             RenderSettings.skybox = sky;
         }
 
+        SetupSkyPresets();
         CollectCity();
         CreateRain();
         SetWeather(weather);
@@ -92,6 +96,74 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     private void OnDestroy()
     {
         foreach (Material material in owned) Destroy(material);
+    }
+
+    /// <summary>
+    /// Wraps the four CC0 4K HDRIs (from the generated art catalog) in Skybox/Panoramic materials.
+    /// Order: 0 clear day, 1 golden hour / sunset, 2 evening dusk, 3 night skyline.
+    /// </summary>
+    private void SetupSkyPresets()
+    {
+        CityArtCatalog art = Resources.Load<CityArtCatalog>("Generated/CityArtCatalog");
+        Shader pano = Shader.Find("Skybox/Panoramic");
+        if (art == null || pano == null)
+        {
+            if (pano == null) Debug.LogWarning("Skybox/Panoramic shader unavailable; using procedural sky.");
+            return;
+        }
+
+        string[] order = { "potsdamer_platz_4k", "canary_wharf_4k", "modern_evening_street_4k", "shanghai_bund_4k" };
+        foreach (string skyName in order)
+        {
+            Texture2D texture = art.Sky(skyName);
+            if (texture == null) continue;
+
+            Material preset = new Material(pano) { name = "Sky_" + skyName };
+            preset.SetTexture("_MainTex", texture);
+            preset.SetFloat("_Mapping", 1f);     // Latitude-longitude panorama.
+            preset.SetFloat("_ImageType", 0f);  // 360 degrees.
+            preset.SetFloat("_Exposure", 1f);
+            preset.SetFloat("_Rotation", 0f);
+            preset.SetColor("_Tint", new Color(0.5f, 0.5f, 0.5f, 0.5f));
+            owned.Add(preset);
+            skyPresets.Add(preset);
+            skyNames.Add(skyName);
+        }
+
+        if (skyPresets.Count > 0)
+        {
+            activeSkyIndex = -1;
+            Debug.Log("AtmosphereAndWeather: HDRI sky presets loaded (" + string.Join(", ", skyNames) + ").");
+        }
+    }
+
+    private void ApplySkyPreset(float hour, float elevation, float clouds)
+    {
+        int want;
+        if (elevation > 0.42f) want = 0;             // Clear day.
+        else if (elevation > -0.12f) want = 1;        // Golden hour / sunset skyline.
+        else if (elevation > -0.55f) want = 2;        // Moody dusk.
+        else want = 3;                                // Night city.
+
+        want = Mathf.Clamp(want, 0, skyPresets.Count - 1);
+        Material chosen = skyPresets[want];
+        if (want != activeSkyIndex)
+        {
+            activeSkyIndex = want;
+            activeSky = chosen;
+            RenderSettings.skybox = chosen;
+            nextProbeRefresh = Mathf.Min(nextProbeRefresh, Time.time + 0.25f);
+        }
+
+        float exposure;
+        if (want == 0) exposure = Mathf.Lerp(0.85f, 1.05f, Mathf.InverseLerp(0.42f, 0.9f, elevation));
+        else if (want == 1) exposure = 1f;
+        else if (want == 2) exposure = 0.95f;
+        else exposure = 0.9f;
+        exposure *= Mathf.Lerp(1f, 0.72f, clouds);
+
+        chosen.SetFloat("_Exposure", exposure);
+        chosen.SetFloat("_Rotation", 30f + (hour - 12f) * 9f);
     }
 
     private static Light CreateDirectional(string lightName, Color color)
@@ -271,9 +343,13 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
         RenderSettings.ambientSkyColor = skyAmbient * (1f - clouds * 0.3f);
         RenderSettings.ambientEquatorColor = horizon;
         RenderSettings.fogColor = Color.Lerp(horizon, new Color(0.25f, 0.28f, 0.32f) * (0.3f + day), clouds);
-        RenderSettings.fogDensity = Mathf.Lerp(0.0034f, 0.0095f, clouds);
+        RenderSettings.fogDensity = Mathf.Lerp(0.0055f, 0.015f, clouds);
 
-        if (sky != null)
+        if (skyPresets.Count > 0)
+        {
+            ApplySkyPreset(hour, elevation, clouds);
+        }
+        else if (sky != null)
         {
             sky.SetFloat("_Exposure", Mathf.Lerp(0.2f, 1.15f, day) * dim);
             sky.SetColor("_SkyTint", Color.Lerp(new Color(0.5f, 0.5f, 0.55f), new Color(0.8f, 0.45f, 0.35f), golden));
@@ -330,7 +406,7 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     private IEnumerator RefreshProbes()
     {
         DynamicGI.UpdateEnvironment();
-        foreach (ReflectionProbe probe in SceneQuery.All<ReflectionProbe>())
+        foreach (ReflectionProbe probe in FindObjectsByType<ReflectionProbe>(FindObjectsSortMode.None))
         {
             yield return null;   // One probe per frame spreads the cost.
             if (probe != null && probe.isActiveAndEnabled) probe.RenderProbe();
