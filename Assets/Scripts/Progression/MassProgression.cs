@@ -13,11 +13,15 @@ public sealed class BeingEntry
 [Serializable]
 public sealed class MassData
 {
-    public int mass;        // Spendable.
+    public int mass;        // Spendable, and what hunters can smell.
+    public int seals;       // From bosses and hunters. The tree needs them.
     public int lifetime;    // Everything ever carried. Decides Depth.
     public int givenBack;   // Boss cores returned to the city.
     public int kept;        // Boss cores kept.
     public bool endingTold;
+    public List<string> freed = new List<string>();   // Places whose core went home.
+    public List<string> taken = new List<string>();   // "place:mass" for cores that were kept.
+    public string pendingPlace;
     public int pendingCore; // A core waiting for the player's choice.
     public List<BeingEntry> beings = new List<BeingEntry>();
 }
@@ -55,7 +59,7 @@ public sealed class MassProgression : MonoBehaviour
         new BeingInfo { Id = "kitewright", Name = "Kitewright", Depth = 1, Cost = 60, Nature = "Black sailcloth on the wind. Ties enemies together." },
         new BeingInfo { Id = "reefbound", Name = "Reefbound", Depth = 1, Cost = 80, Nature = "A drowned guard whose arm became a reef." },
         new BeingInfo { Id = "palimpsest", Name = "Palimpsest", Depth = 2, Cost = 150, Nature = "A beast of burnt pages. Writes copies of itself." },
-        new BeingInfo { Id = "tollwarden", Name = "Tollwarden", Depth = 3, Cost = 300, Nature = "A belfry of black clay. Pays back every blow." },
+        new BeingInfo { Id = "tollwarden", Name = "Tollwarden", Depth = 3, Cost = 300, Nature = "A debt with legs and a very large jaw. Pays back every blow." },
         new BeingInfo { Id = "stillheron", Name = "Stillheron", Depth = 4, Cost = 450, Nature = "It hunts by making the moment wait." },
         new BeingInfo { Id = "orrery", Name = "Orrery", Depth = 5, Cost = 700, Nature = "Dead moons still circling. Everything falls toward it." },
         new BeingInfo { Id = "oldnight", Name = "Old Night", Depth = 6, Cost = 1200, Nature = "What the dark was before anyone owned it." }
@@ -73,6 +77,7 @@ public sealed class MassProgression : MonoBehaviour
     public static MassProgression Instance { get; private set; }
 
     public int Mass => data.mass;
+    public int Seals => data.seals;
     public int Lifetime => data.lifetime;
     public int GivenBack => data.givenBack;
     public int Kept => data.kept;
@@ -146,8 +151,19 @@ public sealed class MassProgression : MonoBehaviour
         return rank >= MaxRank ? 1f : Mathf.InverseLerp(RankAt[rank], RankAt[rank + 1], Trust(id));
     }
 
-    public float DamageMultiplier(string id) => 1f + Rank(id) * 0.07f;
-    public float DrainMultiplier(string id) => 1f - Rank(id) * 0.06f;
+    /// <summary>A being grows with its own trust, with the hero's Depth, and with a vow from his style.</summary>
+    public float DamageMultiplier(string id)
+    {
+        BodySystem build = BodySystem.Instance;
+        float vow = build != null ? build.VowBonus(id) + (build.Teaches(StyleId.Brawler, id) ? 0.1f : 0f) : 0f;
+        return (1f + Rank(id) * 0.07f) * (1f + Depth * 0.04f) * (1f + vow);
+    }
+
+    public float DrainMultiplier(string id)
+    {
+        float vow = BodySystem.Instance != null ? BodySystem.Instance.VowBonus(id) : 0f;
+        return (1f - Rank(id) * 0.06f) * (1f - vow * 0.5f);
+    }
     public bool HasDeepSpecial(string id) => Rank(id) >= 2;    // The special grows into its second shape.
     public bool CanAwaken(string id) => Rank(id) >= MaxRank;
 
@@ -177,7 +193,9 @@ public sealed class MassProgression : MonoBehaviour
     public void OnEnemyDefeated(string enemyName)
     {
         string name = enemyName.ToUpperInvariant();
-        AddMass(name.Contains("BRUTE") ? 40 : name.Contains("WARDEN") ? 32 : name.Contains("LAMPFLY") ? 8 : 14);
+        AddMass(name.Contains("APEX") ? 160 : name.Contains("ELITE") ? 90 : name.Contains("HUNTER") ? 45 : name.Contains("BRUTE") ? 40 : name.Contains("WARDEN") ? 32 : name.Contains("LAMPFLY") ? 8 : 14);
+        int seals = name.Contains("APEX") ? 3 : name.Contains("ELITE") ? 2 : name.Contains("HUNTER") ? 1 : 0;
+        if (seals > 0) AddSeals(seals);
         AddTrust(25);
         if (BodySystem.Instance != null) BodySystem.Instance.OnEnemyDefeated();
     }
@@ -191,13 +209,14 @@ public sealed class MassProgression : MonoBehaviour
         AddTrustTo(forms.CurrentForm.id, amount);
     }
 
-    private void AddTrustTo(string id, int amount)
+    public void AddTrustTo(string id, int amount)
     {
         BeingEntry entry = Entry(id);
         if (entry == null || !entry.bound) return;
 
         int before = Rank(id);
         if (BodySystem.Instance != null && BodySystem.Instance.Style.Id == StyleId.Choir) amount += amount / 2;
+        if (BodySystem.Instance != null && BodySystem.Instance.VowBonus(id) > 0f) amount += Mathf.Max(1, amount / 4);
         entry.trust = Mathf.Min(RankAt[MaxRank], entry.trust + amount);
         if (Rank(id) > before)
         {
@@ -209,6 +228,22 @@ public sealed class MassProgression : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- Spending
+
+    public void AddSeals(int amount)
+    {
+        data.seals += amount;
+        Announced?.Invoke(amount == 1 ? "+1 Seal" : "+" + amount + " Seals");
+        Changed?.Invoke();
+    }
+
+    public bool TrySpendSeals(int amount)
+    {
+        if (amount < 0 || amount > data.seals) return false;
+
+        data.seals -= amount;
+        Changed?.Invoke();
+        return true;
+    }
 
     public bool TrySpendMass(int amount)
     {
@@ -254,15 +289,19 @@ public sealed class MassProgression : MonoBehaviour
         if (coreMass <= 0) return;
 
         data.pendingCore = 0;
+        string place = data.pendingPlace;
+        data.pendingPlace = null;
         if (keep)
         {
             data.kept++;
+            if (!string.IsNullOrEmpty(place)) data.taken.Add(place + ":" + coreMass);
             AddMass(coreMass, "You kept the core.");
         }
         else
         {
             data.givenBack++;
             AddMass(coreMass / 4, "The dark goes home.");
+            Free(place);
             foreach (BeingEntry entry in data.beings) AddTrustTo(entry.id, 120);
             if (level != null) level.AddHope(60);
         }
@@ -295,9 +334,45 @@ public sealed class MassProgression : MonoBehaviour
         return true;
     }
 
-    public void OfferCore(int coreMass)
+    /// <summary>A place came back to life. (place)</summary>
+    public event Action<string> Freed;
+
+    public bool IsFreed(string place) => data.freed.Contains(place);
+
+    private void Free(string place)
+    {
+        if (string.IsNullOrEmpty(place) || data.freed.Contains(place)) return;
+
+        data.freed.Add(place);
+        Freed?.Invoke(place);
+    }
+
+    /// <summary>What it would cost to give back a core that was kept. Zero when there is nothing to return.</summary>
+    public int Owed(string place)
+    {
+        string entry = data.taken.Find(t => t.StartsWith(place + ":"));
+        return entry != null && int.TryParse(entry.Substring(place.Length + 1), out int mass) ? mass : 0;
+    }
+
+    /// <summary>It is never too late to put it back.</summary>
+    public bool Repay(string place)
+    {
+        int owed = Owed(place);
+        if (owed <= 0 || !TrySpendMass(owed)) return false;
+
+        data.taken.RemoveAll(t => t.StartsWith(place + ":"));
+        data.kept--;
+        data.givenBack++;
+        Announced?.Invoke("The dark goes home.");
+        Free(place);
+        if (level != null) level.AddHope(60);
+        return true;
+    }
+
+    public void OfferCore(int coreMass, string place)
     {
         data.pendingCore += coreMass;
+        data.pendingPlace = place;
         Changed?.Invoke();
     }
 
@@ -322,6 +397,8 @@ public sealed class MassProgression : MonoBehaviour
     {
         data = saved ?? new MassData();
         data.beings ??= new List<BeingEntry>();
+        data.freed ??= new List<string>();
+        data.taken ??= new List<string>();
         foreach (BeingInfo being in Beings)
         {
             if (Entry(being.Id) == null) data.beings.Add(new BeingEntry { id = being.Id, bound = being.Cost == 0 });

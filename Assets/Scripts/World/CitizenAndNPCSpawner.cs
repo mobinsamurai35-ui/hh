@@ -296,7 +296,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     public void Interact(GameObject actor)
     {
         Face(actor.transform.position - transform.position);
-        Say(spawner.TryKindle(transform.position) ? "CHEESE! This is SO going online!" : "Phone's still saving!");
+        Say(spawner.TryKindle(transform.position) ? "Oh. It's warm. I forgot it was warm." : "Not yet. Rest your hands.");
     }
 
     private void Update()
@@ -320,7 +320,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
 
         Face(target - transform.position);
         transform.position = Vector3.MoveTowards(transform.position, target,
-            speed * (fleeing ? 2.5f : 1f) * Time.deltaTime);
+            speed * (fleeing ? 2.5f : DistrictLife.IsAlive(CityMap.DistrictAt(transform.position)) ? 1f : 0.55f) * Time.deltaTime);
         if ((transform.position - target).sqrMagnitude < 0.04f)
         {
             target = (target - from).sqrMagnitude < 0.04f ? to : from;
@@ -339,10 +339,19 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         Say(Pick(form, huge));
     }
 
-    private static string Pick(string form, bool huge)
+    private string Pick(string form, bool huge)
     {
         string[] lines;
-        if (form == "Kian")
+        CityDistrict district = CityMap.DistrictAt(transform.position);
+        if (form == "Kian" && !DistrictLife.IsAlive(district))
+        {
+            lines = new[] { "The trees stopped first. Then the crows.", "I sleep all day and wake up tired.", "They took something. I can't say what. I just miss it." };
+        }
+        else if (form == "Kian" && district != CityDistrict.Core)
+        {
+            lines = new[] { "Listen. Birds!", "My tree has leaves again. You did that?", "I walked to work. I WALKED!" };
+        }
+        else if (form == "Kian")
         {
             lines = new[] { "That's the boy who weighs nothing.", "You fixed the lamp on my street!", "Is it true they talk to you?" };
         }

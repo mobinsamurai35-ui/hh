@@ -27,6 +27,8 @@ public sealed class BodyData
     public int[] mastery = new int[6];
     public List<string> owned = new List<string>();
     public List<string> installed = new List<string>();
+    public List<string> nodes = new List<string>();
+    public List<string> vows = new List<string>();   // "style:being"
 }
 
 /// <summary>
@@ -34,7 +36,7 @@ public sealed class BodyData
 /// Going over the Strain limit is allowed: more damage, less life.
 /// </summary>
 [DisallowMultipleComponent]
-public sealed class BodySystem : MonoBehaviour
+public sealed partial class BodySystem : MonoBehaviour
 {
     public const int MaxMastery = 10;
     public const int MaxOverload = 4;
@@ -72,7 +74,7 @@ public sealed class BodySystem : MonoBehaviour
         Graft("pillar_legs", "Pillar Legs", GraftSlot.Legs, StyleId.Colossus, 1, 100, 50, 2, "Much harder to stagger", m => m.Toughness += 25f)
     };
 
-    private static readonly int[] MasteryAt = { 0, 30, 80, 150, 250, 380, 540, 740, 980, 1260, 1600 };
+    private static readonly int[] MasteryAt = { 0, 40, 120, 260, 480, 800, 1250, 1850, 2650, 3700, 5000 };
 
     private BodyData data = new BodyData();
     private ActionPlayerController player;
@@ -169,7 +171,7 @@ public sealed class BodySystem : MonoBehaviour
         data.style = (int)id;
         momentum = 0f;
         Rebuild();
-        Announced?.Invoke("Style: " + Style.Name);
+        Announced?.Invoke(Style.Name + "  -  " + Title);
     }
 
     public void Practise(int amount)
@@ -180,7 +182,8 @@ public sealed class BodySystem : MonoBehaviour
         int now = Mastery(id);
         if (now == before) return;
 
-        string gained = now == FinisherMastery ? "  New finisher!" : now == PerkMastery ? "  " + Style.PerkText + "." : string.Empty;
+        string gained = now == FinisherMastery ? "  New finisher!  You are called " + Title + "." : now == PerkMastery ? "  " + Style.PerkText + ".  You are called " + Title + "."
+            : now == MaxMastery ? "  You are called " + Title + "." : string.Empty;
         Announced?.Invoke(Style.Name + " mastery " + now + "." + gained);
         Rebuild();
     }
@@ -269,6 +272,7 @@ public sealed class BodySystem : MonoBehaviour
         BodyMods mods = new BodyMods();
         StyleInfo style = Style;
         style.Apply(mods);
+        ApplyTree(mods);
 
         Strain = 0;
         foreach (string id in data.installed)
@@ -324,11 +328,13 @@ public sealed class BodySystem : MonoBehaviour
     }
 
     /// <summary>Multiplier for the swing being dealt right now.</summary>
-    public float BlowMultiplier => Time.time < riposteUntil ? 2f : 1f;
+    public float BlowMultiplier => (Time.time < riposteUntil ? 2f : 1f) *
+        (Mods.Has(BodyPerk.RedHour) && player != null && player.HealthNormalized < 0.34f ? 1.2f : 1f);
 
     private void OnDodge()
     {
         Practise(3);
+        if (Mods.Has(BodyPerk.EmptySheath)) riposteUntil = Time.time + 2f;
         if (!Mods.Has(BodyPerk.Afterimage)) return;
 
         Vector3 at = player.transform.position;
@@ -429,6 +435,8 @@ public sealed class BodySystem : MonoBehaviour
         data = saved ?? new BodyData();
         data.owned ??= new List<string>();
         data.installed ??= new List<string>();
+        data.nodes ??= new List<string>();
+        data.vows ??= new List<string>();
         if (data.mastery == null || data.mastery.Length != FightStyles.All.Length)
         {
             int[] mastery = new int[FightStyles.All.Length];
@@ -437,6 +445,7 @@ public sealed class BodySystem : MonoBehaviour
         }
 
         data.style = Mathf.Clamp(data.style, 0, FightStyles.All.Length - 1);
+        data.nodes.RemoveAll(id => TechTree.Find(id) == null);
         data.installed.RemoveAll(id => Find(id) == null || !data.owned.Contains(id));
         Rebuild();
     }

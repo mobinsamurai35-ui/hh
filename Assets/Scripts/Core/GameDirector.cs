@@ -552,7 +552,8 @@ public sealed class GameDirector : MonoBehaviour
         if (sound == null) return;
 
         bool rivalFight = rival != null && rival.State == RivalEncounterAI.RivalState.Hostile;
-        bool bossFight = Time.time < bossMusicUntil && player != null && !player.IsDead;
+        bool hunted = WeightHunt.Instance != null && WeightHunt.Instance.IsHunting;
+        bool bossFight = (hunted || Time.time < bossMusicUntil) && player != null && !player.IsDead;
         sound.SetBattleMusic(rivalFight ? "rival_battle" : bossFight ? "boss" : null);
     }
 

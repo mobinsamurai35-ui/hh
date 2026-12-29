@@ -7,11 +7,12 @@
 | LMB / RMB / MMB | attack / guard and parry / lock-on |
 | Ctrl or Space | roll (Space climbs and C descends while flying) |
 | Z | next fighting style |
+| C | call beings to fight beside you (on foot), again to send them home |
 | Hold X + W A S D | write a sign, let go to cast |
 | E / Q | being's ability / special |
 | Tab / T | being wheel / return to yourself |
 | U or R | awaken (needs trust 5) |
-| P | body: styles, grafts, signs, beings |
+| P | body: styles, tree, grafts, signs, beings and vows |
 | K J M B | skills, bonds, map, being roster |
 | I / H | talk / gift |
 | V / Y | open the Ember Rift (level 5) / Sable follows or holds |
@@ -27,14 +28,18 @@
 | D D S | Binding Coil | Slate |
 | W W S | Falling Lamp | Slate |
 | A D A | Hollow Twin | Ink |
-| S A S D | Event Horizon | Pitch, Signhand |
-| W A S D | Ninefold Night | Abyss, Signhand |
+| S A S D | Event Horizon | Pitch, Shinobi |
+| W A S D | Ninefold Night | Abyss, Shinobi |
 
 ## Test first
 
-1. Each of the six styles: do swings land when they look like they land? Is Colossus too slow or Swift too safe?
+1. Each of the six styles: do swings land when they look like they land? Is Titan too slow or Phantom too safe?
 2. Write a sign while enemies are close. Get hit halfway: the sign must break and movement must return.
-3. Buy a graft, overload past the Strain limit, check that max health drops, save, reload.
-4. Finish chapter 4 and check that the core choice opens after the fight.
-5. Finish chapter 8 once keeping cores and once giving them back: two endings.
-6. Check the P page at 1920x1080 and 1280x720 for text that overlaps.
+3. P > BEINGS: vow to a being, then press C on foot. It should follow, pick fights, and leave when its time is up.
+4. Carry 150 unspent Mass for about 8 minutes: a warning, then hunters. Spend it during the warning: the trail goes cold.
+5. Finish chapter 4 and choose GIVE IT BACK while standing in Lantern Park. Leaves, grass, lamps, crows and cats should
+   recover outward from the middle, and The Greenhouse should open.
+6. Do it again with KEEP IT. The park stays grey, and its middle offers "Give the core back" for the same Mass.
+7. Save and reload in both cases: no wave, just the right state.
+8. P > TREE at 1920x1080 and 1280x720: 35 cells, check for text that overlaps.
+9. Frame rate in Lantern Park. Trees now have about 2,000 triangles each up close.

@@ -16,8 +16,8 @@ from sculpt_kit import Clay, ball, cracks, fbm, lathe, limb, normals, relax, rou
 
 
 def sculpt(voxel):
-    c = Clay((-1.32, -0.62, -0.02), (1.32, 0.62, 2.68), voxel)
-    # Legs: short, planted, built to carry a bell.
+    c = Clay((-1.32, -0.62, -0.02), (1.32, 0.62, 2.80), voxel)
+    # Legs: short, planted, built to carry the weight.
     c.both(lambda s: limb((s * .23, .05, 1.06), (s * .35, -.03, .62), .205, .135), .06)
     c.both(lambda s: limb((s * .35, -.03, .62), (s * .37, .05, .17), .125, .085), .05)
     c.both(lambda s: ball((s * .30, -.10, .84), (.115, .10, .21), (0, s * 14, 0)), .05)      # quad
@@ -29,14 +29,18 @@ def sculpt(voxel):
     c.both(lambda s: limb((s * .365, -.10, .52), (s * .375, -.035, .20), .038, .03), .04)    # shin bone
     c.both(lambda s: limb((s * .37, .12, .085), (s * .39, -.17, .085), .098, .098), .06)     # foot
     c.both(lambda s: ball((s * .375, -.02, .16), (.10, .15, .09)), .06)                      # instep
-    for i, x in enumerate((.305, .395, .478)):
-        c.both(lambda s: limb((s * x, -.22, .072), (s * (x + (i - 1) * .018), -.355, .055), .058, .05), .022)
-        c.both(lambda s: ball((s * (x + (i - 1) * .02), -.392, .067), (.03, .028, .026)), .010)
+    for i, x in enumerate((.292, .388, .480)):   # Three stout toes: a joint, a knuckle, a bed for the nail.
+        turn = (i - 1) * .030
+        c.both(lambda s: limb((s * x, -.215, .098), (s * (x + turn), -.325, .088), .053, .046), .014)
+        c.both(lambda s: limb((s * (x + turn), -.325, .088), (s * (x + turn * 1.6), -.392, .056), .046, .043), .010)
+        c.both(lambda s: ball((s * (x + turn), -.322, .112), (.036, .034, .028)), .012)
+    for x in (.338, .438):
+        c.both(lambda s: limb((s * x, -.235, .135), (s * x, -.36, .11), .007, .012), .014, True)
     # Pelvis and belly wall under the open ribs.
     c.add(ball((0, .05, 1.06), (.37, .25, .17)), .07)
     c.add(ball((0, -.05, 1.12), (.25, .16, .10)), .06)
     c.both(lambda s: ball((s * .21, .20, 1.02), (.16, .15, .16)), .06)
-    # Two pillars of muscle and a spine carry the yoke; the middle stays open for the bell.
+    # Two pillars of muscle and a spine carry the yoke; the middle stays open for the heart.
     c.both(lambda s: limb((s * .24, .19, 1.12), (s * .34, .20, 1.58), .095, .085), .07)
     c.both(lambda s: limb((s * .34, .20, 1.58), (s * .46, .15, 1.98), .085, .15), .08)
     c.both(lambda s: limb((s * .13, .27, 1.15), (s * .16, .29, 1.98), .07, .10), .05)
@@ -52,18 +56,30 @@ def sculpt(voxel):
     c.cut(limb((0, -.27, 2.10), (0, -.24, 1.90), .014, .020), .05)
     c.add(limb((0, .06, 2.16), (0, -.09, 2.31), .165, .135), .07)
     c.both(lambda s: limb((s * .035, -.085, 2.13), (s * .115, -.05, 2.33), .034, .030), .05)
-    # Head: heavy brow, deep eyes, broad jaw.
-    c.add(ball((0, -.13, 2.41), (.150, .185, .165)), .05)
-    c.add(ball((0, -.215, 2.315), (.122, .118, .088)), .045)
-    c.add(ball((0, -.305, 2.275), (.062, .04, .042)), .03)
-    c.both(lambda s: limb((s * .022, -.318, 2.418), (s * .115, -.262, 2.432), .030, .028), .022)
-    c.both(lambda s: ball((s * .088, -.262, 2.352), (.045, .038, .032)), .025)
-    c.both(lambda s: ball((s * .060, -.327, 2.388), (.036, .032, .019)), .012, True)
-    c.add(limb((0, -.318, 2.405), (0, -.350, 2.345), .017, .026), .018)
-    c.both(lambda s: ball((s * .020, -.343, 2.337), (.016, .015, .012)), .010)
-    c.cut(limb((-.052, -.325, 2.293), (0, -.352, 2.298), .006, .007), .010)
-    c.cut(limb((.052, -.325, 2.293), (0, -.352, 2.298), .006, .007), .010)
-    c.both(lambda s: ball((s * .142, -.10, 2.38), (.018, .038, .048)), .012)
+    # Head: a giant's. Small skull, heavy brow, and a jaw wider than the forehead. Mouth shut.
+    c.add(ball((0, -.115, 2.475), (.148, .180, .158)), .05)
+    c.add(ball((0, -.060, 2.420), (.150, .150, .130)), .05)                                       # back of the skull into the neck
+    c.add(limb((-.112, -.262, 2.512), (.112, -.262, 2.512), .036, .036), .030)                    # one long brow
+    c.both(lambda s: ball((s * .060, -.292, 2.512), (.052, .030, .024), (0, s * 7, 0)), .020)
+    c.both(lambda s: ball((s * .104, -.252, 2.430), (.050, .042, .034)), .028)                    # cheekbone
+    c.both(lambda s: ball((s * .063, -.312, 2.466), (.034, .034, .019)), .014, True)              # eye socket
+    c.add(limb((0, -.296, 2.485), (0, -.330, 2.420), .021, .031), .020)                           # broad flat nose
+    c.both(lambda s: ball((s * .026, -.322, 2.410), (.019, .020, .015)), .012)
+    c.add(ball((0, -.232, 2.360), (.118, .098, .066)), .035)                                      # upper lip and muzzle
+    c.both(lambda s: ball((s * .146, -.092, 2.372), (.040, .074, .088), (-14, 0, 0)), .035)       # corner of the jaw, below the ear
+    c.both(lambda s: limb((s * .152, -.100, 2.318), (s * .098, -.262, 2.268), .058, .060), .032)  # the long side of it
+    c.add(ball((0, -.262, 2.262), (.122, .078, .062)), .035)                                      # chin, square and forward
+    c.both(lambda s: ball((s * .052, -.318, 2.256), (.046, .030, .040)), .026)
+    c.cut(ball((0, -.352, 2.250), (.008, .020, .030)), .020)                                      # the cleft
+    c.add(limb((-.056, -.326, 2.318), (.056, -.326, 2.318), .017, .017), .016)                    # lower lip
+    c.cut(limb((-.082, -.312, 2.338), (0, -.346, 2.343), .0055, .0065), .010)                     # a shut mouth, turned down
+    c.cut(limb((.082, -.312, 2.338), (0, -.346, 2.343), .0055, .0065), .010)
+    c.both(lambda s: ball((s * .156, -.070, 2.452), (.017, .036, .046), (0, 0, s * 18)), .012)    # small ears
+    # Shoulders: plates of the same black stone, stacked like slate and split at the edges.
+    for i, (x, z, w, d, lean) in enumerate(((.700, 2.205, .195, .235, 16), (.835, 2.135, .190, .245, 40), (.935, 2.000, .165, .225, 64), (.975, 1.865, .120, .185, 78))):
+        c.both(lambda s: ball((s * x, .065, z), (w, d, .040), (0, s * lean, 0)), .012)
+    c.both(lambda s: limb((s * .70, -.20, 2.25), (s * .84, -.03, 2.27), .008, .016), .012, True)
+    c.both(lambda s: limb((s * .90, .30, 2.12), (s * .93, .08, 2.18), .008, .016), .012, True)
     # Arms.
     c.both(lambda s: ball((s * .76, .07, 2.00), (.20, .20, .22)), .08)
     c.both(lambda s: limb((s * .78, .07, 1.92), (s * .935, .09, 1.50), .135, .115), .06)
@@ -93,7 +109,7 @@ def sculpt(voxel):
 def detail(v, t):
     """Pores, dried-clay cracks and long muscle fibres, pushed along the surface."""
     n = normals(v, t)
-    face = np.clip(1 - np.linalg.norm((v - (0, -.24, 2.36)) / (.20, .16, .18), axis=1), 0, 1) ** .5
+    face = np.clip(1 - np.linalg.norm((v - (0, -.26, 2.38)) / (.20, .15, .19), axis=1), 0, 1) ** .5
     hand = np.clip((1.05 - v[:, 2]) / .15, 0, 1) * (np.abs(v[:, 0]) > .8)
     calm = 1 - .75 * face - .45 * hand
     big = cracks(v, .115, 3, (1, 1, 1.35))
@@ -217,33 +233,30 @@ def ember_material():
 def iris_material():
     mat, nodes, links, shader = nodes_of("Toll Eye")
     shader.inputs["Base Color"].default_value = (.02, .01, .005, 1)
-    shader.inputs["Emission Color"].default_value = (1, .55, .18, 1)
-    shader.inputs["Emission Strength"].default_value = 9
+    shader.inputs["Emission Color"].default_value = (1, .42, .09, 1)
+    shader.inputs["Emission Strength"].default_value = 6
     return mat
 
 
 # ---------------------------------------------------------------- Assembly
 
 def metalwork(bronze, ember, eye):
-    # Shoulder bells, tipped outward. A thick lip and turned rings catch the light.
-    cap = [(0, .262), (.045, .262), (.062, .250), (.070, .236), (.115, .232), (.170, .205), (.208, .150), (.226, .085), (.233, .078),
-           (.238, .066), (.236, .052), (.246, .006), (.262, -.048), (.270, -.054), (.277, -.066), (.275, -.080), (.300, -.122), (.312, -.140),
-           (.313, -.156), (.300, -.164), (.284, -.150), (.255, -.085), (.225, .040)]
+    # Shackles on both wrists, thick and plain, each with a lug where a chain used to run.
+    band = [(.118, .092), (.140, .094), (.152, .086), (.156, .070), (.150, .058), (.148, .0), (.150, -.058), (.156, -.070), (.152, -.086), (.140, -.094), (.118, -.092)]
     for s in (1, -1):
-        v, f = lathe(cap, 192, 7)
-        new_object(f"Shoulder Bell {s}", v, f, bronze, place((s * .775, .075, 2.02), (s * .50, 0, .87)))
-        v, f = lathe([(0, .052), (.020, .050), (.032, .034), (.026, .014), (.040, .004), (.055, .0), (.0555, -.01)], 48, 6)
-        new_object(f"Shoulder Crown {s}", v, f, bronze, place((s * .905, .075, 2.246), (s * .50, 0, .87)))
-        cuff = [(.108, .128), (.128, .134), (.141, .126), (.142, .112), (.133, .100), (.131, .050), (.139, .042), (.140, .030), (.133, .020), (.136, -.045),
-                (.148, -.088), (.160, -.100), (.163, -.114), (.154, -.126), (.136, -.122), (.112, -.09)]
-        v, f = lathe([(a * 1.09, b) for a, b in cuff], 144, 6)
-        new_object(f"Cuff {s}", v, f, bronze, place((s * .984, -.055, 1.185), (s * -.16, .46, .97)))
-    # Head: an open crown like the top of a bell, set well above the brow.
-    crown = [(0, .148), (.022, .148), (.034, .138), (.036, .120), (.050, .112), (.095, .100), (.135, .070), (.158, .028), (.164, .018), (.172, .008), (.173, -.004),
-             (.186, -.018), (.193, -.028), (.190, -.040), (.176, -.040), (.160, -.022), (.145, .015)]
-    v, f = lathe(crown, 160, 6)
-    v[:, 1] *= 1.16
-    new_object("Crown", v, f, bronze, place((0, -.115, 2.492), (0, .16, 1)))
+        v, f = lathe(band, 144, 6)
+        frame = place((s * .984, -.055, 1.185), (s * -.16, .46, .97))
+        new_object(f"Shackle {s}", v, f, bronze, frame)
+        q = np.arange(48) * 2 * math.pi / 48
+        ring = np.stack([np.cos(q) * .040, 0 * q, np.sin(q) * .040], 1)
+        v, f = tube(ring, [(.012 * math.cos(j * math.pi / 6), .012 * math.sin(j * math.pi / 6)) for j in range(12)], up=(0, 1, 0))
+        new_object(f"Lug {s}", v, f, bronze, frame @ Matrix.Translation((s * .172, 0, 0)))
+    # Toenails: blunt and thick, like roof slates.
+    for s in (1, -1):
+        for i, x in enumerate((.292, .388, .480)):
+            v, f = lathe([(0, .012), (.012, .0115), (.022, .008), (.026, .001), (.024, -.006), (0, -.008)], 40, 6)
+            v[:, 1] *= 1.15
+            new_object(f"Nail {s} {i}", v, f, bronze, place((s * (x + (i - 1) * .047), -.418, .082), (s * (i - 1) * .16, -.62, .78)))
     # Ribs: forged flat hoops, fixed into the spine, each with rivets.
     for i, (z, a, b, y) in enumerate(((1.285, .345, .30, .055), (1.455, .405, .335, .045), (1.625, .43, .35, .040), (1.795, .425, .335, .050))):
         angles = np.arange(160) * 2 * math.pi / 160
@@ -257,7 +270,7 @@ def metalwork(bronze, ember, eye):
             n = Vector((math.cos(w) / a, math.sin(w) / b, 0)).normalized()
             p = Vector((a * math.cos(w), y + b * math.sin(w), z + .022 * math.cos(w * 2))) + n * .0125
             new_object(f"Rivet {i}.{k}", v, f, bronze, place(p, n))
-    # Two standing straps tie the hoops together, clear of the bell.
+    # Two standing straps tie the hoops together, clear of the heart.
     for s in (1, -1):
         w = math.radians(-90 + s * 50)
         path = [(a * math.cos(w), y + b * math.sin(w), z) for z, a, b, y in ((1.20, .335, .29, .055), (1.285, .357, .312, .055), (1.455, .417, .347, .045),
@@ -267,12 +280,21 @@ def metalwork(bronze, ember, eye):
         fine = np.stack([np.interp(q, range(6), fine[d]) for d in range(3)], 1)
         v, f = tube(fine, rounded(.046, .014, .006), False, (math.cos(w), math.sin(w), 0))
         new_object(f"Strap {s}", v, f, bronze)
-    # The bell inside: an ember-hot clapper on a forged stem.
-    v, f = lathe([(0, .16), (.022, .158), (.026, .13), (.018, .10), (.030, .075), (.072, .045), (.112, -.010), (.128, -.065), (.115, -.118), (.070, -.150), (.030, -.166),
-                  (.022, -.185), (0, -.192)], 128, 7)
-    new_object("Clapper", v, f, ember, place((0, .045, 1.53), (0, 0, 1)))
-    v, f = lathe([(.0, .30), (.017, .30), (.017, .20), (.024, .19), (.024, .17), (.017, .16), (.016, .0), (0, 0)], 48, 3)
-    new_object("Stem", v, f, bronze, place((0, .045, 1.67), (0, 0, 1)))
+    # The heart: an ember the size of a head, caught in the cage. Strands hold it to the spine and yoke.
+    clay = Clay((-.22, -.20, 1.32), (.22, .30, 1.84), .0055)
+    clay.add(ball((0, .035, 1.555), (.128, .115, .135)), .03)
+    clay.add(ball((.045, .010, 1.625), (.085, .085, .080)), .03)
+    clay.add(ball((-.055, .030, 1.610), (.070, .080, .078)), .03)
+    clay.add(ball((.015, .030, 1.440), (.070, .070, .080)), .04)
+    v, t = clay.mesh()
+    v = relax(v, t)
+    v = v + normals(v, t) * (.010 * fbm(v, .07, 4, 9) - .010 * cracks(v, .055, 5))[:, None]
+    new_object("Heart", v, t, ember)
+    for k, (a, b) in enumerate((((.04, .06, 1.68), (.13, .16, 1.96)), ((-.05, .07, 1.68), (-.14, .17, 1.95)), ((0, .12, 1.56), (.02, .30, 1.60)), ((.02, .10, 1.44), (-.03, .30, 1.36)))):
+        q = np.linspace(0, 1, 28)[:, None]
+        path = np.array(a) * (1 - q) + np.array(b) * q + np.array([(.018, 0, 0)]) * np.sin(q * 9 + k)
+        v, f = tube(path, [(.013 * math.cos(j * math.pi / 6), .013 * math.sin(j * math.pi / 6)) for j in range(12)], False)
+        new_object(f"Strand {k}", v, f, bronze)
     # Belt of heavy links, sagging at the front.
     count = 30
     for k in range(count):
@@ -288,7 +310,7 @@ def metalwork(bronze, ember, eye):
         frame = Matrix((along, outward.cross(along), outward)).transposed().to_4x4()
         new_object(f"Link {k}", v, f, bronze, Matrix.Translation(p) @ frame @ Matrix.Rotation(math.radians(24 if k % 2 else -52), 4, "X"))
     for s in (1, -1):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.0195, location=(s * .060, -.300, 2.388))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=.0185, location=(s * .062, -.288, 2.466), scale=(1.2, .8, .62), rotation=(0, math.radians(s * 14), 0))
         bpy.context.object.data.materials.append(eye)
         bpy.ops.object.shade_smooth()
 
@@ -315,7 +337,9 @@ if __name__ == "__main__":
     out = pathlib.Path(args[0])
     out.mkdir(parents=True, exist_ok=True)
     build(float(args[1]) if len(args) > 1 else .006)
-    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v02_black.blend"))
-    portrait(str(out / "tollwarden_black.png"), (0, 0, 1.28), 6.4, 26, (900, 1100))
+    bpy.ops.wm.save_as_mainfile(filepath=str(out / "tollwarden_v05.blend"))
+    portrait(str(out / "tollwarden_v05.png"), (0, 0, 1.32), 6.6, 26, (900, 1100))
+    portrait(str(out / "tollwarden_v05_head.png"), (0, -.12, 2.40), 2.3, 32, (800, 700), height=.02)
+    portrait(str(out / "tollwarden_v05_foot.png"), (.36, -.12, .22), 2.2, 24, (800, 560), height=.30)
     sys.stdout.flush()
     os._exit(0)   # bpy as a module can hang while shutting down.

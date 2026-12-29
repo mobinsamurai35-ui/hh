@@ -635,12 +635,16 @@ public sealed class CityBuilder : MonoBehaviour
 
         LampHUD hud = new GameObject("HUD").AddComponent<LampHUD>();
         new GameObject("DialMenu").AddComponent<GuestWheelUI>();
-        new GameObject("Systems", typeof(MassProgression), typeof(BodySystem), typeof(LevelSystem), typeof(RelationshipSystem), typeof(QuestAndStoryManager),
+        new GameObject("Systems", typeof(MassProgression), typeof(BodySystem), typeof(SummonSystem), typeof(WeightHunt), typeof(LevelSystem), typeof(RelationshipSystem), typeof(QuestAndStoryManager),
             typeof(FoodStallsAndBuffs), typeof(SaveManager), typeof(AudioManager), typeof(AtmosphereAndWeather),
             typeof(FullMenusUI), typeof(WorldUI), typeof(GameDirector));
         new GameObject("Navigator").AddComponent<CityNavigatorUI>();
         SpawnWorldSystems(player);
-        if (buildWholeCity) new GameObject("DistrictPatrols").AddComponent<DistrictPatrols>();
+        if (buildWholeCity)
+        {
+            new GameObject("DistrictPatrols").AddComponent<DistrictPatrols>();
+            new GameObject("Wildlife").AddComponent<Wildlife>();
+        }
 
         Color human = new Color(0.12f, 0.6f, 0.25f);
         forms.FormChanged += form => body.SetColor("_BaseColor", form.id == "human" ? human : form.color);

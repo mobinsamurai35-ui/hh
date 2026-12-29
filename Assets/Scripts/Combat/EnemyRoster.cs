@@ -22,6 +22,7 @@ public sealed class EnemyProfile
     public float Hold;            // Up to this much extra delay on a windup, to catch early rolls.
     public float LightDamage;
     public float HeavyDamage;
+    public bool Hunts;            // Knows where the hero is and does not give up easily.
 }
 
 /// <summary>The Salvage Court: scavengers who strip crashed ships and wear what they find. Original to this game.</summary>

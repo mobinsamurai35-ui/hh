@@ -245,7 +245,13 @@ public sealed class LevelSystem : MonoBehaviour
             health = (100f + health) * mods.HealthScale - 100f;   // Overload eats into the whole bar.
             speed *= mods.MoveSpeed;
             drain *= mods.Drain;
-            if (forms != null && forms.IsTransformed) abilityDamage = mods.BeingPower;
+            if (forms != null && forms.IsTransformed)
+            {
+                string being = forms.CurrentForm.id;
+                abilityDamage = mods.BeingPower;
+                if (BodySystem.Instance.Teaches(StyleId.Swift, being)) speed *= 1.1f;
+                if (BodySystem.Instance.Teaches(StyleId.Colossus, being)) health += 40f;
+            }
         }
 
         if (forms != null && forms.IsAwakened)

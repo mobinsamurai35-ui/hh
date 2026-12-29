@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Signs: hold X, write a short word with W A S D, let go to speak it. The hero stands still while writing,
-/// so every sign is a risk. Anyone can write two or three; four-letter words belong to the Signhand.
+/// so every sign is a risk. Anyone can write two or three; four-letter words belong to the Shinobi.
 /// </summary>
 public sealed partial class GuestAbilityController
 {
@@ -90,11 +90,12 @@ public sealed partial class GuestAbilityController
         signs.Add(new SignInfo { Word = word, Name = spell.Name, Effect = effect, Depth = depth, Spell = spell });
     }
 
-    /// <summary>True when the hero is deep enough, and a Signhand if the word has four letters.</summary>
+    /// <summary>True when the hero is deep enough, and a Shinobi if the word has four letters.</summary>
     public bool Knows(SignInfo sign)
     {
         int depth = MassProgression.Instance != null ? MassProgression.Instance.Depth : 0;
-        bool signhand = BodySystem.Instance != null && BodySystem.Instance.Style.Id == StyleId.Signhand;
+        bool signhand = BodySystem.Instance != null && (BodySystem.Instance.Style.Id == StyleId.Signhand ||
+                                                     BodySystem.Instance.Mods.Has(BodyPerk.FourSigns));
         return depth >= sign.Depth && (sign.Word.Length < 4 || signhand);
     }
 
@@ -161,7 +162,7 @@ public sealed partial class GuestAbilityController
     {
         if (!Knows(sign))
         {
-            AbilityFailed?.Invoke(sign.Word.Length >= 4 ? "Only a Signhand can hold four signs" : "Not deep enough");
+            AbilityFailed?.Invoke(sign.Word.Length >= 4 ? "Only a Shinobi can hold four signs" : "Not deep enough");
             return;
         }
 
@@ -178,7 +179,7 @@ public sealed partial class GuestAbilityController
             return;
         }
 
-        signReadyAt[sign.Word] = Time.time + sign.Spell.Cooldown;
+        signReadyAt[sign.Word] = Time.time + sign.Spell.Cooldown * mods.SignHaste;
         Ability spell = Scaled(sign.Spell, mods.SignPower);
         AbilitySfxRequested?.Invoke("sign:" + sign.Word.ToLowerInvariant());
         Perform(spell);

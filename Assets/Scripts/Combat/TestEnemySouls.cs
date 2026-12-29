@@ -130,6 +130,12 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         crushChance = next.HeavyChance;
         maxCombo = Mathf.Max(1, next.MaxCombo);
         hold = next.Hold;
+        if (next.Hunts)
+        {
+            aggroRange = 70f;
+            leashRange = 100f;
+        }
+
         heavyAlwaysStaggers = next.Poise < 100f;   // Heavies have to be worn down.
         slash.windup = next.LightWindup;
         slash.damage = next.LightDamage;

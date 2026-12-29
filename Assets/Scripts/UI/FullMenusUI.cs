@@ -374,8 +374,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         if (shop == null || level == null) return;
 
-        string heading = venue == ShopVenue.CloudCup ? "CLOUD CUP"
-            : venue == ShopVenue.ThirdRail ? "THIRD RAIL DINER" : "YUN'S TEA CART";
+        string heading = FoodStallsAndBuffs.NameOf(venue).ToUpperInvariant();
         Prepare(heading, UITheme.Pink, "CASH  $" + level.Money + "        " + message);
 
         float y = 190f;

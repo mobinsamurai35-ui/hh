@@ -35,6 +35,7 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         public int Xp;
         public int Mass;
         public int Core;           // Mass in the boss's core, offered to the player as a choice.
+        public string Place;       // The district that core was taken from.
         public string Graft;       // Given when the chapter ends.
         public string Speaker;     // Who talks when the chapter ends.
         public string[] Lines;
@@ -67,15 +68,15 @@ public sealed class QuestAndStoryManager : MonoBehaviour
             Speaker = "Adaeze", Lines = new[] {
                 "I was dismissed for counting. The city loses a little dark every night, and the palace gains exactly that much.",
                 "Take the Arc Lamp. It only points at what is there. For the Court, that is an insult." } },
-        new Chapter { Title = "Going, Going", Objective = "Defeat the Auctioneer", Boss = "AUCTIONEER", Money = 60, Xp = 350, Mass = 120, Core = 260 },
+        new Chapter { Title = "Going, Going", Objective = "Defeat the Auctioneer", Boss = "AUCTIONEER", Money = 60, Xp = 350, Mass = 120, Core = 260, Place = "Gardens" },
         new Chapter { Title = "Under Ilse's Lamp", Objective = "Talk to Ilse", ChatWith = "ilse", Money = 20, Xp = 150, Mass = 60, Graft = "basalt_skin",
             Speaker = "Ilse", Lines = new[] {
                 "Dark can be worked, like iron. A finger here, a nerve there. I call them grafts.",
                 "Your body has a limit. I will let you go past it, because you will anyway. Expect to break sooner.",
                 "The first one is free. Press P when you want the rest." } },
-        new Chapter { Title = "Madame Latch Keeps Everything", Objective = "Defeat Madame Latch", Boss = "MADAME LATCH", Money = 80, Xp = 450, Mass = 180, Core = 420 },
-        new Chapter { Title = "The Appraiser Sets a Price", Objective = "Defeat the Appraiser", Boss = "APPRAISER", Money = 120, Xp = 700, Mass = 260, Core = 700 },
-        new Chapter { Title = "The Heaviest Man Alive", Objective = "Face the King", Boss = "KING", Money = 300, Xp = 1500, Mass = 600, Core = 1500 }
+        new Chapter { Title = "Madame Latch Keeps Everything", Objective = "Defeat Madame Latch", Boss = "MADAME LATCH", Money = 80, Xp = 450, Mass = 180, Core = 420, Place = "OldTown" },
+        new Chapter { Title = "The Appraiser Sets a Price", Objective = "Defeat the Appraiser", Boss = "APPRAISER", Money = 120, Xp = 700, Mass = 260, Core = 700, Place = "Uptown" },
+        new Chapter { Title = "The Heaviest Man Alive", Objective = "Face the King", Boss = "KING", Money = 300, Xp = 1500, Mass = 600, Core = 1500, Place = "Harbor" }
     };
 
     public static readonly SideQuest[] SideQuests =
@@ -250,7 +251,11 @@ public sealed class QuestAndStoryManager : MonoBehaviour
         if (growth != null)
         {
             growth.AddMass(done.Mass, done.Title);
-            if (done.Core > 0) growth.OfferCore(done.Core);
+            if (done.Core > 0)
+            {
+                growth.OfferCore(done.Core, done.Place);
+                growth.AddSeals(3);
+            }
         }
 
         if (done.Graft != null && BodySystem.Instance != null) BodySystem.Instance.Give(done.Graft);

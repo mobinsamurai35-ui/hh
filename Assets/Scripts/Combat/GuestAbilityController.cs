@@ -239,7 +239,11 @@ public sealed partial class GuestAbilityController : MonoBehaviour
             formManager.TryConsumeEnergy(energy);
         }
 
-        readyAt[key] = Time.time + ability.Cooldown;
+        float haste = 1f;
+        if (transformed && BodySystem.Instance != null &&
+            BodySystem.Instance.Teaches(special ? StyleId.Signhand : StyleId.Edge, formManager.CurrentForm.id)) haste = 0.75f;
+
+        readyAt[key] = Time.time + ability.Cooldown * haste;
         AbilitySfxRequested?.Invoke(key);
         Execute(ability, special);
         AbilityUsed?.Invoke(ability.Name, special);
@@ -676,7 +680,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         Being("palimpsest", pages, draft);
 
         Color bronze = Glow("tollwarden");
-        Ability peal = New("Peal", AbilityType.Cone, bronze, 20f, 1.4f, 3f);
+        Ability peal = New("Collect", AbilityType.Cone, bronze, 20f, 1.4f, 3f);
         peal.Range = 7f;
         Ability toll = New("Great Toll", AbilityType.Area, bronze, 25f, 9f, 10f);
         toll.Radius = 5f;

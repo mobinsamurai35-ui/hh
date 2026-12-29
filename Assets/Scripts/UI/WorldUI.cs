@@ -17,6 +17,8 @@ public sealed class WorldUI : MonoBehaviour
         public string Contact;
         public ShopVenue Venue;
         public bool Arcade;
+        public string Place;          // A heart that can be given its core back, or a shop that needs a living district.
+        public GameObject Marker;
         public Vector3 Position;
     }
 
@@ -102,6 +104,9 @@ public sealed class WorldUI : MonoBehaviour
         quests.SideQuestCompleted += OnSideQuest;
         if (MassProgression.Instance != null) MassProgression.Instance.Announced += Say;
         if (BodySystem.Instance != null) BodySystem.Instance.Announced += Say;
+        if (WeightHunt.Instance != null) WeightHunt.Instance.Announced += Say;
+        if (SummonSystem.Instance != null) SummonSystem.Instance.Failed += Say;
+        if (MassProgression.Instance != null) MassProgression.Instance.Freed += OnFreed;
         shop.Purchased += OnPurchased;
     }
 
@@ -124,6 +129,9 @@ public sealed class WorldUI : MonoBehaviour
         if (shop != null) shop.Purchased -= OnPurchased;
         if (MassProgression.Instance != null) MassProgression.Instance.Announced -= Say;
         if (BodySystem.Instance != null) BodySystem.Instance.Announced -= Say;
+        if (WeightHunt.Instance != null) WeightHunt.Instance.Announced -= Say;
+        if (SummonSystem.Instance != null) SummonSystem.Instance.Failed -= Say;
+        if (MassProgression.Instance != null) MassProgression.Instance.Freed -= OnFreed;
         if (rival != null) rival.BanterSpoken -= OnBanter;
         if (abilities != null)
         {
@@ -143,6 +151,17 @@ public sealed class WorldUI : MonoBehaviour
 
         string letters = word.Length == 0 ? "W  A  S  D" : string.Join("  ", word.ToCharArray());
         signText.text = sign == null ? letters : letters + "     <color=#FFD43B><b>" + sign.Name.ToUpperInvariant() + "</b></color>";
+    }
+
+    private void OnFreed(string place)
+    {
+        foreach (Spot spot in spots) if (spot.Place == place) Say(spot.Label + " is open.");
+        if (menus == null) return;
+
+        foreach (CityDistrict district in DistrictLife.Captive)
+        {
+            if (district.ToString() == place) menus.ShowDistrictBanner(CityMap.DistrictName(DistrictLife.HeartOf(district)) + " breathes");
+        }
     }
 
     private void OnUsePrompt(string value) => useText = value;
@@ -248,6 +267,11 @@ public sealed class WorldUI : MonoBehaviour
         AddVenue("Third Rail Diner", ShopVenue.ThirdRail, new Vector3(-9f, 0.2f, -20f), new Color(1f, 0.4f, 0.1f));
         AddVenue("Yun's Tea Cart", ShopVenue.TeaCart, new Vector3(-9f, 0.2f, 34f), Gold);
 
+        AddFreedShop(ShopVenue.Greenhouse, CityDistrict.Gardens, new Color(0.45f, 0.9f, 0.45f));
+        AddFreedShop(ShopVenue.KeyAndKettle, CityDistrict.OldTown, new Color(0.45f, 0.9f, 0.8f));
+        AddFreedShop(ShopVenue.NightBakery, CityDistrict.Uptown, new Color(1f, 0.75f, 0.4f));
+        AddFreedShop(ShopVenue.NetAndNoodle, CityDistrict.Harbor, new Color(1f, 0.45f, 0.35f));
+
         if (menus != null)
         {
             Vector3 arcade = new Vector3(9f, 0.2f, 26f);
@@ -280,7 +304,45 @@ public sealed class WorldUI : MonoBehaviour
         AddBeacon(label, position, color);
     }
 
-    private void AddBeacon(string label, Vector3 position, Color color)
+    /// <summary>A stall that appears once its district is alive again. Until then the same spot takes back the core.</summary>
+    private void AddFreedShop(ShopVenue venue, CityDistrict district, Color color)
+    {
+        string place = FoodStallsAndBuffs.PlaceOf(venue);
+        string label = FoodStallsAndBuffs.NameOf(venue);
+        Vector3 at = DistrictLife.HeartOf(district) + new Vector3(0f, 0f, -8.5f);
+        GameObject stall = AddBeacon(label, at, color);
+        Color black = new Color(0.05f, 0.05f, 0.07f);
+        Vector3 back = Vector3.back * 1.9f;
+        Prims.Part(stall.transform, "Cube", back + Vector3.up * 0.5f, new Vector3(3.4f, 1f, 0.7f), black);
+        Prims.Part(stall.transform, "Cube", back + new Vector3(0f, 1.02f, 0f), new Vector3(3.5f, 0.06f, 0.85f), color * 0.5f);
+        foreach (float x in new[] { -1.65f, 1.65f }) Prims.Part(stall.transform, "Cylinder", back + new Vector3(x, 1.25f, -0.9f), new Vector3(0.08f, 1.25f, 0.08f), black);
+        GameObject roof = Prims.Part(stall.transform, "Cube", back + new Vector3(0f, 2.55f, -0.3f), new Vector3(3.9f, 0.08f, 2.2f), color * 0.6f);
+        roof.transform.localRotation = Quaternion.Euler(9f, 0f, 0f);
+        foreach (float x in new[] { -1.1f, 0f, 1.1f }) Prims.Part(stall.transform, "Sphere", back + new Vector3(x, 2.25f, 0.45f), Vector3.one * 0.18f, color, 5f);
+        spots.Add(new Spot { Label = label, Venue = venue, Position = at, Place = place, Marker = stall });
+    }
+
+    private void RefreshFreedShops()
+    {
+        MassProgression growth = MassProgression.Instance;
+        foreach (Spot spot in spots)
+        {
+            if (spot.Marker != null) spot.Marker.SetActive(growth != null && growth.IsFreed(spot.Place));
+        }
+    }
+
+    /// <summary>Handles a spot in a district that is still grey. True when it did.</summary>
+    private bool TryRepay(Spot near)
+    {
+        MassProgression growth = MassProgression.Instance;
+        if (near.Place == null || growth == null || growth.IsFreed(near.Place)) return false;
+
+        int owed = growth.Owed(near.Place);
+        if (owed > 0 && !growth.Repay(near.Place)) Say("It needs " + owed + " Mass. You carry " + growth.Mass + ".");
+        return true;
+    }
+
+    private GameObject AddBeacon(string label, Vector3 position, Color color)
     {
         GameObject root = new GameObject(label + " Marker");
         root.transform.position = position;
@@ -297,6 +359,7 @@ public sealed class WorldUI : MonoBehaviour
         text.fontSize = 64;
         text.characterSize = 0.06f;
         text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
+        return root;
     }
 
     private void AddPickups(string quest, Color color, params Vector3[] positions)
@@ -354,7 +417,12 @@ public sealed class WorldUI : MonoBehaviour
 
         foreach (Spot spot in spots)
         {
-            if ((spot.Position - player.transform.position).sqrMagnitude < 6.5f) return spot;
+            if ((spot.Position - player.transform.position).sqrMagnitude >= 6.5f) continue;
+
+            // A grey district has no shop. The spot matters only if its core was kept.
+            MassProgression growth = MassProgression.Instance;
+            if (spot.Place != null && (growth == null || (!growth.IsFreed(spot.Place) && growth.Owed(spot.Place) == 0))) continue;
+            return spot;
         }
 
         return null;
@@ -378,7 +446,10 @@ public sealed class WorldUI : MonoBehaviour
 
         if (near != null && keys.iKey.wasPressedThisFrame)   // G is the weather key.
         {
-            if (near.Contact != null)
+            if (TryRepay(near))
+            {
+            }
+            else if (near.Contact != null)
             {
                 if (!bonds.Chat(near.Contact, out _)) Say(near.Label + " is busy. Try again shortly.");
             }
@@ -426,12 +497,16 @@ public sealed class WorldUI : MonoBehaviour
     private void Refresh(Spot near)
     {
         levelNumber.text = level.Level.ToString();
+        RefreshFreedShops();
 
         StringBuilder text = new StringBuilder();
-        text.Append("<color=#FFD43B><b>").Append(level.RankName.ToUpperInvariant()).Append("</b></color>\n");
+        text.Append("<color=#FFD43B><b>").Append((BodySystem.Instance != null ? BodySystem.Instance.Title : level.RankName).ToUpperInvariant()).Append("</b></color>\n");
         text.Append('$').Append(level.Money).Append("    <color=#869E93>HOPE</color> ").Append(level.Hope);
         MassProgression growth = MassProgression.Instance;
         if (growth != null) text.Append("    <color=#B9A8FF>MASS</color> ").Append(growth.Mass);
+        int weight = WeightHunt.Instance != null ? WeightHunt.Instance.Weight : 0;
+        if (weight > 0)
+            text.Append(weight >= 3 ? "  <color=#FF5A5A>" : "  <color=#869E93>").Append(WeightHunt.WeightNames[weight]).Append("</color>");
         if (level.SkillPoints > 0) text.Append("    <color=#39FF14>K  ").Append(level.SkillPoints).Append(" SP</color>");
 
         status.text = text.ToString();
@@ -479,7 +554,10 @@ public sealed class WorldUI : MonoBehaviour
         promptPanel.SetActive(near != null && UISettings.IsVisible(UIElement.InteractPrompt));
         if (near != null)
         {
-            prompt.text = near.Contact != null
+            MassProgression mass = MassProgression.Instance;
+            bool grey = near.Place != null && mass != null && !mass.IsFreed(near.Place);
+            prompt.text = grey ? "I  Give the core back    " + mass.Owed(near.Place) + " Mass"
+                : near.Contact != null
                 ? "I  Talk to " + near.Label + "    H  Gift    Bond " + bonds.GetLevel(near.Contact) + "/5"
                 : "I  " + (near.Arcade ? "Play " : "Browse ") + near.Label;
         }
@@ -585,7 +663,7 @@ public sealed class WorldUI : MonoBehaviour
     private void BuildProgressCard()
     {
         Image card = UITheme.Card(canvas, UITheme.Ink);
-        UITheme.Pin(card, new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(360f, 92f));
+        UITheme.Pin(card, new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(470f, 92f));
         progressCard = card.gameObject;
 
         Vector2 left = new Vector2(0f, 0.5f);
@@ -597,7 +675,7 @@ public sealed class WorldUI : MonoBehaviour
 
         status = UITheme.Label(card.transform, string.Empty, 17, UITheme.White, TextAnchor.UpperLeft);
         status.lineSpacing = 1.15f;
-        UITheme.Pin(status, new Vector2(0f, 1f), new Vector2(96f, -16f), new Vector2(250f, 48f));
+        UITheme.Pin(status, new Vector2(0f, 1f), new Vector2(96f, -16f), new Vector2(362f, 48f));
 
         xpBar = UILiquidBar.Create(card.transform, "Experience", 244f, 10f, 1, 0);
         UITheme.Pin(xpBar, Vector2.zero, new Vector2(96f, 12f), new Vector2(244f, 10f));

@@ -538,7 +538,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         attackPressedAt = float.NegativeInfinity;
         ChangeState(State.Attack);
         BodySystem build = BodySystem.Instance;
-        scaled.Fill(data, build != null ? build.AttackSpeed : 1f, mods.Melee, mods.Poise, mods.Reach);
+        scaled.Fill(data, build != null ? build.AttackSpeed : 1f, mods.Melee, mods.HeavyDamage, mods.Poise, mods.Reach);
         attack = scaled;
         finisherLanded = false;
         comboIndex = index;

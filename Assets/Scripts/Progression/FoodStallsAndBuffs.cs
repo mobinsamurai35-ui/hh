@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public enum ShopVenue { CloudCup, ThirdRail, TeaCart }
+public enum ShopVenue { CloudCup, ThirdRail, TeaCart, Greenhouse, KeyAndKettle, NightBakery, NetAndNoodle }
 
 public enum BuffType { Speed, Damage, Chili, EnergySaver }
 
@@ -33,6 +33,33 @@ public sealed class FoodStallsAndBuffs : MonoBehaviour
 {
     public const float VipDiscount = 0.3f;
 
+    /// <summary>The place a shop belongs to, or null when it is always open.</summary>
+    public static string PlaceOf(ShopVenue venue)
+    {
+        switch (venue)
+        {
+            case ShopVenue.Greenhouse: return "Gardens";
+            case ShopVenue.KeyAndKettle: return "OldTown";
+            case ShopVenue.NightBakery: return "Uptown";
+            case ShopVenue.NetAndNoodle: return "Harbor";
+            default: return null;
+        }
+    }
+
+    public static string NameOf(ShopVenue venue)
+    {
+        switch (venue)
+        {
+            case ShopVenue.CloudCup: return "Cloud Cup";
+            case ShopVenue.ThirdRail: return "Third Rail Diner";
+            case ShopVenue.TeaCart: return "Yun's Tea Cart";
+            case ShopVenue.Greenhouse: return "The Greenhouse";
+            case ShopVenue.KeyAndKettle: return "Key and Kettle";
+            case ShopVenue.NightBakery: return "The Night Bakery";
+            default: return "Net and Noodle";
+        }
+    }
+
     public static readonly ShopItem[] Items =
     {
         Item("strawberry", "Strawberry Cloud", ShopVenue.CloudCup, 6, "+35 HP", "Pink and honest.", heal: 35f),
@@ -44,7 +71,17 @@ public sealed class FoodStallsAndBuffs : MonoBehaviour
         Item("burger", "Double Burger", ShopVenue.ThirdRail, 12, "+70 HP", "Now that is a meal.", heal: 70f),
         Item("shake", "Malt Shake", ShopVenue.ThirdRail, 8, "+35 energy", "Brain freeze! Worth it.", energy: 35f),
         Item("espresso", "Black Leaf Tea", ShopVenue.TeaCart, 5, "Speed 40s", "Awake. Extremely awake.", buff: BuffType.Speed, duration: 40f),
-        Item("pretzel", "Sesame Bun", ShopVenue.TeaCart, 4, "+20 HP", "Still warm.", heal: 20f)
+        Item("pretzel", "Sesame Bun", ShopVenue.TeaCart, 4, "+20 HP", "Still warm.", heal: 20f),
+
+        // These open only where the lamps are lit again.
+        Item("firstpear", "First Pear", ShopVenue.Greenhouse, 14, "+90 HP", "It tastes like the tree is relieved.", heal: 90f),
+        Item("mossbroth", "Moss Broth", ShopVenue.Greenhouse, 18, "Speed 120s", "Green, in a good way.", buff: BuffType.Speed, duration: 120f),
+        Item("ironkettle", "Iron Kettle Stew", ShopVenue.KeyAndKettle, 20, "Damage 120s", "Heavy. I like heavy.", heal: 30f, buff: BuffType.Damage, duration: 120f),
+        Item("latchbread", "Latch Bread", ShopVenue.KeyAndKettle, 12, "+70 energy", "Someone unlocked the oven.", energy: 70f),
+        Item("blackrye", "Black Rye", ShopVenue.NightBakery, 16, "Energy saver 180s", "They fight over the crust.", buff: BuffType.EnergySaver, duration: 180f),
+        Item("moonroll", "Moon Roll", ShopVenue.NightBakery, 15, "+50 HP, +40 energy", "Still warm at three in the morning.", heal: 50f, energy: 40f),
+        Item("dockramen", "Dock Ramen", ShopVenue.NetAndNoodle, 24, "Chili fire 150s", "The sea, but angry.", heal: 50f, buff: BuffType.Chili, duration: 150f),
+        Item("saltrice", "Salt Rice", ShopVenue.NetAndNoodle, 18, "+120 HP", "My sister makes it like this.", heal: 120f)
     };
 
     private readonly float[] remaining = new float[4];

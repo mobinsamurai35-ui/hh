@@ -1,0 +1,359 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
+
+/// <summary>
+/// C calls beings to fight beside the hero. Every style can do it; the Summoner calls more of them, for longer.
+/// Beings the current style has vowed to come first, then the ones that trust him most.
+/// </summary>
+[DisallowMultipleComponent]
+public sealed class SummonSystem : MonoBehaviour
+{
+    public const float LightCost = 18f;
+    private const float Stay = 18f;
+    private const float Rest = 32f;
+
+    private readonly List<BeingCompanion> company = new List<BeingCompanion>();
+    private ActionPlayerController player;
+    private GuestManager forms;
+    private GuestAbilityController abilities;
+    private float readyAt;
+    private float nextLook;
+
+    public event Action<string> Failed;
+
+    public static SummonSystem Instance { get; private set; }
+
+    public float SecondsLeft => Mathf.Max(0f, readyAt - Time.time);
+    public int Present => company.Count;
+
+    private void Awake() => Instance = this;
+
+    private void OnDestroy()
+    {
+        if (Instance == this) Instance = null;
+    }
+
+    private void Update()
+    {
+        company.RemoveAll(c => c == null);
+        if (Time.time >= nextLook)
+        {
+            nextLook = Time.time + 0.5f;
+            if (player == null) player = FindAnyObjectByType<ActionPlayerController>();
+            if (forms == null) forms = FindAnyObjectByType<GuestManager>();
+            if (abilities == null) abilities = FindAnyObjectByType<GuestAbilityController>();
+        }
+
+        Keyboard keys = Keyboard.current;
+        if (player == null || forms == null || keys == null) return;
+
+        if (player.IsDead)
+        {
+            Dismiss();
+            return;
+        }
+
+        if (player.InputBlocked || player.HoldStill || Time.timeScale <= 0f || !player.CanUseAbility || forms.IsDialOpen ||
+            forms.IsTransformed || !keys.cKey.wasPressedThisFrame) return;
+
+        if (company.Count > 0) Dismiss();
+        else Call();
+    }
+
+    private void Call()
+    {
+        BodySystem build = BodySystem.Instance;
+        MassProgression growth = MassProgression.Instance;
+        if (build == null || growth == null) return;
+
+        if (SecondsLeft > 0f)
+        {
+            Failed?.Invoke("They are resting: " + Mathf.CeilToInt(SecondsLeft) + "s");
+            return;
+        }
+
+        List<string> guests = Guests(build, growth);
+        int came = 0;
+        foreach (string id in guests)
+        {
+            if (!forms.TryConsumeEnergy(LightCost * build.Mods.Drain)) break;
+
+            Vector3 side = Quaternion.Euler(0f, 60f + came * 75f, 0f) * player.transform.forward * 2.4f;
+            float stay = Stay * build.Mods.SummonTime * (build.Teaches(StyleId.Choir, id) ? 1.5f : 1f);
+            float power = build.Mods.SummonPower * growth.DamageMultiplier(id) *
+                          (abilities != null ? abilities.ExternalDamageMultiplier : 1f);
+            company.Add(BeingCompanion.Spawn(id, player.transform.position + side, player, power, stay));
+            came++;
+        }
+
+        if (came == 0) Failed?.Invoke("Not enough light");
+        else readyAt = Time.time + Rest;
+    }
+
+    public static List<string> Guests(BodySystem build, MassProgression growth)
+    {
+        List<string> guests = new List<string>();
+        foreach (string id in build.Vowed(build.Style.Id)) if (growth.IsBound(id)) guests.Add(id);
+
+        List<BeingInfo> rest = new List<BeingInfo>(MassProgression.Beings);
+        rest.Sort((a, b) => growth.Trust(b.Id) != growth.Trust(a.Id)
+            ? growth.Trust(b.Id).CompareTo(growth.Trust(a.Id))
+            : b.Depth.CompareTo(a.Depth));
+        foreach (BeingInfo being in rest) if (growth.IsBound(being.Id) && !guests.Contains(being.Id)) guests.Add(being.Id);
+
+        if (guests.Count > build.Mods.SummonSlots) guests.RemoveRange(build.Mods.SummonSlots, guests.Count - build.Mods.SummonSlots);
+        return guests;
+    }
+
+    private void Dismiss()
+    {
+        foreach (BeingCompanion being in company) if (being != null) being.Leave();
+        company.Clear();
+    }
+}
+
+/// <summary>A called being. It cannot be hurt; its time runs out instead. Same swing phases as everyone else.</summary>
+[RequireComponent(typeof(CharacterController))]
+public sealed class BeingCompanion : MonoBehaviour, IMotionSource
+{
+    private sealed class Manner
+    {
+        public float Height, Speed, Damage, Reach, Windup, Recovery;
+        public bool Ranged;
+        public float Splash;
+    }
+
+    private static readonly Dictionary<string, Manner> Manners = new Dictionary<string, Manner>
+    {
+        { "flicker", new Manner { Height = 1.5f, Speed = 7.5f, Damage = 9f, Reach = 1.9f, Windup = 0.22f, Recovery = 0.4f } },
+        { "kitewright", new Manner { Height = 2.2f, Speed = 6f, Damage = 12f, Reach = 14f, Windup = 0.4f, Recovery = 0.8f, Ranged = true } },
+        { "reefbound", new Manner { Height = 2.2f, Speed = 4.4f, Damage = 18f, Reach = 2.6f, Windup = 0.5f, Recovery = 0.7f } },
+        { "palimpsest", new Manner { Height = 1.7f, Speed = 6.5f, Damage = 13f, Reach = 2.2f, Windup = 0.3f, Recovery = 0.45f } },
+        { "tollwarden", new Manner { Height = 2.7f, Speed = 3.6f, Damage = 34f, Reach = 3.2f, Windup = 0.8f, Recovery = 0.9f, Splash = 2.6f } },
+        { "stillheron", new Manner { Height = 2.8f, Speed = 5f, Damage = 30f, Reach = 18f, Windup = 0.9f, Recovery = 0.9f, Ranged = true } },
+        { "orrery", new Manner { Height = 2.4f, Speed = 4.5f, Damage = 28f, Reach = 16f, Windup = 0.8f, Recovery = 1f, Ranged = true, Splash = 2.5f } },
+        { "oldnight", new Manner { Height = 3.6f, Speed = 4f, Damage = 52f, Reach = 4f, Windup = 1f, Recovery = 1.1f, Splash = 4f } }
+    };
+
+    private string id;
+    private Manner manner;
+    private ActionPlayerController owner;
+    private CharacterController body;
+    private Transform visual;
+    private Transform target;
+    private LayerMask enemies;
+    private MotionPhase phase = MotionPhase.Move;
+    private float phaseTime;
+    private float power;
+    private float leaveAt;
+    private float nextSearch;
+    private float fall;
+    private int swing;
+
+    public MotionPhase Phase => phase;
+    public float PhaseProgress => phase == MotionPhase.Windup ? Mathf.Clamp01(phaseTime / manner.Windup)
+        : phase == MotionPhase.Strike ? Mathf.Clamp01(phaseTime / 0.14f)
+        : phase == MotionPhase.Recover ? Mathf.Clamp01(phaseTime / manner.Recovery) : 0f;
+    public bool IsHeavyMove => manner.Splash > 0f;
+    public int MoveVariant => swing;
+    public Transform MotionRoot => visual;
+    public Color MotionColor { get; private set; }
+
+    public static BeingCompanion Spawn(string id, Vector3 at, ActionPlayerController owner, float power, float stay)
+    {
+        GameObject go = new GameObject("Called " + id);
+        go.SetActive(false);   // Configure before Awake runs.
+        int layer = LayerMask.NameToLayer("Player");
+        if (layer >= 0) go.layer = layer;
+        go.transform.SetPositionAndRotation(at + Vector3.up * 0.1f, owner.transform.rotation);
+
+        BeingCompanion being = go.AddComponent<BeingCompanion>();
+        being.id = id;
+        being.manner = Manners[id];
+        being.owner = owner;
+        being.power = power;
+        being.leaveAt = Time.time + stay;
+        being.MotionColor = UIFormStyles.For(id).Bright;
+        CharacterController body = go.GetComponent<CharacterController>();
+        body.height = being.manner.Height;
+        body.radius = Mathf.Clamp(being.manner.Height * 0.2f, 0.3f, 0.6f);
+        body.center = Vector3.up * (being.manner.Height * 0.5f);
+        go.SetActive(true);
+        return being;
+    }
+
+    private void Awake()
+    {
+        body = GetComponent<CharacterController>();
+        enemies = CombatUtility.EnemyMask();
+        visual = new GameObject("Visual").transform;
+        visual.SetParent(transform, false);
+        visual.gameObject.layer = gameObject.layer;
+        CharacterModel model = CharacterModelLibrary.Dress(visual, id, manner.Height);
+        if (model == null) StandIn();
+        CombatMotion.Attach(gameObject, model != null ? model.hitMoment : 0.42f);
+
+        // Called beings and the hero never push each other around.
+        CharacterController hero = owner.GetComponent<CharacterController>();
+        if (hero != null) Physics.IgnoreCollision(body, hero, true);
+        CombatVfx.Ring(transform.position + Vector3.up * 0.1f, 0.2f, 2f, MotionColor, 0.5f);
+        CombatVfxKit.Embers(transform.position + Vector3.up, manner.Height * 0.5f, MotionColor, 24);
+    }
+
+    /// <summary>Black shape, one light. Until the sculpted model is linked.</summary>
+    private void StandIn()
+    {
+        float h = manner.Height;
+        Color black = new Color(0.015f, 0.014f, 0.018f);
+        Prims.Part(visual, "Capsule", new Vector3(0f, h * 0.42f, 0f), new Vector3(h * 0.34f, h * 0.36f, h * 0.3f), black);
+        Prims.Part(visual, "Sphere", new Vector3(0f, h * 0.86f, h * 0.05f), Vector3.one * (h * 0.2f), black);
+        foreach (int side in new[] { -1, 1 })
+        {
+            Prims.Part(visual, "Capsule", new Vector3(side * h * 0.23f, h * 0.46f, h * 0.05f), new Vector3(h * 0.1f, h * 0.22f, h * 0.1f), black);
+            Prims.Part(visual, "Sphere", new Vector3(side * h * 0.045f, h * 0.88f, h * 0.14f), Vector3.one * (h * 0.025f), MotionColor, 6f);
+        }
+
+        Prims.Part(visual, "Sphere", new Vector3(0f, h * 0.55f, h * 0.12f), Vector3.one * (h * 0.1f), MotionColor, 4f);
+    }
+
+    public void Leave()
+    {
+        CombatVfxKit.Embers(transform.position + Vector3.up, manner.Height * 0.5f, MotionColor, 18);
+        Destroy(gameObject);
+    }
+
+    private void Update()
+    {
+        if (Time.deltaTime <= 0f) return;
+
+        if (owner == null || (Time.time >= leaveAt && phase == MotionPhase.Move))
+        {
+            Leave();
+            return;
+        }
+
+        phaseTime += Time.deltaTime;
+        FindTarget();
+        Vector3 toOwner = Flat(owner.transform.position - transform.position);
+        if (toOwner.sqrMagnitude > 35f * 35f)
+        {
+            body.enabled = false;
+            transform.position = owner.transform.position - owner.transform.forward * 2f + Vector3.up * 0.2f;
+            body.enabled = true;
+        }
+
+        Vector3 move = Vector3.zero;
+        Vector3 toTarget = target != null ? Flat(target.position - transform.position) : Vector3.zero;
+        switch (phase)
+        {
+            case MotionPhase.Windup:
+                Face(toTarget);
+                if (phaseTime >= manner.Windup)
+                {
+                    Enter(MotionPhase.Strike);
+                    Strike();
+                }
+
+                break;
+            case MotionPhase.Strike:
+                if (phaseTime >= 0.14f) Enter(MotionPhase.Recover);
+                break;
+            case MotionPhase.Recover:
+                if (phaseTime >= manner.Recovery) Enter(MotionPhase.Move);
+                break;
+            default:
+                if (target != null)
+                {
+                    Face(toTarget);
+                    if (toTarget.magnitude > manner.Reach * 0.85f) move = toTarget.normalized * manner.Speed;
+                    else if (Vector3.Angle(transform.forward, toTarget) < 25f)
+                    {
+                        swing++;
+                        Enter(MotionPhase.Windup);
+                    }
+                }
+                else if (toOwner.magnitude > 4f)
+                {
+                    Face(toOwner);
+                    move = toOwner.normalized * manner.Speed;
+                }
+
+                break;
+        }
+
+        fall = body.isGrounded ? -3f : Mathf.Max(-25f, fall - 24f * Time.deltaTime);
+        body.Move((move + Vector3.up * fall) * Time.deltaTime);
+    }
+
+    private void Enter(MotionPhase next)
+    {
+        phase = next;
+        phaseTime = 0f;
+    }
+
+    private void FindTarget()
+    {
+        if (target != null && target.GetComponent<IHealthBarSource>() is IHealthBarSource alive && alive.HealthNormalized > 0f &&
+            (target.position - owner.transform.position).sqrMagnitude < 30f * 30f) return;
+
+        target = null;
+        if (Time.time < nextSearch) return;
+
+        nextSearch = Time.time + 0.3f;
+        if (owner.LockedTarget != null)
+        {
+            target = owner.LockedTarget;
+            return;
+        }
+
+        float best = 18f * 18f;
+        foreach (Collider near in Physics.OverlapSphere(owner.transform.position, 18f, enemies, QueryTriggerInteraction.Ignore))
+        {
+            if (!(near.GetComponentInParent<IHealthBarSource>() is Component source) || !source.CompareTag("Enemy") ||
+                ((IHealthBarSource)source).HealthNormalized <= 0f) continue;
+
+            float distance = (source.transform.position - transform.position).sqrMagnitude;
+            if (distance >= best) continue;
+
+            best = distance;
+            target = source.transform;
+        }
+    }
+
+    private void Strike()
+    {
+        Vector3 chest = transform.position + Vector3.up * (manner.Height * 0.55f);
+        float damage = manner.Damage * power;
+        if (manner.Ranged)
+        {
+            if (target == null) return;
+
+            ProjectileSpec spec = ProjectileSpec.Create(30f, damage, enemies, MotionColor);
+            spec.PoiseDamage = manner.Damage;
+            spec.SplashRadius = manner.Splash;
+            Vector3 from = chest + transform.forward * (body.radius + 0.4f);
+            Projectile3D.Spawn(spec, from, CombatUtility.Center(target) - from, owner.transform);
+            return;
+        }
+
+        DamageInfo info = new DamageInfo
+        {
+            Damage = damage, PoiseDamage = manner.Damage, Knockback = IsHeavyMove ? 6f : 2f, IsHeavy = IsHeavyMove, Source = transform
+        };
+        float radius = Mathf.Max(manner.Reach * 0.7f, manner.Splash);
+        int hits = CombatUtility.DamageArea(chest + transform.forward * (manner.Reach * 0.5f), radius, enemies, 1, info, transform);
+        if (hits > 0 && MassProgression.Instance != null) MassProgression.Instance.AddTrustTo(id, 1);
+        if (IsHeavyMove) CombatVfxKit.Slam(transform.position + transform.forward * manner.Reach * 0.6f + Vector3.up * 0.1f, radius * 0.7f, MotionColor);
+    }
+
+    private void Face(Vector3 direction)
+    {
+        if (direction.sqrMagnitude < 0.01f) return;
+
+        transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), 540f * Time.deltaTime);
+    }
+
+    private static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
+}

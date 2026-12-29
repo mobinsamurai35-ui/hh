@@ -1,11 +1,11 @@
 {
  "name": "Tollwarden",
- "idea": "A walking belfry. Its ribs are open bronze hoops around a hanging clapper; blows make it swing.",
+ "idea": "A black giant with a caged ember for a heart and a jaw wider than its forehead. It keeps every blow and pays it back.",
  "units": "m",
  "palette": {
-  "skin": "#5a4636 cracked clay",
-  "metal": "#a8703a worn bronze",
-  "accent": "#ffb45c hot clapper"
+  "skin": "#0b0a0b black stone",
+  "metal": "#2a211a blackened iron",
+  "accent": "#ff8a33 ember"
  },
  "height": 2.5,
  "parts": [
@@ -205,7 +205,7 @@
    "material": "skin"
   },
   {
-   "name": "clapper_rod",
+   "name": "heart_strand",
    "shape": "limb",
    "from": [
     0,
@@ -225,7 +225,7 @@
    "material": "metal"
   },
   {
-   "name": "clapper",
+   "name": "heart",
    "shape": "ball",
    "size": [
     0.15,
@@ -237,7 +237,7 @@
     0.0,
     1.5
    ],
-   "on": "clapper_rod",
+   "on": "heart_strand",
    "material": "accent"
   },
   {
@@ -277,44 +277,7 @@
    "material": "skin"
   },
   {
-   "name": "brow_hoop",
-   "shape": "ring",
-   "size": [
-    0.2,
-    0.035
-   ],
-   "axis": "z",
-   "at": [
-    0,
-    -0.16,
-    2.42
-   ],
-   "squash": [
-    1,
-    1.2,
-    1
-   ],
-   "on": "head",
-   "material": "metal"
-  },
-  {
-   "name": "eye_slit",
-   "shape": "box",
-   "size": [
-    0.22,
-    0.04,
-    0.035
-   ],
-   "at": [
-    0,
-    -0.385,
-    2.35
-   ],
-   "on": "head",
-   "material": "accent"
-  },
-  {
-   "name": "shoulder_L",
+   "name": "shoulder_slab_L",
    "shape": "ball",
    "size": [
     0.29,
@@ -327,7 +290,7 @@
     2.02
    ],
    "on": "yoke",
-   "material": "metal",
+   "material": "skin",
    "mirror": true
   },
   {
@@ -347,7 +310,7 @@
     0.17,
     0.15
    ],
-   "on": "shoulder_L",
+   "on": "shoulder_slab_L",
    "material": "skin",
    "mirror": true
   },
@@ -373,7 +336,7 @@
    "mirror": true
   },
   {
-   "name": "cuff_L",
+   "name": "shackle_L",
    "shape": "cylinder",
    "size": [
     0.5,
@@ -409,6 +372,39 @@
    ],
    "on": "forearm_L",
    "material": "skin",
+   "mirror": true
+  },
+  {
+   "name": "jaw",
+   "shape": "box",
+   "size": [
+    0.36,
+    0.26,
+    0.16
+   ],
+   "at": [
+    0,
+    -0.22,
+    2.18
+   ],
+   "on": "head",
+   "material": "skin"
+  },
+  {
+   "name": "eye_L",
+   "shape": "ball",
+   "size": [
+    0.024,
+    0.03,
+    0.014
+   ],
+   "at": [
+    0.065,
+    -0.38,
+    2.36
+   ],
+   "on": "head",
+   "material": "accent",
    "mirror": true
   }
  ]

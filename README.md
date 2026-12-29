@@ -17,8 +17,8 @@ stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit >
 
 ## Status
 
-- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 54 files.
-- Progression, grafts, styles and saving were tested outside Unity.
+- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 60 files.
+- Progression, the tree, vows, grafts, hunters' rewards and saving were tested outside Unity. So was the city's geometry.
 - **Not yet run in the Unity Editor.** The feel of the styles, the new menu page and the frame rate are untested.
 
 ## Documents

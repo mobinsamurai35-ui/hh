@@ -61,6 +61,8 @@ public sealed class CityDistricts
 
     private Material pavement, plaza, grass, bark, steel, darkSteel, roofTile, roofSlate, water, lampHead, shopGlow;
     private Material signAmber, signTeal, signRose, beaconRed, wood, plaster, skyline, craneSteel;
+    private Material deadLeaves;
+    private DistrictLife life;
     private Material[] towers, bricks, sheds, leaves, containers, awnings;
     private BlockPlan block;
 
@@ -85,6 +87,7 @@ public sealed class CityDistricts
     /// <summary>Builds the whole city under the world transform.</summary>
     public void Build()
     {
+        life = new GameObject("DistrictLife").AddComponent<DistrictLife>();
         BuildGround();
         BuildRoads();
         for (int row = 0; row < CityMap.Cells; row++)
@@ -161,6 +164,7 @@ public sealed class CityDistricts
             Mat("Leaves Olive", new Color(0.25f, 0.31f, 0.11f), 0f, 0.15f),
             Mat("Leaves Amber", new Color(0.5f, 0.27f, 0.08f), 0f, 0.15f)
         };
+        deadLeaves = Mat("Leaves Dead", new Color(0.13f, 0.095f, 0.07f), 0f, 0.05f);
         containers = new[]
         {
             Mat("Container Red", new Color(0.42f, 0.11f, 0.09f), 0.4f, 0.4f),
@@ -237,9 +241,34 @@ public sealed class CityDistricts
         Near(bark).Cylinder(foot, 0.16f * scale, 0.1f * scale, 2.2f * scale, 6);
         MeshSink crown = Near(Pick(leaves));
         Vector3 radius = new Vector3(1.5f, 1.3f, 1.5f) * scale;
-        crown.Blob(foot + Vector3.up * (3f * scale), radius, Range(0f, 360f));
-        crown.Blob(foot + new Vector3(Range(-0.6f, 0.6f), 4f, Range(-0.6f, 0.6f)) * scale, radius * 0.7f, Range(0f, 360f));
+        Range(0f, 360f);   // The random stream is kept as it was, so every other prop stays in place.
+        Vector3 lean = new Vector3(Range(-0.6f, 0.6f), 0f, Range(-0.6f, 0.6f)) * scale;
+        Range(0f, 360f);
+        crown.Clump(foot + Vector3.up * (3.1f * scale), radius * 0.78f, foot.x);
+        crown.Clump(foot + lean + Vector3.up * (4.1f * scale), radius * 0.66f, foot.z);
+        for (int i = 0; i < 4; i++)
+        {
+            Vector3 way = Quaternion.Euler(0f, foot.x * 37f + foot.z * 53f + i * 90f, 0f) * Vector3.forward;
+            crown.Clump(foot + way * (1.05f * scale) + Vector3.up * ((2.75f + 0.28f * (i % 3)) * scale), radius * (0.52f + 0.04f * i), foot.x + i * 2f);
+        }
+
         Solid(foot + Vector3.up * scale, new Vector3(0.3f, 2f, 0.3f) * scale);
+
+        // Under the leaves: bare branches, and the few dead clumps that show while the district is drained.
+        // The turn comes from the position, not from the city's random stream, so the layout stays the same.
+        float turn = foot.x * 37f + foot.z * 53f;
+        MeshSink dead = Near(deadLeaves);
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 way = Quaternion.Euler(0f, turn + i * 61f, 0f) * Vector3.forward;
+            Vector3 root = foot + Vector3.up * ((1.5f + 0.14f * i) * scale);
+            Vector3 elbow = root + (way * (0.55f + 0.05f * i) + Vector3.up * 0.7f) * scale;
+            Vector3 tip = elbow + (Quaternion.Euler(0f, 34f, 0f) * way * 0.55f + Vector3.up * (0.75f - 0.05f * i)) * scale;
+            Near(bark).Stick(root, elbow, 0.06f * scale, 0.035f * scale);
+            Near(bark).Stick(elbow, tip, 0.035f * scale, 0.008f * scale, 3);
+            Near(bark).Stick(elbow, elbow + (Quaternion.Euler(0f, -48f, 0f) * way * 0.5f + Vector3.up * 0.3f) * scale, 0.025f * scale, 0.006f * scale, 3);
+            if (i % 3 == 0) dead.Blob(tip, new Vector3(0.24f, 0.13f, 0.24f) * scale, turn + i * 40f);
+        }
     }
 
     private void Bench(Vector3 foot, float yaw)
@@ -649,9 +678,13 @@ public sealed class CityDistricts
         GameObject root = new GameObject($"Block {plan.Column},{plan.Row} {CityMap.DistrictOf(plan.Column, plan.Row)}");
         root.transform.SetParent(world, false);
 
+        CityDistrict district = CityMap.DistrictOf(plan.Column, plan.Row);
+        Rect area = CityMap.Block(plan.Column, plan.Row);
+        life.BeginBlock(district, new Vector3(area.center.x, 0f, area.center.y));
         List<Renderer> far = Emit(root.transform, plan.Far, true);
         List<Renderer> all = Emit(root.transform, plan.Near, true);
         all.AddRange(far);
+        foreach (Renderer part in all) Enliven(part);
 
         LODGroup group = root.AddComponent<LODGroup>();
         group.SetLODs(new[] { new LOD(0.5f, all.ToArray()), new LOD(0.01f, far.ToArray()) });
@@ -670,6 +703,18 @@ public sealed class CityDistricts
         GameObject solids = new GameObject("Solids");
         solids.transform.SetParent(root.transform, false);
         foreach (Blocker solid in plan.Solids) AddCollider(solids, solid);
+    }
+
+    private static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+
+    /// <summary>Hands the parts that can wither to DistrictLife.</summary>
+    private void Enliven(Renderer part)
+    {
+        Material material = part.sharedMaterial;
+        if (System.Array.IndexOf(leaves, material) >= 0) life.AddCrown(part, material.GetColor("_BaseColor"));
+        else if (material == deadLeaves) life.AddDeadCrown(part);
+        else if (material == grass) life.AddGrass(part, material.GetColor("_BaseColor"));
+        else if (material == lampHead || material == shopGlow) life.AddGlow(part, material.GetColor(EmissionId));
     }
 
     private static void Place(Transform parent, Placed placed)
@@ -932,6 +977,7 @@ public sealed class CityLightPool : MonoBehaviour
                 // Fade with distance, so a light never pops when it is handed to another lamp.
                 float distance = Vector3.Distance(pool[i].transform.position, view.transform.position);
                 wanted = Brightness * Mathf.Clamp01((Reach - distance) / 25f);
+                if (DistrictLife.Instance != null) wanted *= DistrictLife.Instance.LampStrength(pool[i].transform.position);
                 if (assigned[i] == faulty && Mathf.PerlinNoise(Time.time * 9f, 0.5f) < 0.42f) wanted *= 0.08f;
             }
 

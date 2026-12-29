@@ -32,12 +32,12 @@ public sealed class StrikeData
     public float Total => Startup + Active + Recovery;
 
     /// <summary>Copies a swing with the body's bonuses applied. The active window never shrinks.</summary>
-    public void Fill(StrikeData source, float speed, float damage, float poise, float reach)
+    public void Fill(StrikeData source, float speed, float damage, float heavy, float poise, float reach)
     {
         Startup = source.Startup / speed;
         Active = source.Active;
         Recovery = source.Recovery / speed;
-        Damage = source.Damage * damage;
+        Damage = source.Damage * damage * (source.IsHeavy ? heavy : 1f);
         Poise = source.Poise * poise;
         Knockback = source.Knockback;
         Range = source.Range * reach;
@@ -61,7 +61,10 @@ public enum BodyPerk
     LampDrinker = 32,    // Hits landed as a being feed the light back.
     Afterimage = 64,     // Rolling through a blow slows everyone near.
     BlackBlood = 128,    // Each kill heals.
-    SpareHeart = 256     // Survives one killing blow every two minutes.
+    SpareHeart = 256,    // Survives one killing blow every two minutes.
+    RedHour = 512,       // Hits harder under a third of health.
+    FourSigns = 1024,    // Four-letter signs without being a Shinobi.
+    EmptySheath = 2048   // A perfect roll doubles the next hit.
 }
 
 /// <summary>Bonuses a body adds up from its style and grafts. All start at "no change".</summary>
@@ -84,6 +87,13 @@ public sealed class BodyMods
     public float Toughness;
     public float Drain = 1f;
     public float BeingPower = 1f;
+    public float HeavyDamage = 1f;
+    public float SignHaste = 1f;
+    public int SummonSlots = 1;
+    public float SummonPower = 1f;
+    public float SummonTime = 1f;
+    public int VowSlots = 1;
+    public float VowPower = 1f;
     public BodyPerk Perks;
 
     public bool Has(BodyPerk perk) => (Perks & perk) != 0;
@@ -94,7 +104,9 @@ public sealed class StyleInfo
 {
     public StyleId Id;
     public string Name;
+    public string[] Titles;        // Earned at mastery 0, 3, 6 and 10.
     public string Nature;
+    public string VowText;         // What it teaches a being it has vowed to.
     public Color Color;
     public StrikeData[] Combo;     // The last swing needs mastery 3.
     public StrikeData Roll;
@@ -110,7 +122,10 @@ public static class FightStyles
     {
         new StyleInfo
         {
-            Id = StyleId.Signhand, Name = "Signhand", Color = new Color(0.66f, 0.55f, 1f),
+            Id = StyleId.Signhand, Name = "Shinobi",
+            Titles = new[] { "Ink Novice", "Shinobi", "Sign Master", "Ninefold Sage" },
+            VowText = "Its special returns 25% sooner",
+            Color = new Color(0.66f, 0.55f, 1f),
             Nature = "Hold X and write signs with W A S D. Weak fists, strong words.",
             Combo = new[]
             {
@@ -125,7 +140,10 @@ public static class FightStyles
         },
         new StyleInfo
         {
-            Id = StyleId.Brawler, Name = "Brawler", Color = new Color(1f, 0.52f, 0.25f),
+            Id = StyleId.Brawler, Name = "Berserker",
+            Titles = new[] { "Street Fist", "Berserker", "Guardbreaker", "Red Calamity" },
+            VowText = "+10% more damage",
+            Color = new Color(1f, 0.52f, 0.25f),
             Nature = "Close, loud and hard to push back. Breaks guards.",
             Combo = new[]
             {
@@ -141,7 +159,10 @@ public static class FightStyles
         },
         new StyleInfo
         {
-            Id = StyleId.Edge, Name = "Edge", Color = new Color(0.62f, 0.82f, 1f),
+            Id = StyleId.Edge, Name = "Ronin",
+            Titles = new[] { "Stray Blade", "Ronin", "Kensei", "Sword Saint" },
+            VowText = "Its first ability returns 25% sooner",
+            Color = new Color(0.62f, 0.82f, 1f),
             Nature = "A blade of black glass. Reach, timing and the parry.",
             Combo = new[]
             {
@@ -157,7 +178,10 @@ public static class FightStyles
         },
         new StyleInfo
         {
-            Id = StyleId.Swift, Name = "Swift", Color = new Color(0.45f, 1f, 0.82f),
+            Id = StyleId.Swift, Name = "Phantom",
+            Titles = new[] { "Runner", "Phantom", "Ghoststep", "Unseen" },
+            VowText = "It moves 10% faster",
+            Color = new Color(0.45f, 1f, 0.82f),
             Nature = "Five quick cuts and gone. Rolls are cheap, mistakes are not.",
             Combo = new[]
             {
@@ -174,7 +198,10 @@ public static class FightStyles
         },
         new StyleInfo
         {
-            Id = StyleId.Colossus, Name = "Colossus", Color = new Color(1f, 0.33f, 0.36f),
+            Id = StyleId.Colossus, Name = "Titan",
+            Titles = new[] { "Porter", "Titan", "Bulwark", "Moving Mountain" },
+            VowText = "+40 health while you are it",
+            Color = new Color(1f, 0.33f, 0.36f),
             Nature = "Two hands, one iron weight. Slow, and nothing stays standing.",
             Combo = new[]
             {
@@ -189,8 +216,11 @@ public static class FightStyles
         },
         new StyleInfo
         {
-            Id = StyleId.Choir, Name = "Choir", Color = new Color(1f, 0.8f, 0.42f),
-            Nature = "You step aside and let them fight. Beings last longer and trust sooner.",
+            Id = StyleId.Choir, Name = "Summoner",
+            Titles = new[] { "Lamp Whisperer", "Summoner", "Dark Shepherd", "Lord of the Choir" },
+            VowText = "It stays 50% longer when called",
+            Color = new Color(1f, 0.8f, 0.42f),
+            Nature = "C calls beings to fight beside you. Two at once, and more later.",
             Combo = new[]
             {
                 Swing(0.12f, 0.12f, 0.28f, 9f, 10f, 2f, 1.6f, 2f),
@@ -200,7 +230,7 @@ public static class FightStyles
             Roll = Swing(0.10f, 0.14f, 0.35f, 14f, 18f, 4f, 1.8f, 4f),
             Sprint = Swing(0.16f, 0.16f, 0.42f, 17f, 25f, 6f, 2f, 7f, true),
             Perk = BodyPerk.LampDrinker, PerkText = "Hits landed as a being return light",
-            Apply = m => { m.Drain *= 0.72f; m.BeingPower *= 1.15f; }
+            Apply = m => { m.Drain *= 0.75f; m.BeingPower *= 1.1f; m.SummonSlots += 1; m.SummonPower *= 1.3f; m.SummonTime *= 1.4f; }
         }
     };
 

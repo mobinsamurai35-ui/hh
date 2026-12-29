@@ -107,6 +107,21 @@ public sealed class MeshSink
         }
     }
 
+    /// <summary>A tapering stick between any two points, for bare branches.</summary>
+    public void Stick(Vector3 from, Vector3 to, float fromRadius, float toRadius, int sides = 4)
+    {
+        Quaternion turn = Quaternion.FromToRotation(Vector3.up, to - from);
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * Mathf.PI * 2f / sides;
+            float b = (i + 1) * Mathf.PI * 2f / sides;
+            Vector3 left = turn * new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+            Vector3 right = turn * new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b));
+            Quad(from + left * fromRadius, to + left * toRadius, to + right * toRadius, from + right * fromRadius,
+                Vector2.one, Vector2.zero);
+        }
+    }
+
     /// <summary>Pitched roof. The ridge runs along local Z.</summary>
     public void Roof(Vector3 baseCenter, float width, float height, float length, float yaw = 0f, float ridge = 0f)
     {
@@ -130,6 +145,45 @@ public sealed class MeshSink
             Triangle(center + Vector3.Scale(turn * Ico[i], radius), center + Vector3.Scale(turn * Ico[i + 1], radius),
                 center + Vector3.Scale(turn * Ico[i + 2], radius));
         }
+    }
+
+    private static Vector3[] fine;
+
+    /// <summary>A soft clump of leaves: 320 faces with a lumpy surface, shaded smooth.</summary>
+    public void Clump(Vector3 center, Vector3 radius, float seed)
+    {
+        fine ??= Split(Split(Ico));
+        Vector3 At(Vector3 p)
+        {
+            float lump = 1f + 0.13f * Mathf.Sin(p.x * 5.1f + seed) * Mathf.Cos(p.z * 4.3f - seed) + 0.09f * Mathf.Sin(p.y * 9.7f + p.x * 6.1f + seed * 2f);
+            return Vector3.Scale(p * lump, radius);
+        }
+
+        for (int i = 0; i < fine.Length; i += 3)
+        {
+            Vector3 a = At(fine[i]);
+            Vector3 b = At(fine[i + 1]);
+            Vector3 c = At(fine[i + 2]);
+            int start = vertices.Count;
+            Triangle(center + a, center + b, center + c);
+            // The way out from the middle, not the face, so the clump reads as one round mass.
+            normals[start] = fine[i];
+            normals[start + 1] = fine[i + 1];
+            normals[start + 2] = fine[i + 2];
+        }
+    }
+
+    private static Vector3[] Split(Vector3[] faces)
+    {
+        List<Vector3> result = new List<Vector3>(faces.Length * 4);
+        for (int i = 0; i < faces.Length; i += 3)
+        {
+            Vector3 a = faces[i], b = faces[i + 1], c = faces[i + 2];
+            Vector3 ab = (a + b).normalized, bc = (b + c).normalized, ca = (c + a).normalized;
+            result.AddRange(new[] { a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca });
+        }
+
+        return result.ToArray();
     }
 
     /// <summary>Twenty faces as loose triangles, wound clockwise from outside.</summary>
