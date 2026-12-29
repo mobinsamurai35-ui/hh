@@ -26,7 +26,7 @@ E:\BEN10 GAME\Lamplit        (new game)
 ۱. شاخه‌ی بازی جدید را در پوشه‌ی دوم بگیرید:
 
 ```
-git clone -b lamplit https://github.com/mobinsamurai35-ui/hh "E:\BEN10 GAME\Lamplit"
+git clone --depth 1 -b lamplit https://github.com/mobinsamurai35-ui/hh "E:\BEN10 GAME\Lamplit"
 ```
 
 ۲. این پوشه را از بازی قدیمی کپی کنید. جنس‌های آجر و آسفالت و آسمان در آن است و اینترنت نمی‌خواهد:
