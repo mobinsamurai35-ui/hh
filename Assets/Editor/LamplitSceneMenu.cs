@@ -16,7 +16,28 @@ public static class LamplitSceneMenu
         EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
         Selection.activeGameObject =
             new GameObject("CityBuilder", typeof(CityBuilder));
-        EditorSceneManager.MarkSceneDirty(EditorSceneManager.GetActiveScene());
+        if (!AssetDatabase.IsValidFolder("Assets/Scenes")) AssetDatabase.CreateFolder("Assets", "Scenes");
+        EditorSceneManager.SaveScene(EditorSceneManager.GetActiveScene(), Place);
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Place, true) };
+    }
+
+    private const string Place = "Assets/Scenes/Lamplit.unity";
+
+    /// <summary>When Unity opens on an empty page, the game's scene is put there. A scene the owner has open is left alone.</summary>
+    [InitializeOnLoadMethod]
+    private static void OpenWithTheEditor()
+    {
+        if (Application.isBatchMode || SessionState.GetBool("Lamplit.Opened", false)) return;
+
+        SessionState.SetBool("Lamplit.Opened", true);
+        EditorApplication.delayCall += () =>
+        {
+            UnityEngine.SceneManagement.Scene open = EditorSceneManager.GetActiveScene();
+            if (EditorApplication.isPlayingOrWillChangePlaymode || !string.IsNullOrEmpty(open.path) || open.isDirty || Object.FindAnyObjectByType<CityBuilder>() != null) return;
+
+            if (System.IO.File.Exists(Place)) EditorSceneManager.OpenScene(Place);
+            else BuildScene();
+        };
     }
 
     private static void EnsureTagsAndLayers()

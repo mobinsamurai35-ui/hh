@@ -19,7 +19,7 @@ Kian Daryan was born weighing nothing, which leaves room for the beings of the d
 | `Lamplit > Set Up Tollwarden` | The giant and his eleven clips |
 | `Lamplit > Set Up People` | Kian, three husks, seven beings, citizens and courtiers become prefabs. Again after a model changes |
 | `Lamplit > Make Light Meshes` | Lighter detail levels for the city's heavy props. Stays on the PC. Again after new props |
-| `Lamplit > Build Vertical Slice Scene` | The scene. Then press Play: the city is generated on Play |
+| `Lamplit > Build Vertical Slice Scene` | The scene, saved as `Assets/Scenes/Lamplit.unity` on the PC. Later it opens by itself with Unity. Then press Play: the city is generated on Play |
 
 Sound, music and voices need no set-up. `Lamplit > Voice Booth` records the Persian voices.
 To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.

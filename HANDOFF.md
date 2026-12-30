@@ -278,3 +278,5 @@ download. The owner has been told about it and has not decided.
 - **Graphics page**: seen in Unity. The four presets were **not** measured; that Medium holds 60 on an RX 580 is a calculation (that card is about 4.6 times weaker; ours needs 2.4 to 2.9 ms).
 - **Developer mode**: works. After the last picture its text was moved so that lines do not overlap; that was not seen again.
 - Last code on the PC: see `Tools/pc_link/ON_PC.txt`.
+- **Not yet seen in Unity:** packs 60 and 61 (self test without the film writer; `LamplitSceneMenu.OpenWithTheEditor`, which opens or builds the scene when Unity starts on an empty page). They type-check only.
+  First thing in the next chat: open Unity, look for errors in `Logs/Editor.log`, run the test parts `menus powers feet`.

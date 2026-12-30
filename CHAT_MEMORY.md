@@ -53,13 +53,13 @@ ruining effects; why the drop while striking; the walk still does not feel right
 ## Working with his PC
 
 - Needs the Claude desktop app open there and the folder `E:\BEN10 GAME` connected; Unity (`e:\new folder (2)\editor\unity.exe`) granted for computer use. A new chat has to ask for these once.
-- `Tools/pc_link`: `pack.py OUT.tgz` makes a bundle of what changed under `Assets` since the commit in `ON_PC.txt`; copy it to `Lamplit\TestPictures\packN.tgz` (next: **pack61**), run `python3 unpack2.py packN.tgz` there
+- `Tools/pc_link`: `pack.py OUT.tgz` makes a bundle of what changed under `Assets` since the commit in `ON_PC.txt`; copy it to `Lamplit\TestPictures\packN.tgz` (next: **pack62**), run `python3 unpack2.py packN.tgz` there
   (Linux shell of the desktop app, folder `$HOME/mnt/BEN10 GAME/Lamplit/TestPictures`), then in Unity: `Assets > Refresh`, wait about 50 s, `Lamplit > Set Up People` if models changed (about 95 s), `Lamplit > Play And Photograph`.
   The menus work in the background while he uses the PC. "Menu item not found" means Unity is still busy.
 - `TestPictures/plan.txt` picks the test parts (list in `README_QA.md`), `report.txt` ends with `END`. `el_sheet.py`, `folk_sheet.py`, `lv_sheet.py` put pictures side by side. ffmpeg, numpy and PIL are there.
 - Deleting in his folder is switched off. Move files to `TestPictures/_to_delete` instead. About 1.4 GB of test pictures lie in `TestPictures`; he may delete that folder's pictures at any time.
 - `E:\BEN10 GAME\My project` is the old game. Never touch it.
-- One mistake not to repeat: writing a film from inside the editor (`MediaEncoder` with `AudioRenderer`) took a second for each picture and blocked Unity for many minutes. If a film is wanted, record without sound, or in a build.
+- One mistake not to repeat: writing a film from inside the editor (`MediaEncoder` with `AudioRenderer`) took a second for each picture and blocked Unity for many minutes; the owner had to close it. If a film is wanted, record without sound, or in a build.
 
 ## Source files
 
