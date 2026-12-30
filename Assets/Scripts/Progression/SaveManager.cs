@@ -17,6 +17,7 @@ public sealed class SaveData
     public RelationshipData bonds = new RelationshipData();
     public QuestData quests = new QuestData();
     public List<BuffEntry> buffs = new List<BuffEntry>();
+    public List<PowerUse> powers = new List<PowerUse>();
     public int rivalPhase;
     public bool rivalHolding;
     public bool hasDialData;
@@ -209,6 +210,7 @@ public sealed class SaveManager : MonoBehaviour
         FoodStallsAndBuffs shop = FindAnyObjectByType<FoodStallsAndBuffs>();
         if (shop != null) data.buffs = shop.Capture();
 
+        data.powers = PowerMastery.Capture();
         if (MassProgression.Instance != null) data.mass = MassProgression.Instance.Capture();
         if (BodySystem.Instance != null) data.body = BodySystem.Instance.Capture();
 
@@ -234,6 +236,7 @@ public sealed class SaveManager : MonoBehaviour
 
     private void Apply()
     {
+        PowerMastery.Restore(data.powers);
         LevelSystem level = FindAnyObjectByType<LevelSystem>();
         if (level != null) level.Restore(data.level, data.money, data.hope);
 

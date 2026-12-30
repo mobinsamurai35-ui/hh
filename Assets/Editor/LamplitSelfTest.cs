@@ -180,6 +180,9 @@ public static class LamplitSelfTest
         if (Wants("elements")) yield return ElementsTest(at, ahead);
         if (Wants("casting")) yield return Casting(at, ahead);
         if (Wants("asides")) yield return Asides(at, ahead);
+        if (Wants("powers")) yield return Powers(at, ahead);
+        if (Wants("levels")) yield return Levels(at, ahead);
+        if (Wants("stage")) yield return Stage();
         if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
@@ -366,6 +369,112 @@ public static class LamplitSelfTest
         }
 
         report.AppendLine("casting done");
+    }
+
+    /// <summary>What each power and each combo costs, from the ordinary camera: the picture's own time and the slowest frame.</summary>
+    private static IEnumerator Powers(Vector3 at, Vector3 ahead)
+    {
+        CityClock.SetHour(18.5f);
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        List<(string id, bool special, StyleId? style)> list = new List<(string, bool, StyleId?)> { ("nothing", false, null) };
+        foreach (StyleId style in new[] { StyleId.Edge, StyleId.Colossus, StyleId.Swift }) list.Add(("blows " + style, false, style));
+        foreach (string id in new[] { "human", "flicker", "kitewright", "reefbound", "palimpsest", "tollwarden", "stillheron", "orrery", "oldnight" }) { list.Add((id, false, null)); list.Add((id, true, null)); }
+        report.AppendLine("=== powers: name, frames a second, middle and longest frame, card middle and most, main thread most");
+        foreach ((string id, bool special, StyleId? style) in list)
+        {
+            foreach (int round in new[] { 0, 1 })
+            {
+                player.Respawn(at + ahead * 6f + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+                player.GrantInvulnerability(9999f);
+                if (style != null) BodySystem.Instance.SetStyle(style.Value);
+                GameObject foe = EnemyRoster.Spawn(EnemyRoster.Find("latch_raider").Scaled(200f), at + ahead * (style != null ? 8f : 11f) + Vector3.up * 0.1f);
+                yield return 1.6f;
+                List<float> frames = new List<float>(), card = new List<float>(), main = new List<float>();
+                if (style == null && id != "nothing") powers.TestCast(id, special);
+                int last = Time.frameCount;
+                double began = EditorApplication.timeSinceStartup;
+                FrameTiming[] timing = new FrameTiming[1];
+                while (EditorApplication.timeSinceStartup < began + 1.8)
+                {
+                    if (style != null) Click((int)((EditorApplication.timeSinceStartup - began) * 8.0) % 2 == 0);
+                    if (Time.frameCount != last)
+                    {
+                        last = Time.frameCount;
+                        frames.Add(Time.unscaledDeltaTime * 1000f);
+                        FrameTimingManager.CaptureFrameTimings();
+                        if (FrameTimingManager.GetLatestTimings(1, timing) > 0) { card.Add((float)timing[0].gpuFrameTime); main.Add((float)timing[0].cpuMainThreadFrameTime); }
+                    }
+
+                    yield return null;
+                }
+
+                Click(false);
+                Object.Destroy(foe);
+                frames.Sort(); card.Sort(); main.Sort();
+                if (frames.Count == 0 || card.Count == 0) continue;
+                report.AppendLine((id + (style != null || id == "nothing" ? "" : special ? " Q" : " E")).PadRight(18) + (round == 0 ? " first " : " again ") + (1000f * frames.Count / frames.Sum()).ToString("0").PadLeft(4) + "   " + frames[frames.Count / 2].ToString("0.0") + " "
+                    + frames[frames.Count - 1].ToString("0.0") + "   card " + card[card.Count / 2].ToString("0.0") + " " + card[card.Count - 1].ToString("0.0") + "   main " + main[main.Count - 1].ToString("0.0"));
+            }
+        }
+    }
+
+    /// <summary>Every power at the first, the third and the last rank, at its best moment.</summary>
+    private static IEnumerator Levels(Vector3 at, Vector3 ahead)
+    {
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        CityClock.SetHour(20f);
+        Free(true);
+        foreach (string id in new[] { "human", "flicker", "kitewright", "reefbound", "palimpsest", "tollwarden", "stillheron", "orrery", "oldnight" })
+        {
+            foreach (bool special in new[] { false, true })
+            {
+                foreach (int rank in new[] { 1, 3, 5 })
+                {
+                    player.Respawn(at + ahead * 6f + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+                    player.GrantInvulnerability(9999f);
+                    Vector3 side = Vector3.Cross(Vector3.up, ahead);
+                    Look(at + ahead * 8f + side * 10f + Vector3.up * 3.0f, at + ahead * 9.5f + Vector3.up * 1.7f);
+                    yield return 0.5f;
+                    powers.TestCast(id, special, rank);
+                    yield return id == "tollwarden" && special ? 1.0f : 0.42f;
+                    yield return Shot("lv_" + id + "_" + (special ? "q" : "e") + "_" + rank);
+                    yield return 1.3f;
+                }
+            }
+        }
+
+        Free(false);
+        report.AppendLine("levels done");
+    }
+
+    private static (string name, Vector3 at, Vector3 ahead)[] Stages() => new[]
+    {
+        ("square", CityMap.CivicSquare + new Vector3(0f, 0.1f, -14f), Vector3.forward), ("harbor", CityMap.HarborYard + new Vector3(-14f, 0.1f, 0f), Vector3.right),
+        ("green", CityMap.ParkGreen + new Vector3(0f, 0.1f, -12f), Vector3.forward), ("way", new Vector3(-2f, 0.4f, CityMap.Extent + 47f), Vector3.forward)
+    };
+
+    /// <summary>One picture of the same power at each open place, to choose where the film is made.</summary>
+    private static IEnumerator Stage()
+    {
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        CityClock.SetHour(20f);
+        if (!UISettings.HudHidden) UISettings.ToggleHud();
+        foreach ((string name, Vector3 at, Vector3 ahead) in Stages())
+        {
+            player.Respawn(at, Quaternion.LookRotation(ahead));
+            player.GrantInvulnerability(9999f);
+            yield return 6f;
+            Free(true);
+            Vector3 side = Vector3.Cross(Vector3.up, ahead);
+            Look(at + ahead * 1f + side * 13f + Vector3.up * 2.2f, at + ahead * 4.6f + Vector3.up * 3.4f);
+            powers.TestCast("flicker", true, 5);
+            yield return 0.6f;
+            yield return Shot("stage_" + name);
+            yield return 2f;
+        }
+
+        if (UISettings.HudHidden) UISettings.ToggleHud();
+        Free(false);
     }
 
     /// <summary>What nobody asked for: standing about, putting the weapon away, and the scream of a husk that has seen him.</summary>
@@ -819,9 +928,24 @@ public static class LamplitSelfTest
         yield return Tap(Key.F1);
         yield return 0.8f;
         yield return Shot("menu_F1");
+        FullMenusUI menus = Object.FindAnyObjectByType<FullMenusUI>();
+        menus.ShowSettings(1);
+        yield return 0.6f;
+        yield return Shot("menu_graphics");
+        menus.ShowSettings(0);
         yield return Tap(Key.F1);
         yield return 0.4f;
-        FullMenusUI menus = Object.FindAnyObjectByType<FullMenusUI>();
+        yield return Tap(Key.F10);
+        yield return 0.6f;
+        yield return Tap(Key.Digit1);
+        yield return Tap(Key.DownArrow);
+        yield return 1.0f;
+        yield return Tap(Key.Q);
+        yield return Shot("menu_developer");
+        yield return 1.5f;
+        yield return Tap(Key.Digit1);
+        yield return Tap(Key.F10);
+        yield return 0.4f;
         if (menus != null)
         {
             menus.ShowDialog("The lamplighter", new[] { "The sea gave him back, and kept an arm." });

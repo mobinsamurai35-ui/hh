@@ -114,6 +114,7 @@ public sealed class WorldUI : MonoBehaviour
         if (MassProgression.Instance != null) MassProgression.Instance.Announced += Say;
         if (BodySystem.Instance != null) BodySystem.Instance.Announced += Say;
         if (WeightHunt.Instance != null) WeightHunt.Instance.Announced += Say;
+        PowerMastery.Grew += Grown;
         if (SummonSystem.Instance != null) SummonSystem.Instance.Failed += Say;
         if (forms != null) forms.Refused += Say;
         if (MassProgression.Instance != null) MassProgression.Instance.Freed += OnFreed;
@@ -140,6 +141,7 @@ public sealed class WorldUI : MonoBehaviour
         if (MassProgression.Instance != null) MassProgression.Instance.Announced -= Say;
         if (BodySystem.Instance != null) BodySystem.Instance.Announced -= Say;
         if (WeightHunt.Instance != null) WeightHunt.Instance.Announced -= Say;
+        PowerMastery.Grew -= Grown;
         if (SummonSystem.Instance != null) SummonSystem.Instance.Failed -= Say;
         if (forms != null) forms.Refused -= Say;
         if (MassProgression.Instance != null) MassProgression.Instance.Freed -= OnFreed;
@@ -641,6 +643,18 @@ public sealed class WorldUI : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- Toasts and layout
+
+    /// <summary>He has used it so often that more of it shows.</summary>
+    private void Grown(string id, int rank)
+    {
+        GuestAbilityController powers = FindAnyObjectByType<GuestAbilityController>();
+        string name = powers == null ? id : id.StartsWith("sign:") ? powers.NameOf(id.Substring(5), false) : powers.NameOf(id.Split(':')[0], id.EndsWith(":q"));
+        Say(name + " has grown.  Rank " + rank + " of " + PowerMastery.Highest);
+        if (powers == null) return;
+
+        FxStyle style = UIFormStyles.For(id.StartsWith("sign:") ? "oldnight" : id.Split(':')[0]);
+        using (Elements.Grown(rank)) Elements.Wave(style, powers.transform.position, 2.4f);
+    }
 
     private readonly Queue<string> waiting = new Queue<string>();
 

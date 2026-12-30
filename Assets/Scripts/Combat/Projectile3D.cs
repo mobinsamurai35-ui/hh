@@ -83,6 +83,7 @@ public sealed class Projectile3D : MonoBehaviour
     private TrailRenderer trail;
     private object dress;
     private float owed;
+    private int grown;                // The rank of the power it came from. Only for show.
     private float age;
     private int pierceLeft;
     private bool live;
@@ -117,6 +118,7 @@ public sealed class Projectile3D : MonoBehaviour
     public void Setup(ProjectileSpec newSpec, Vector3 position, Vector3 launchVelocity, Transform owner)
     {
         spec = newSpec;
+        grown = Elements.Rank;
         source = owner;
         velocity = launchVelocity;
         age = 0f;
@@ -205,7 +207,7 @@ public sealed class Projectile3D : MonoBehaviour
             if (spec.Style != null)
             {
                 if (step.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(step);
-                Elements.Shed(spec.Style.Value, transform.position, velocity, Mathf.Max(0.34f, spec.Radius * 1.9f), delta, ref owed);
+                using (Elements.Grown(grown)) Elements.Shed(spec.Style.Value, transform.position, velocity, Mathf.Max(0.34f, spec.Radius * 1.9f), delta, ref owed);
             }
         }
     }
@@ -250,7 +252,7 @@ public sealed class Projectile3D : MonoBehaviour
         }
 
         ApplyEffects(target);
-        if (spec.Style != null) Elements.Burst(spec.Style.Value, point, velocity.normalized, 0.5f);
+        if (spec.Style != null) using (Elements.Grown(grown)) Elements.Burst(spec.Style.Value, point, velocity.normalized, 0.5f);
         if (pierceLeft-- <= 0)
         {
             Release();
@@ -292,7 +294,7 @@ public sealed class Projectile3D : MonoBehaviour
             Exploded?.Invoke(this, point);
         }
 
-        if (spec.Style != null) Elements.Burst(spec.Style.Value, point, -velocity.normalized * 0.4f, Mathf.Max(0.5f, spec.SplashRadius));
+        if (spec.Style != null) using (Elements.Grown(grown)) Elements.Burst(spec.Style.Value, point, -velocity.normalized * 0.4f, Mathf.Max(0.5f, spec.SplashRadius));
 
         Release();
     }
@@ -541,9 +543,32 @@ public sealed class Hitstop : MonoBehaviour
     private float until;
     private bool active;
 
+    /// <summary>
+    /// The whole game used to stand still for 45 to 120 ms at every blow that landed. In a fight that is felt as a picture that stutters,
+    /// so it is off unless the player asks for it. Weight comes from Bite: only the two bodies that meet feel it.
+    /// </summary>
+    public static bool Whole
+    {
+        get => whole ??= PlayerPrefs.GetInt("lamplit.play.hitpause", 0) == 1;
+        set
+        {
+            whole = value;
+            PlayerPrefs.SetInt("lamplit.play.hitpause", value ? 1 : 0);
+        }
+    }
+
+    private static bool? whole;
+
+    public static void Bite(Transform striker, Transform victim, float seconds)
+    {
+        if (striker != null && striker.TryGetComponent(out CombatMotion hand)) hand.Bite(seconds, 0f);
+        if (victim != null && victim.TryGetComponent(out CombatMotion body)) body.Bite(seconds * 1.6f, seconds);
+        Request(seconds);
+    }
+
     public static void Request(float duration)
     {
-        if (duration <= 0f)
+        if (duration <= 0f || !Whole)
         {
             return;
         }

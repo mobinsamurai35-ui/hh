@@ -71,15 +71,15 @@ Shader "Lamplit/Spire"
                 float rim = pow(1.0 - saturate(dot(n, eye)), 3.0), young = 1.0 - smoothstep(0.0, 0.7, _Life), foot = exp(-input.uv.y * 4.0);
                 float crack = smoothstep(0.075, 0.0, c.x) * smoothstep(0.25, 0.7, c.y + 0.5 * foot);
                 float heat = kind == 5 ? rim * 0.9 + smoothstep(0.03, 0.0, c.x) * 0.35 + foot * 0.25
-                    : kind == 7 ? rim * 0.55 + crack * 0.30 * foot
+                    : kind == 7 ? pow(1.0 - saturate(dot(n, eye)), 7.0) * 0.8
                     : kind == 2 ? crack * 0.65 + rim * 0.30 + smoothstep(0.80, 1.0, input.uv.y) * 0.55
                     : crack * (0.55 + 0.6 * foot) + rim * 0.12;
                 heat = heat * (0.35 + 0.65 * young) + smoothstep(0.10, 0.0, left) * 1.1;
-                float3 stone = kind == 5 ? lerp(_Deep.rgb, _Bright.rgb, 0.18) : kind == 0 || kind == 4 || kind == 6 ? float3(0.055, 0.053, 0.055) : _Deep.rgb * 0.45 + 0.012;
+                float3 stone = kind == 7 ? float3(0.0035, 0.0035, 0.004) : kind == 5 ? lerp(_Deep.rgb, _Bright.rgb, 0.18) : kind == 0 || kind == 4 || kind == 6 ? float3(0.055, 0.053, 0.055) : _Deep.rgb * 0.45 + 0.012;
                 stone *= 0.65 + 0.7 * Fbm(q * 2.3);
                 Light sun = GetMainLight();
                 float3 light = SampleSH(n) + sun.color * saturate(dot(n, sun.direction)), half_ = normalize(sun.direction + eye);
-                float3 shine = sun.color * pow(saturate(dot(n, half_)), kind == 5 ? 90.0 : 24.0) * (kind == 5 ? 0.9 : 0.12);
+                float3 shine = sun.color * pow(saturate(dot(n, half_)), kind == 7 ? 160.0 : kind == 5 ? 90.0 : 24.0) * (kind == 7 ? 1.3 : kind == 5 ? 0.9 : 0.12);
                 float3 color = stone * light + shine + Burn(_Deep.rgb, _Bright.rgb, _Accent.rgb, heat) * heat * _Power;
                 return float4(MixFog(color, input.fog), 1.0);
             }

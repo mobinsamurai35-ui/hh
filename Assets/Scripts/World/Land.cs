@@ -280,6 +280,8 @@ public static class Land
         return points.ToArray();
     }
 
+    public static void Near(Grid g, float x, float z, float reach, Action<int, float> visit) => Around(g, x, z, reach, visit);
+
     private static void Around(Grid g, float x, float z, float reach, Action<int, float> visit)
     {
         int i0 = Mathf.Max(0, Mathf.CeilToInt((x - reach - MinX) / g.Cell)), i1 = Mathf.Min(g.Count - 1, Mathf.FloorToInt((x + reach - MinX) / g.Cell));

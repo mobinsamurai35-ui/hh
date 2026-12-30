@@ -50,6 +50,7 @@ public sealed partial class CityDistricts
         ColumnCourt();
 
         GameObject root = Settle("The King's Gate");
+        foreach (Vector4 bowl in bowls) CityFire.Burn(root.transform, bowl, bowl.w);
 
         // The way is open from the main street; everywhere else the north side stays the edge of the world.
         const float e = CityMap.Extent;
@@ -67,6 +68,8 @@ public sealed partial class CityDistricts
 
         AddCollider(limits, new Blocker(K(WayWater + 460f, 200f, 0f), new Vector3(520f, 460f, 1f), 0f));
     }
+
+    private readonly List<Vector4> bowls = new List<Vector4>();          // Where fires burn, and how wide.
 
     /// <summary>Turns the plan into one object with two levels of detail and its colliders.</summary>
     private GameObject Settle(string name)
@@ -167,11 +170,8 @@ public sealed partial class CityDistricts
         Far(gateDark).Disc(foot + Vector3.up * (0.56f * size), 1.05f * size, 14);
         if (!burns) return;
 
-        Far(lampHead).Cylinder(foot + Vector3.up * (0.5f * size), 0.62f * size, 0.78f * size, 0.4f * size, 9);
-        Far(lampHead).Cylinder(foot + Vector3.up * (0.9f * size), 0.78f * size, 0.34f * size, 0.8f * size, 9);
-        Far(lampHead).Cylinder(foot + new Vector3(0.05f, 1.7f, 0.04f) * size, 0.34f * size, 0f, 1.0f * size, 7);
-        Far(lampHead).Cylinder(foot + new Vector3(0.38f, 0.75f, -0.2f) * size, 0.3f * size, 0f, 1.0f * size, 6);
-        Far(lampHead).Cylinder(foot + new Vector3(-0.36f, 0.75f, 0.22f) * size, 0.28f * size, 0f, 0.8f * size, 6);
+        Far(lampHead).Disc(foot + Vector3.up * (0.6f * size), 0.8f * size, 12);            // Embers in the bowl. The fire itself is a moving picture.
+        bowls.Add(new Vector4(foot.x, foot.y + 0.5f * size, foot.z, 1.3f * size));
         lamps.Add(foot + Vector3.up * (1.6f * size));
     }
 

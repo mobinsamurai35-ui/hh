@@ -94,6 +94,12 @@ public sealed class KingPalace : MonoBehaviour
         }
     }
 
+    private static void Light(MeshRenderer house, bool burning)
+    {
+        GameObject fires = house.transform.GetChild(0).gameObject;
+        if (fires.activeSelf != burning) fires.SetActive(burning);
+    }
+
     private MeshRenderer House(string label, Mesh mesh, Material material)
     {
         owned.Add(mesh);
@@ -101,6 +107,9 @@ public sealed class KingPalace : MonoBehaviour
         part.transform.SetParent(transform, false);
         part.transform.position = Foot;
         part.GetComponent<MeshFilter>().sharedMesh = mesh;
+        GameObject fires = new GameObject("Fires");
+        fires.transform.SetParent(part.transform, false);
+        foreach (Vector4 fire in PalaceMesh.Fires) CityFire.Burn(fires.transform, fire, fire.w);
         MeshRenderer view = part.GetComponent<MeshRenderer>();
         view.sharedMaterial = material;
         view.shadowCastingMode = ShadowCastingMode.Off;
@@ -161,6 +170,8 @@ public sealed class KingPalace : MonoBehaviour
         bool climbing = fall >= 0f && fall < 1f;
         hisHouse.enabled = fall < 1f;
         freedHouse.enabled = fall >= 0f;
+        Light(hisHouse, fall < 0.15f);
+        Light(freedHouse, fall > 0.85f);
         float cut = Foot.y - 12f + Tallest * fall;
         his.SetVector("_Cut", new Vector4(cut, climbing ? 1f : 0f, 0f, 0f));
         freed.SetVector("_Cut", new Vector4(cut, climbing ? -1f : 0f, 0f, 0f));

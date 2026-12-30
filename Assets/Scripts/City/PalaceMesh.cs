@@ -41,6 +41,7 @@ public sealed class PalaceMesh
 
     public static Mesh Build(bool reign)
     {
+        Fires.Clear();
         PalaceMesh palace = new PalaceMesh { reign = reign };
         palace.Mountain();
         palace.Crown();
@@ -290,20 +291,28 @@ public sealed class PalaceMesh
             new Vector2(r * 0.45f, height * 0.80f), new Vector2(0.04f, height) }, 9, Leaf, 0.25f);
     }
 
+    /// <summary>Fires of the palace built last that are large enough to be seen burning: foot and half the breadth.</summary>
+    public static readonly List<Vector4> Fires = new List<Vector4>();
+
     private void Brazier(Vector3 at, float size)
     {
+        bool moves = size > 0.8f;           // The small ones keep a drawn flame.
+        Vector3 foot = at + Vector3.up * (3.6f * size);
         if (reign)
         {
             // Every third one has gone cold.
             Block(at, 0.6f * size, 2.6f * size, 0.6f * size, Dark);
             Lathe(at + Vector3.up * (2.6f * size), new[] { new Vector2(0.5f * size, 0f), new Vector2(1.7f * size, 1.1f * size), new Vector2(1.5f * size, 1.3f * size) }, 8, Gold);
-            if (Chance(at.y * 0.37f + at.x) > 0.34f) Lathe(at + Vector3.up * (3.7f * size), new[] { new Vector2(1.0f * size, 0f), new Vector2(1.1f * size, 0.8f * size), new Vector2(0.5f * size, 2f * size), new Vector2(0.05f, 3.2f * size) }, 8, Glow(Lit, 1.2f));
+            if (Chance(at.y * 0.37f + at.x) <= 0.34f) return;
+            if (moves) Fires.Add(new Vector4(foot.x, foot.y, foot.z, 1.75f * size));
+            else Lathe(at + Vector3.up * (3.7f * size), new[] { new Vector2(1.0f * size, 0f), new Vector2(1.1f * size, 0.8f * size), new Vector2(0.5f * size, 2f * size), new Vector2(0.05f, 3.2f * size) }, 8, Glow(Lit, 1.2f));
             return;
         }
 
         Block(at, 0.6f * size, 2.6f * size, 0.6f * size, Dark);
         Lathe(at + Vector3.up * (2.6f * size), new[] { new Vector2(0.5f * size, 0f), new Vector2(1.7f * size, 1.1f * size), new Vector2(1.5f * size, 1.3f * size) }, 8, Glow(Gold, 0.25f));
-        Lathe(at + Vector3.up * (3.7f * size), new[] { new Vector2(1.1f * size, 0f), new Vector2(1.25f * size, 1.0f * size), new Vector2(0.6f * size, 2.6f * size), new Vector2(0.05f, 4.4f * size) }, 8, Glow(Lit, 1.9f));
+        if (moves) Fires.Add(new Vector4(foot.x, foot.y, foot.z, 2.1f * size));
+        else Lathe(at + Vector3.up * (3.7f * size), new[] { new Vector2(1.1f * size, 0f), new Vector2(1.25f * size, 1.0f * size), new Vector2(0.6f * size, 2.6f * size), new Vector2(0.05f, 4.4f * size) }, 8, Glow(Lit, 1.9f));
     }
 
     // ---------------------------------------------------------------- The ziggurat

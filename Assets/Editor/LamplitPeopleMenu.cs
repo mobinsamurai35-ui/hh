@@ -15,13 +15,13 @@ public static class LamplitPeopleMenu
     {
         public string Id, Folder, File, Skin;     // Skin: the main material, also the start of its picture names.
         public string NormalType = "png";
-        public float Walk = 1.45f, Run = 5f;      // Metres per second the clips were made for.
+        public float Walk = 1.45f, Run = 5f, Sprint;      // Metres per second the clips were made for. Sprint 0: it has none.
         public Color Light = Color.black;         // The one light every being carries.
     }
 
     private static readonly Figure[] Figures =
     {
-        new Figure { Id = "human", Folder = "Kian", File = "Kian", Skin = "Kian Cloth" },
+        new Figure { Id = "human", Folder = "Kian", File = "Kian", Skin = "Kian Cloth", Walk = 1.75f, Run = 4.6f, Sprint = 7.4f },
         new Figure { Id = "latch_raider", Folder = "Husks", File = "Raider", Skin = "Raider Body", Run = 4.6f, Light = new Color(1f, 0.38f, 0.08f) },
         new Figure { Id = "kiln_brute", Folder = "Husks", File = "Brute", Skin = "Brute Body", Walk = 1.25f, Run = 3.6f, Light = new Color(1f, 0.3f, 0.05f) },
         new Figure { Id = "needle_warden", Folder = "Husks", File = "Needle", Skin = "Needle Body", Run = 5.2f, Light = new Color(0.5f, 0.74f, 1f) },
@@ -116,6 +116,7 @@ public static class LamplitPeopleMenu
         StrideSync stride = root.AddComponent<StrideSync>();
         stride.walkSpeed = figure.Walk;
         stride.runSpeed = figure.Run;
+        stride.sprintSpeed = figure.Sprint;
         stride.figure = body.transform;
         stride.blows = Paths(folder + figure.File + "_Travel.json");
         if (figure.Id == "human") 

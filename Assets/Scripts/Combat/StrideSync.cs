@@ -12,6 +12,8 @@ public sealed class StrideSync : MonoBehaviour
     [Min(0.1f)] public float walkSpeed = 1.4f;
     [Tooltip("Metres per second of the run clip, at the model's own size.")]
     [Min(0.1f)] public float runSpeed = 4f;
+    [Tooltip("Metres per second of the sprint clip. 0: it has none, and the run is played faster.")]
+    [Min(0f)] public float sprintSpeed;
     [Tooltip("The model itself. Its size in the world scales both speeds.")]
     public Transform figure;
 
@@ -47,6 +49,9 @@ public sealed class StrideSync : MonoBehaviour
 
     /// <summary>Changes over where both clips would be equally far from their own pace.</summary>
     public bool Runs(float speed) => speed > Mathf.Sqrt(walkSpeed * runSpeed) * Size;
+
+    public bool Sprints(float speed) => sprintSpeed > 0f && speed > Mathf.Sqrt(runSpeed * sprintSpeed) * Size;
+    public float SprintPace(float speed) => Mathf.Clamp(speed / (sprintSpeed * Size), 0.6f, 1.5f);
 
     public float Pace(float speed, bool running) =>
         Mathf.Clamp(speed / ((running ? runSpeed : walkSpeed) * Size), 0.45f, 1.9f);

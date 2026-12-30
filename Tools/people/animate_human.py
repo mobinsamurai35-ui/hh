@@ -20,8 +20,8 @@ from scipy.interpolate import PchipInterpolator                              # n
 
 from animate_tollwarden import about, between, frame, step, turn, wave      # noqa: E402
 
-FPS = 60
-SPEED = {"Walk": 1.45, "Run": 5.0, "Sprint": 7.4}
+FPS = int(os.environ.get("KEYS", 60))            # Pictures a second. Kian and the husks: 165. The crowd: 60, there are many of them.
+SPEED = {"Walk": 1.75, "Run": 4.6, "Sprint": 7.4}
 # Hands are measured from the shoulder in arm lengths: x outwards, y back (- is forward), z up.
 READY = dict(px=0, py=0, pz=-.030, pp=3, pw=-4, pr=0, sp=2, sw=1, sr=0, cp=2, cw=2, cr=0, hp=-4, hw=1, hr=0,
              lfx=.015, lfy=-.10, lfz=0, lfp=0, lfw=6, rfx=.02, rfy=.11, rfz=0, rfp=0, rfw=16,
@@ -85,6 +85,13 @@ def gait(speed, seconds, down, lift, strike, push, sink, bounce, lean, swing_arm
                     lx=base[0], ly=base[1] + arm * wave(t, 1, .24), lz=base[2] + base[3] * max(0, -wave(t, 1, .24)), le=elbow, lc=base[4],
                     rx=base[0], ry=base[1] - arm * wave(t, 1, .24), rz=base[2] + base[3] * max(0, wave(t, 1, .24)), re=elbow, rc=base[4])
     return seconds, at, True
+
+
+def recorded_gait(name, speed, **how):
+    """A real person's step (recorded.py), in Kian's body."""
+    from recorded import stride
+    seconds, at, loop = stride(os.path.join(HERE, "steps", name + ".bvh"), speed, **how)
+    return seconds, lambda t: at(t, pose), loop
 
 
 def idle(t):
@@ -223,13 +230,13 @@ def armed(clip, hold):
 
 KEEPER = {
     "Idle": (4.0, idle, True),
-    "Walk": gait(SPEED["Walk"], 1.06, .62, .085, 20, 34, .045, .014, 3, .30, (.17, -.10, -.94, .05, 6)),
-    "Run": gait(SPEED["Run"], .62, .33, .26, 4, 50, .085, .034, 11, .52, (.10, -.10, -.66, .24, 26), 13, .5),
-    "Sprint": gait(SPEED["Sprint"], .54, .27, .36, 0, 56, .10, .040, 17, .62, (.08, -.08, -.58, .30, 30), 16, .4),
+    "Walk": recorded_gait("08_01", twist=(.9, .7, .7), speed=SPEED["Walk"], lean=(2, 1, 1, -3), arms=.95),
+    "Run": recorded_gait("35_22", twist=(-1.1, 1, .1), speed=SPEED["Run"], lean=(6, 4, 3, -11), waves=9),
+    "Sprint": recorded_gait("35_22", twist=(-1.1, 1, .1), speed=SPEED["Sprint"], lean=(10, 6, 4, -17), waves=9, reach=1.30, lift=1.25, turn=1.25, arms=1.25),
     "Guard": (2.0, lambda t: {**REST, **dict(pz=-.12 - .003 * wave(t), rx=-.06, ry=-.60, rz=-.18 + .008 * wave(t), ga=84, ge=16, bs=.52, gs=.50, cp=6 - 1.0 * wave(t))}, True),
     "Stance": (2.4, stance, True),
-    "WalkArmed": armed(gait(SPEED["Walk"], 1.06, .62, .085, 20, 34, .070, .014, 6, .30, (.17, -.10, -.94, .05, 6)), dict(ga=236, ge=-24, x=.28, y=.0, z=-.82)),
-    "RunArmed": armed(gait(SPEED["Run"], .62, .33, .26, 4, 50, .100, .034, 15, .52, (.10, -.10, -.66, .24, 26), 13, .5), dict(ga=240, ge=-16, x=.36, y=.10, z=-.72)),
+    "WalkArmed": armed(recorded_gait("08_01", twist=(.9, .7, .7), speed=SPEED["Walk"], lean=(6, 3, 3, -8), sink=.055), dict(ga=236, ge=-24, x=.28, y=.0, z=-.82)),
+    "RunArmed": armed(recorded_gait("35_22", twist=(-1.1, 1, .1), speed=SPEED["Run"], lean=(11, 6, 5, -18), sink=.050, waves=9), dict(ga=240, ge=-16, x=.36, y=.10, z=-.72)),
     "Attack1": blow_of(1.2, ((0, A0), (.16, A1), (.27, A1b), (.355, A2), (.42, A3), (.52, A4), (.64, A5), (.80, between(A5, REST, .55)), (1, REST)),
                        ((0, 0), (.20, .02), (.30, .16), (.42, .74), (.52, .92), (.70, .95), (1, 1.0)),
                        (FEET[0], (.70, .015, .24, 6, 34), (.94, .015, 1.24, 6, 0)), (FEET[1], (.20, .02, -.20, 40, 12), (.40, .05, 1.20, 4, 0), (.72, .05, 1.20, 4, 0), (.97, .02, .80, 34, 0))),
@@ -495,9 +502,9 @@ PEOPLE = {
     "SadWalk": burdened(gait(.62, 1.62, .70, .028, 6, 20, .055, .008, 7, .10, (.13, -.06, -.95, .01, 2), 6, .3)),
     "Grieve": (7.0, grieve, True), "Slumped": (8.0, slumped, True), "Rock": (6.0, rock, True), "Beg": (7.0, begging, True),
     "Lying": (6.0, lying, True), "OnBack": (7.0, on_back, True), "Lean": (7.0, lean_, True), "Shiver": (5.0, shiver, True),
-    "ProudWalk": brisk(gait(1.00, 1.24, .65, .060, 14, 26, .046, .010, -2, .12, (.16, .02, -.95, .01, 0), 8, .4)),
+    "ProudWalk": brisk(recorded_gait("35_01", 1.00, lean=(-2, -1, -2, 1), reach=.72, arms=.45, sink=.036)),
     "Proud": (8.0, proud, True), "Courtly": (6.0, courtly, True), "Bow": (4.6, bow, True), "Sip": (7.0, sip, True),
-    "HappyWalk": brisk(gait(1.45, 1.00, .61, .085, 18, 34, .056, .018, 1, .36, (.18, -.08, -.93, .06, 4), 12)),
+    "HappyWalk": brisk(recorded_gait("07_01", 1.45, lean=(1, 0, 0, -1), arms=1.1, sink=.040)),
     "Laugh": (4.0, laugh, True), "Greet": (3.0, greet, True), "Bask": (6.0, bask, True), "Dance": (2.4, dance, True),
 }
 COURT = ("ProudWalk", "Proud", "Courtly", "Bow", "Sip")
@@ -509,8 +516,8 @@ KEEPER.update(style_moves.make(sys.modules[__name__]))
 SETS = {
     "keeper": KEEPER,
     "husk": husk_set(), "brute": husk_set(1.3, .92, 1.15, .18), "needle": husk_set(.8, .96, .9, .1),
-    "citizen": {"Idle": (4.0, idle, True), "Walk": gait(1.35, 1.10, .63, .075, 18, 30, .035, .012, 2, .26, (.17, -.08, -.95, .04, 4)),
-                "Run": gait(4.2, .66, .35, .22, 4, 46, .075, .030, 9, .46, (.12, -.12, -.70, .20, 14), 12, .5), "Talk": (4.4, talk, True), "Cower": (3.0, cower, True), "Hit": HURT, "Death": FALL, **{k: v for k, v in PEOPLE.items() if k not in COURT}},
+    "citizen": {"Idle": (4.0, idle, True), "Walk": recorded_gait("35_01", 1.35, lean=(2, 1, 1, -3), sink=.036),
+                "Run": recorded_gait("35_22", twist=(-1.1, 1, .1), speed=4.2, lean=(7, 4, 3, -12), waves=9), "Talk": (4.4, talk, True), "Cower": (3.0, cower, True), "Hit": HURT, "Death": FALL, **{k: v for k, v in PEOPLE.items() if k not in COURT}},
 }
 SETS["court"] = {**{k: SETS["citizen"][k] for k in ("Idle", "Walk", "Run", "Talk", "Cower", "Hit", "Death")}, **{k: PEOPLE[k] for k in COURT}}
 
@@ -1092,7 +1099,7 @@ def record(body, clips, only=None):
         body.stretched, slack = 0.0, 0
         for b in rig.pose.bones:
             b.rotation_quaternion = (1, 0, 0, 0)
-        speed = {"Walk": 1.45, "Run": 5.0, "Sprint": 7.4, "WalkArmed": 1.45, "RunArmed": 5.0}.get(name, 0)
+        speed = next((SPEED[k] for k in SPEED if name.endswith(k) or name == k + "Armed"), 0) if len(clips) > 30 else {"Walk": 1.35, "Run": 4.2}.get(name, 0)
         body.cloth = None
         for f in range(-(2 * n if loop else 40), 0):       # Let the coat find its swing before the first frame.
             body.drape(body.solve(at((f / n) % 1 if loop else 0)), speed)
@@ -1196,7 +1203,7 @@ def main():
     if walks:
         (out / "travel.json").write_text(json.dumps(walks))
     bpy.ops.wm.save_as_mainfile(filepath=str(out / f"{name.lower().replace(' ', '_')}_moves.blend"))
-    export(rig, out, name, 1.0 if kind in ("citizen", "court") else 0)      # A crowd: keys that lie on a straight line between their neighbours are left out.
+    export(rig, out, name, 1.0 if kind in ("citizen", "court") else .35 if FPS > 100 else 0)      # A crowd: keys that lie on a straight line between their neighbours are left out.
 
 
 if __name__ == "__main__":

@@ -32,8 +32,11 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     [SerializeField] private float postHitInvulnerability = 0.6f;
 
     [Header("Movement")]
-    [SerializeField] private float walkSpeed = 5f;
-    [SerializeField] private float sprintSpeed = 8f;
+    [Tooltip("What he does by himself when a key is held: an easy run.")]
+    [SerializeField] private float walkSpeed = 4.7f;
+    [SerializeField] private float sprintSpeed = 7.8f;
+    [Tooltip("Left Alt: a real walk.")]
+    [SerializeField] private float strollSpeed = 1.85f;
     [SerializeField] private float turnSpeed = 720f;
     [SerializeField] private float gravity = -25f;
     [SerializeField] private float flySpeed = 6f;
@@ -511,7 +514,9 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             Face(move);
         }
 
-        float speed = isSprinting ? sprintSpeed : walkSpeed;
+        if (Keyboard.current != null && !inputBlocked && Keyboard.current.leftAltKey.wasPressedThisFrame) strolling = !strolling;
+        if (isSprinting || state == State.Attack) strolling = false;
+        float speed = isSprinting ? sprintSpeed : strolling ? strollSpeed : walkSpeed;
         if (lockedTarget != null && !isSprinting && move.sqrMagnitude > 0.01f)
         {
             // Nobody is as quick backwards as forwards.
@@ -658,6 +663,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     private Transform watchedForTest;
 #endif
 
+    private bool strolling;
     private Vector3 gathered;                   // What his legs have really worked up to.
 
     /// <summary>
@@ -673,7 +679,8 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             return wanted;
         }
 
-        float rate = wanted.sqrMagnitude < 0.01f ? 21f : Vector3.Dot(wanted, gathered) < 0f ? 26f : 17f;
+        // The first step is slower than the second: the weight has to come over the foot before it can push.
+        float going = gathered.magnitude, rate = wanted.sqrMagnitude < 0.01f ? 19f : Vector3.Dot(wanted, gathered) < 0f ? 26f : Mathf.Lerp(9.5f, 17f, Mathf.InverseLerp(0.4f, 2.4f, going));
         gathered = Vector3.MoveTowards(gathered, wanted, rate * Mathf.Max(1f, SpeedMultiplier) * Time.deltaTime);
         return gathered;
     }
@@ -818,7 +825,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         if (victim.TakeDamage(info))
         {
             CombatVfxKit.Impact(info.Point, direction, isHeavy, MotionColor);
-            Hitstop.Request(isHeavy ? 0.095f : 0.045f);
+            Hitstop.Bite(transform, target, isHeavy ? 0.085f : 0.045f);
             HitLanded?.Invoke(target, info);
         }
     }

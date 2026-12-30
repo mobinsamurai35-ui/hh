@@ -1,6 +1,6 @@
 # Lamplit: 3D asset and Unity 7 pipeline rules
 
-Read `HANDOFF.md` first: what the owner decided, what exists, how to check it and what comes next.
+Read `CHAT_MEMORY.md`, then `HANDOFF.md`: who the owner is, what he decided, what exists, how to check it and what comes next.
 
 ## Environment
 - PC: Windows, Intel Core i7-13700K, 32 GB RAM, NVIDIA RTX 5070 (12 GB VRAM).
@@ -40,7 +40,7 @@ Read `HANDOFF.md` first: what the owner decided, what exists, how to check it an
 7. One phase at a time. Stop for approval before the next.
 
 ## Moves
-- Everything is made and exported at 60 keys a second. Animation is the owner's first priority.
+- Kian and the husks are exported at 165 keys a second (`KEYS=165`), the crowd at 60. Animation is the owner's first priority.
 - After every change: `Tools/people/check_moves.py MOVES.blend`, then look at the sheet (`--sheet only=NAME,NAME`).
 - Cloth that hangs beside a hand must not follow it. `Tools/people/free_hem.py` shows how to find and cut such ties.
 

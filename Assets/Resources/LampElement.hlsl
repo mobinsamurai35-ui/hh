@@ -135,14 +135,19 @@ float3 Flying(int kind, float2 p, float t, float seed)
     }
     else if (kind == 7)
     {
-        // Darkness that looks back.
-        float2 q = p; q += (float2(Fbm(p * 2.4 + t * 1.3 + seed), Fbm(p * 2.4 - t * 1.1 + 5.0 + seed)) - 0.47) * 0.75;
-        float f = 1.0 - length(float2(q.x / 0.62, (q.y + 0.10 * back) / 0.85));
-        body = smoothstep(0.0, 0.42, f);
-        float lid = 0.055 * (0.75 + 0.25 * sin(t * 2.0 + seed)) * (1.0 - pow(saturate(abs(p.x) / 0.27), 2.0));
-        float eye = abs(p.y - 0.12 - p.x * p.x * 0.4) - lid;
-        heat = smoothstep(0.02, -0.02, eye) * step(abs(p.x), 0.27) * (1.0 - smoothstep(0.03, 0.012, abs(p.x)));
-        heat += smoothstep(0.16, 0.0, abs(f - 0.05)) * 0.16 * Fbm(p * 5.0 + t * 2.0);
+        // A splinter of nothing. No glow, no eye: only an edge so sharp that the light breaks on it.
+        float bend = p.x - 0.16 * (1.0 - p.y * p.y) + 0.05 * sin(p.y * 4.0 + seed), w = 0.21 * (p.y > 0.15 ? saturate((1.0 - p.y) / 0.85) : pow(saturate((p.y + 1.0) / 1.15), 0.8));
+        float d = abs(bend) - w;
+        for (int i = 0; i < 4; i++)
+        {
+            // Barbs, swept back, each to a point.
+            float k = float(i), root = 0.35 - 0.36 * k, side = frac(k * 0.5) < 0.25 ? 1.0 : -1.0, long_ = 0.42 + 0.16 * frac(k * 0.618 + seed);
+            float u = (root - p.y) / long_, x = side * bend - w * 0.5 - u * (0.20 + 0.10 * k * 0.4);
+            d = min(d, max(abs(x) - 0.055 * saturate(1.0 - u), max(-u, u - 1.0)));
+        }
+        body = smoothstep(0.008, -0.008, d);
+        heat = smoothstep(0.016, 0.0, abs(d)) * smoothstep(-0.9, 0.7, p.y) * (bend > 0.0 ? 1.0 : 0.18);
+        through = 0.0;
     }
     else
     {
@@ -203,9 +208,10 @@ float3 Drawn(int kind, float2 p, float t, float seed, float age)
     }
     else if (kind == 7)
     {
-        float n = Fbm(float2(x * 1.5 + seed, p.y * 0.45 - t * 6.0)), wide = (0.80 + 0.2 * n) * pow(gone, 0.5);
-        body = smoothstep(wide, wide * 0.55, abs(x) + (n - 0.5) * 0.55);
-        float vein = abs(x - (Fbm(float2(p.y * 0.35 - t * 5.0, seed)) - 0.47) * 0.7); heat = smoothstep(0.09 * gone + 0.012, 0.0, vein) + 0.35 * smoothstep(0.14, 0.0, abs(abs(x) + (n - 0.5) * 0.55 - wide * 0.72)) * n;
+        // A cut through the picture: black, straight, jagged at the edges, with one hair of light along it.
+        float tooth = abs(frac(p.y * 0.31 + seed) - 0.5) * 2.0, tooth2 = abs(frac(p.y * 0.83 - seed) - 0.5) * 2.0, wide = (0.34 + 0.46 * tooth * tooth + 0.20 * tooth2 * tooth2 * tooth2) * pow(gone, 0.7);
+        float d = abs(x) - wide; body = smoothstep(0.03, -0.03, d);
+        heat = smoothstep(0.05, 0.0, abs(d)) * (x > 0.0 ? 0.85 : 0.12) + smoothstep(0.05, 0.0, abs(x)) * smoothstep(0.22, 0.0, age) * 0.9;
     }
     else if (kind == 8)
     {
@@ -250,7 +256,16 @@ float3 Marked(int kind, float2 p, float seed, float age, float big)
         float f = max(smoothstep(0.05 / (r * 3.0 + 0.3), 0.0, sp), smoothstep(0.07, 0.0, web) * step(0.3, Val(float2(floor(r * 6.0 * big), floor(a * 11.0 / 6.2832)) + seed)));
         body = in_ * f * 0.75; heat = in_ * f * cool * 0.55;
     }
-    else if (kind == 6 || kind == 7)
+    else if (kind == 7)
+    {
+        // The ground is struck through from one point: black spikes, long and short, none curved.
+        float sector = a * 13.0 / 6.2832 + seed, id = floor(sector), f = abs(frac(sector) - 0.5) * 2.0, reach = (0.30 + 0.66 * Rnd(float2(id, seed))) * open_;
+        float sector2 = a * 29.0 / 6.2832 - seed, id2 = floor(sector2), f2 = abs(frac(sector2) - 0.5) * 2.0, reach2 = (0.12 + 0.40 * Rnd(float2(id2, seed + 3.0))) * open_;
+        float d = max(r - reach * (1.0 - f), r - 2.0), d2 = r - reach2 * (1.0 - f2); d = min(min(d, d2), r - 0.11 * open_);
+        body = smoothstep(0.012, -0.012, d); heat = smoothstep(0.020, 0.0, abs(d)) * cool * 0.55;
+        return float3(body * smoothstep(1.0, 0.72, age), heat * smoothstep(1.0, 0.9, r), 0.0);
+    }
+    else if (kind == 6)
     {
         float turn_ = kind == 6 ? log(r + 0.04) * 2.6 - age * 4.0 : 0.0, n = kind == 6 ? Fbm(float2((a + turn_) * 2.0, r * 4.0 * big + seed)) : Fbm(p * 3.4 * big + float2(seed, Fbm(p * 2.0 * big + seed) * 1.6)), vein = abs(n - 0.48);
         body = in_ * smoothstep(1.0, 0.1, r) * (0.72 + 0.28 * n); heat = in_ * smoothstep(0.045 / big, 0.0, vein) * cool * (kind == 6 ? 0.8 : 0.6);
@@ -357,23 +372,19 @@ float3 Risen(int kind, float2 p, float t, float seed, float age, float tall)
     }
     else if (kind == 7)
     {
-        // It stands up. It has too many eyes.
-        float n = Fbm(float2(p.x * 1.7 + seed, Y * 0.6 - t * 0.9)), arms = 0.0;
-        for (int i = 0; i < 6; i++)
+        // Blades of plain black, driven up in one stroke. They stand, and then they break like glass.
+        float stab = 1.0 - pow(1.0 - saturate(age * 9.0), 4.0), d = 9.0, lit = 0.0, face = 0.0;
+        for (int i = 0; i < 9; i++)
         {
-            float k = float(i), root = (k - 2.5) * 0.26, bend = sin(Y * 0.55 + k * 1.9 + t * 1.5 + seed) * 0.32 * p.y + root * (0.55 + 0.9 * p.y), long_ = 0.62 + 0.38 * frac(k * 0.618 + seed * 0.1);
-            float th = 0.17 * saturate(1.0 - h / long_) + 0.004, d = abs(p.x - bend + (n - 0.5) * 0.22) - th; arms = max(arms, smoothstep(0.05, -0.05, d) * step(h, long_));
+            float k = float(i), n = Rnd(float2(k, seed)), root = (k - 4.0) * 0.135 + (n - 0.5) * 0.08, high = (1.0 - 0.17 * abs(k - 4.0) * (0.6 + 0.8 * n)) * stab * (0.80 + 0.20 * Rnd(float2(seed, k + 5.0)));
+            float lean = root * 0.75 + (n - 0.5) * 0.10, u = p.y / max(high, 0.03), x = p.x - root - lean * p.y - 0.05 * sin(u * 2.2 + k) * u, w = (0.050 + 0.045 * n) * saturate(1.0 - u) * (0.55 + 0.45 * saturate(u * 5.0));
+            float e = max(abs(x) - w, (u - 1.0) * 0.5);
+            if (e < d) { d = e; lit = x > 0.0 ? 1.0 : 0.10; face = x > -w * 0.15 ? 1.0 : 0.0; }
         }
-        float mass = 1.0 - abs(p.x) / 0.74 - h * 1.25 + (n - 0.5) * 1.6; body = saturate(max(arms, smoothstep(0.0, 0.35, mass)) - gone * 1.2);
-        heat = smoothstep(0.30, 0.0, abs(body - 0.45)) * 0.16 * n;
-        for (int j = 0; j < 5; j++)
-        {
-            float k = float(j); float2 c = float2(sin(k * 2.4 + seed) * 0.34, 0.16 + 0.115 * k), q = float2((p.x - c.x) / (0.17 - 0.014 * k), (p.y - c.y) * tall / (0.17 - 0.014 * k)); q = Spin(q, 0.35 * sin(k * 3.0 + seed));
-            float open_ = smoothstep(0.10 + 0.05 * k, 0.22 + 0.05 * k, age) * (1.0 - smoothstep(0.62, 0.78, age)) * step(0.12, abs(sin(t * 0.9 + k * 1.3)));
-            float lid = 0.62 * open_ * (1.0 - q.x * q.x), eye = smoothstep(0.09, -0.03, abs(q.y) - lid) * step(abs(q.x), 1.0) * open_;
-            float slit = smoothstep(0.17, 0.09, abs(q.x) + abs(q.y) * 0.10);
-            heat = max(heat, eye * (1.0 - slit) * (0.65 + 0.5 * smoothstep(0.8, 0.0, length(q)))); body = max(body, eye);
-        }
+        float3 c = Cells(float2(p.x * 7.0, p.y * tall * 2.2) + seed); float hole = gone * 1.35 - c.y;
+        body = smoothstep(0.006, -0.006, d) * step(hole, 0.0);
+        heat = (smoothstep(0.012, 0.0, abs(d)) * lit * (0.55 + 0.45 * smoothstep(0.0, 0.6, p.y)) + body * face * 0.022 + smoothstep(0.05, 0.0, abs(hole)) * step(0.02, gone) * body * 0.5) * step(hole, 0.0);
+        return float3(saturate(body), saturate(heat), 0.0);
     }
     else if (kind == 8)
     {

@@ -7,7 +7,7 @@ GRIP = .62
 
 def make(H):
     """H is animate_human: its poses, its keyed blows and its gaits."""
-    P, pose, blow_of, wave, armed, gait, between, SPEED = H.P, H.pose, H.blow_of, H.wave, H.armed, H.gait, H.between, H.SPEED
+    P, pose, blow_of, wave, armed, step_of, between, SPEED = H.P, H.pose, H.blow_of, H.wave, H.armed, H.recorded_gait, H.between, H.SPEED
     out = {}
 
     def feet(kind, far):
@@ -38,8 +38,8 @@ def make(H):
     def guard(name, rest, hold, breath=1.0):
         out[name + "Stance"] = (2.4, lambda t: more(rest, px=.012 * wave(t, 1, .1), pz=-.010 * wave(t), pp=.8 * wave(t), cp=-1.6 * breath * wave(t), hw=3 * wave(t, 1, -.2), hp=1.0 * wave(t),
                                                     rz=.014 * wave(t, 1, -.1), lz=.012 * wave(t, 1, -.16), ga=3 * wave(t, 1, -.15), ge=2.5 * wave(t)), True)
-        out[name + "Walk"] = armed(gait(SPEED["Walk"], 1.06, .62, .085, 20, 34, .070, .014, 6, .30, (.17, -.10, -.94, .05, 6)), hold)
-        out[name + "Run"] = armed(gait(SPEED["Run"], .62, .33, .26, 4, 50, .100, .034, 15, .52, (.10, -.10, -.66, .24, 26), 13, .5), {**hold, **dict(ga=hold["ga"] - 4, ge=hold["ge"] + 8)})
+        out[name + "Walk"] = armed(step_of("08_01", twist=(.9, .7, .7), speed=SPEED["Walk"], lean=(6, 3, 3, -8), sink=.055), hold)
+        out[name + "Run"] = armed(step_of("35_22", twist=(-1.1, 1, .1), speed=SPEED["Run"], lean=(11, 6, 5, -18), sink=.050, waves=9), {**hold, **dict(ga=hold["ga"] - 4, ge=hold["ge"] + 8)})
 
     legs = dict(lfy=-.24, rfy=.20, rfw=34)
     two = dict(g=1, b=1, gs=GRIP, bs=-.17)
@@ -120,7 +120,7 @@ def make(H):
     fist = dict(lc=62, rc=62, g=0, b=0)
     rest = pose(**legs, **fist, pz=-.13, pp=11, pw=-20, sp=7, cp=8, cw=-8, hw=26, hp=-18, rx=.06, ry=-.42, rz=-.10, re=.5, lx=.04, ly=-.56, lz=-.06, le=.5)
     out["BrawlerStance"] = (1.5, lambda t: more(rest, pz=-.016 * wave(t, 2), px=.016 * wave(t), pp=1.2 * wave(t, 2, .1), rz=.02 * wave(t, 2, -.1), lz=.02 * wave(t, 2, .15), hw=2 * wave(t)), True)
-    for name, base in (("BrawlerWalk", gait(SPEED["Walk"], 1.06, .62, .085, 20, 34, .085, .014, 9, .30, (.17, -.10, -.94, .05, 6))), ("BrawlerRun", gait(SPEED["Run"], .62, .33, .26, 4, 50, .100, .034, 16, .60, (.08, -.14, -.44, .30, 40), 15, .5))):
+    for name, base in (("BrawlerWalk", step_of("08_01", twist=(.9, .7, .7), speed=SPEED["Walk"], lean=(9, 4, 4, -12), sink=.070)), ("BrawlerRun", step_of("35_22", twist=(-1.1, 1, .1), speed=SPEED["Run"], lean=(12, 7, 5, -20), sink=.055, waves=9, arms=1.15))):
         seconds, at, loop = base
         out[name] = (seconds, (lambda at, walks: lambda t: {**at(t), **dict(lc=62, rc=62), **(dict(lx=.08, ly=-.46 + .05 * wave(t), lz=-.16, rx=.08, ry=-.40 - .05 * wave(t), rz=-.18, le=.5, re=.5) if walks else {})})(at, name == "BrawlerWalk"), loop)
     j0 = P(rest, px=-.02, pz=-.15, pw=6, cw=8, hw=-10, lx=.16, ly=-.26, lz=-.16)

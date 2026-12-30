@@ -3,6 +3,7 @@ using System; using System.Collections; using System.Collections.Generic; using 
 namespace UnityEngine {
 public struct Vector2{public Vector2 normalized{get{var m=magnitude;return m>1e-9f?new Vector2(x/m,y/m):new Vector2(0,0);}}public float magnitude=>MathF.Sqrt(x*x+y*y);public float x,y;public Vector2(float a,float b){x=a;y=b;}public static Vector2 zero=>default;public static Vector2 one=>new(1,1);
  public static Vector2 operator+(Vector2 a,Vector2 b)=>new(a.x+b.x,a.y+b.y);public static Vector2 operator*(Vector2 a,float f)=>new(a.x*f,a.y*f);public static Vector2 operator/(Vector2 a,float f)=>new(a.x/f,a.y/f);}
+public struct Vector4{public float x,y,z,w;public Vector4(float a,float b,float c,float d=0){x=a;y=b;z=c;w=d;}public static implicit operator Vector3(Vector4 v)=>new Vector3(v.x,v.y,v.z);}
 public struct Vector3{public static Vector3 down=>new(0,-1,0);public static Vector3 Lerp(Vector3 a,Vector3 b,float t){t=Math.Clamp(t,0,1);return new(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);}public float x,y,z;public Vector3(float a,float b,float c){x=a;y=b;z=c;}
  public static Vector3 zero=>default;public static Vector3 one=>new(1,1,1);public static Vector3 up=>new(0,1,0);public static Vector3 forward=>new(0,0,1);public static Vector3 back=>new(0,0,-1);public static Vector3 left=>new(-1,0,0);public static Vector3 right=>new(1,0,0);
  public float sqrMagnitude=>x*x+y*y+z*z;public float magnitude=>MathF.Sqrt(sqrMagnitude);public Vector3 normalized{get{var m=magnitude;return m>1e-6f?this/m:zero;}}
@@ -52,3 +53,4 @@ public static class CityClock{public static bool IsNight;}
 public static class Prims{public static UnityEngine.Material NewLit(string n,UnityEngine.Color c,float m,float s,float g=0)=>new(){name=n,color=c,glow=g,metal=m,smooth=s};}
 
 public class DistrictLife:UnityEngine.MonoBehaviour{public static DistrictLife Instance;public static int Blocks,Crowns,Dead,Grass,Glow;public float LampStrength(UnityEngine.Vector3 v)=>1;public void BeginBlock(CityDistrict d,UnityEngine.Vector3 c){Blocks++;}public void AddCrown(UnityEngine.Renderer r,UnityEngine.Color c,UnityEngine.Color dd){Crowns++;}public void AddDeadCrown(UnityEngine.Renderer r){Dead++;}public void AddGrass(UnityEngine.Renderer r,UnityEngine.Color c,UnityEngine.Color dd){Grass++;}public void AddGlow(UnityEngine.Renderer r,UnityEngine.Color c){Glow++;}}
+public static class CityFire{public static void Burn(UnityEngine.Transform t,UnityEngine.Vector3 f,float w,float h=3f){}}

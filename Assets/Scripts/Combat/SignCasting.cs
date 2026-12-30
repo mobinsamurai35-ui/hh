@@ -187,6 +187,7 @@ public sealed partial class GuestAbilityController
         signReadyAt[sign.Word] = Time.time + sign.Spell.Cooldown * mods.SignHaste;
         Ability spell = Scaled(sign.Spell, mods.SignPower);
         AbilitySfxRequested?.Invoke("sign:" + sign.Word.ToLowerInvariant());
+        spell.Rank = PowerMastery.Use("sign:" + sign.Word);
         Perform(spell);
         if (mods.Has(BodyPerk.EchoSign)) StartCoroutine(Echo(sign.Spell, mods.SignPower * 0.4f));
         if (BodySystem.Instance != null) BodySystem.Instance.Practise(sign.Word.Length);

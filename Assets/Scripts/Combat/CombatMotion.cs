@@ -31,6 +31,7 @@ public sealed class CombatMotion : MonoBehaviour
     private static readonly int Idle = Animator.StringToHash("Idle");
     private static readonly int Walk = Animator.StringToHash("Walk");
     private static readonly int Run = Animator.StringToHash("Run");
+    private static readonly int Sprint = Animator.StringToHash("Sprint");
     private static readonly int Dodge = Animator.StringToHash("Dodge");
     private static readonly int Guard = Animator.StringToHash("Guard");
     private static readonly int Hit = Animator.StringToHash("Hit");
@@ -256,7 +257,37 @@ public sealed class CombatMotion : MonoBehaviour
         return true;
     }
 
+    private float bittenUntil, shudderFrom, shudder;
+
+    private float freeSpeed, stuckSpeed = -1f;
+
+    private void Stick()
+    {
+        bool stuck = Time.time < bittenUntil;
+        if (stuck && (stuckSpeed < 0f || !Mathf.Approximately(animator.speed, stuckSpeed)))
+        {
+            freeSpeed = animator.speed;
+            animator.speed = stuckSpeed = freeSpeed * 0.10f;
+        }
+        else if (!stuck && stuckSpeed >= 0f)
+        {
+            if (Mathf.Approximately(animator.speed, stuckSpeed)) animator.speed = freeSpeed;      // Unless a new move has set its own.
+            stuckSpeed = -1f;
+        }
+    }
+
+    /// <summary>Steel meets something: the arm sticks for an instant, and what was struck shakes. Nothing else stops.</summary>
+    public void Bite(float seconds, float shake)
+    {
+        bittenUntil = Time.time + seconds;
+        if (shake <= 0f) return;
+
+        shudderFrom = Time.time;
+        shudder = Mathf.Clamp(shake * 0.55f, 0.012f, 0.055f);
+    }
+
     public bool Armed => Time.time < armedUntil;
+    public Transform Shape => source != null && source.MotionRoot != null ? source.MotionRoot : transform;
     /// <summary>Going the way his back is turned, eyes on the enemy.</summary>
     public bool Backwards { get; private set; }
     private float reverse;           // How far through the step he is while it is played the other way round.
@@ -354,9 +385,12 @@ public sealed class CombatMotion : MonoBehaviour
         }
 
         if (animator != null) DriveAnimator();
+        if (animator != null) Stick();
         bool onPath = strideSync != null && strideSync.blows.Length > 0 &&
                       (phase == MotionPhase.Windup || phase == MotionPhase.Strike || phase == MotionPhase.Recover);
         Pose(delta, animator == null ? strength : onPath ? 0f : 0.3f * strength);   // Turning a body with planted feet would drag them.
+        float shaken = Time.time - shudderFrom;
+        if (shudder > 0f && shaken < 0.22f) source.MotionRoot.localPosition += new Vector3(Mathf.Sin(shaken * 210f), 0f, Mathf.Sin(shaken * 170f + 1f) * 0.5f) * (shudder * (1f - shaken / 0.22f));
     }
 
     private void Measure(float delta)
@@ -436,6 +470,8 @@ public sealed class CombatMotion : MonoBehaviour
                 int gait = ways != null && ways.Stance != 0 && ways.Walk != 0 && ways.Run != 0
                     ? running ? ways.Run : moving ? ways.Walk : ways.Stance
                     : running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
+                bool flat = running && !Armed && strideSync != null && strideSync.Sprints(speed) && animator.HasState(0, Sprint);
+                if (flat) gait = Sprint;
                 walking = moving;
                 if (PlayAside(moving)) break;
 
@@ -453,7 +489,7 @@ public sealed class CombatMotion : MonoBehaviour
                 }
 
                 Fade(gait, moving ? 0.16f : 0.22f);
-                animator.speed = moving && strideSync != null ? strideSync.Pace(speed, running) : 1f;
+                animator.speed = !moving || strideSync == null ? 1f : flat ? strideSync.SprintPace(speed) : strideSync.Pace(speed, running);
                 break;
         }
     }

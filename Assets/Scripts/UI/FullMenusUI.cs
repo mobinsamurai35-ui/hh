@@ -468,9 +468,34 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Interface settings
 
+    private int settingsTab;
+
+    /// <summary>0: the interface, 1: graphics.</summary>
+    public void ShowSettings(int tab)
+    {
+        settingsTab = tab;
+        BuildSettings();
+    }
+
     private void BuildSettings()
     {
-        Prepare("INTERFACE", UITheme.Lime, "F1 closes this.    F2 hides the whole HUD.    Choices are saved.");
+        Prepare("SETTINGS", UITheme.Lime, settingsTab == 0 ? "F1 closes this.    F2 hides the whole HUD.    Choices are saved." : "F1 closes this.    Choices are saved.    " + SystemInfo.graphicsDeviceName);
+        string[] tabs = { "INTERFACE", "GRAPHICS" };
+        for (int i = 0; i < tabs.Length; i++)
+        {
+            int tab = i;
+            UITheme.MakeButton(content, 150f + i * 170f, 268f, 160f, 38f, tabs[i], settingsTab == i ? UITheme.Gold : UITheme.Muted, () =>
+            {
+                settingsTab = tab;
+                BuildSettings();
+            }, 16);
+        }
+
+        if (settingsTab == 1 && GraphicsChoice.Instance != null)
+        {
+            BuildGraphics(GraphicsChoice.Instance);
+            return;
+        }
 
         int half = (UISettings.Count + 1) / 2;
         for (int i = 0; i < UISettings.Count; i++)
@@ -503,6 +528,48 @@ public sealed partial class FullMenusUI : MonoBehaviour
             UISettings.SetAll(false);
             BuildSettings();
         }, 16);
+    }
+
+    private void BuildGraphics(GraphicsChoice choice)
+    {
+        void Set(Action change)
+        {
+            change();
+            BuildSettings();
+        }
+
+        for (int i = 0; i < GraphicsChoice.Looks.Length; i++)
+        {
+            int look = i;
+            bool own = i == (int)GraphicsChoice.Suggest();
+            UITheme.MakeButton(content, -345f + i * 230f, 205f, 214f, 46f, GraphicsChoice.Looks[i].ToUpperInvariant() + (own ? "  *" : string.Empty), choice.Preset == i ? UITheme.Gold : UITheme.Muted, () => Set(() => choice.SetPreset(look)), 18);
+        }
+
+        AddText(content, 0f, 163f, 900f, 24f, 14, UITheme.Muted, TextAnchor.MiddleCenter).text = "* suits this card.   Light, colour and the size of the effects are the same in all four.";
+        AddChoice(-255f, 118f, "Sharpness", GraphicsChoice.Sharpness, choice.Scale, value => Set(() => choice.SetScale(value)));
+        AddChoice(-255f, 70f, "Shadows", GraphicsChoice.Shadows, choice.Shadow, value => Set(() => choice.SetShadow(value)));
+        AddChoice(-255f, 22f, "Reflections", GraphicsChoice.Mirrors, choice.Mirror, value => Set(() => choice.SetMirror(value)));
+        AddChoice(-255f, -26f, "Smooth edges", GraphicsChoice.Edges, choice.Smoothing, value => Set(() => choice.SetEdges(value)));
+        AddChoice(-255f, -74f, "Detail", GraphicsChoice.Details, choice.Detail, value => Set(() => choice.SetDetail(value)));
+        AddChoice(255f, 118f, "Frame limit", GraphicsChoice.Caps, choice.Cap, value => Set(() => choice.SetCap(value)));
+        AddSetting(255f, 70f, "Follow the screen", choice.Sync, value => Set(() => choice.SetSync(value)));
+        AddSetting(255f, 22f, "Hold the frame rate", choice.Hold, value => Set(() => choice.SetHold(value)));
+        AddSetting(255f, -26f, "Motion blur", choice.Blur, value => Set(() => choice.SetBlur(value)));
+        AddSetting(255f, -74f, "Freeze at every blow", Hitstop.Whole, value => Hitstop.Whole = value);
+        AddText(content, 0f, -140f, 940f, 60f, 15, UITheme.Muted, TextAnchor.MiddleCenter).text =
+            "Hold the frame rate gives up a little sharpness when a frame takes too long, and takes it back when there is room.";
+    }
+
+    /// <summary>A name, and its value between two arrows.</summary>
+    private void AddChoice(float x, float y, string label, string[] options, int value, Action<int> onChanged)
+    {
+        Image row = UITheme.Box(content, null, Color.clear);
+        UITheme.At(row, x, y, 490f, 42f);
+        AddText(row.transform, -120f, 0f, 220f, 28f, 19, UITheme.White).text = label;
+        value = Mathf.Clamp(value, 0, options.Length - 1);
+        UITheme.MakeButton(row.transform, 30f, 0f, 38f, 34f, "<", value > 0 ? UITheme.Lime : UITheme.Muted, () => { if (value > 0) onChanged(value - 1); }, 18);
+        AddText(row.transform, 120f, 0f, 130f, 28f, 18, UITheme.Gold, TextAnchor.MiddleCenter).text = options[value];
+        UITheme.MakeButton(row.transform, 210f, 0f, 38f, 34f, ">", value < options.Length - 1 ? UITheme.Lime : UITheme.Muted, () => { if (value < options.Length - 1) onChanged(value + 1); }, 18);
     }
 
     private void AddSetting(float x, float y, string label, bool value, Action<bool> onChanged)

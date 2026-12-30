@@ -19,6 +19,9 @@
 | F1 / F2 / Esc | interface settings / hide HUD / free cursor |
 | O / G | testing: three hours later / next weather |
 | F6 F7 F8 | testing: level, heal, money |
+| Left Alt | walk slowly, again to run |
+| F1, then Graphics | presets, shadows, reflections, frame limit |
+| F10 | developer mode: arrows choose power and rank, E and Q cast, 1 dummies, 2 slow, 3 later, 4 show everything, 5 heal |
 
 ## Signs
 
@@ -72,6 +75,9 @@ It uses its own save (`lamplit_selftest.json`), never the player's.
 | `elements` | Every power, at three moments |
 | `way` `places` `hours` `menus` | The palace road, districts, times of day, every menu page |
 | `feet` | How far feet slide, in centimetres for each metre |
+| `powers` | Each power alone: pictures a second, longest frame |
+| `levels` | Each power at ranks 1, 3 and 5 |
+| `stage` | The great fire in four open places |
 | `music` `voices` | Which layers play, who says what |
 | `speed` | Frame time in nine places, a sprint and a fight, with the dearest work, meshes and memory |
 | `hitch` | Only the sprint and the fight, with the cause of each long frame |

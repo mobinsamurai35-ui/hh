@@ -1,6 +1,6 @@
 # Lamplit: handoff for the next Claude
 
-Read this first, then `CLAUDE.md` (pipeline rules) and `GAME_DESIGN_FA.md` (world, story, systems). It tells you what the owner
+Read `CHAT_MEMORY.md` first (the owner and how to work with him), then this, `ROADMAP_FA.md` (done and left, part by part), `CLAUDE.md` (pipeline rules) and `GAME_DESIGN_FA.md` (world, story, systems). It tells you what the owner
 wants, what exists, how to check it, and what to do next. Keep it up to date: change the lines that stop being true, and add
 what the owner approves or rejects to the tables below.
 
@@ -48,8 +48,11 @@ what the owner approves or rejects to the tables below.
 | Crowds | Few people, few cars; no cars moving in districts the King holds |
 | People | Held districts: very few, lying on the ground, sitting in despair, or walking slowly and slumped. Freed districts: alive. Near the palace: courtiers who live well |
 | Way to the palace | Asphalt, square, bridge over black water, wall and great gate, court of broken columns, then the stair. The owner asked for it |
-| Animation | **First priority.** Smooth, complete, many frames: everything is made and exported at 60 keys a second |
-| Map | Wanted like GTA 5 or The Witcher: large living nature and four cities, each with its own character, no two houses alike |
+| Animation | **First priority.** Smooth, complete, many frames: Kian and the husks are made at 165 keys a second, the crowd at 60 |
+| Powers | They grow by use, five ranks. Basic at first, without solid objects; spectacular at the end. Old Night is pure black and sharp, **no eyes** |
+| Speed for others | An RX 580 should hold 60 at 1920 x 1080. Do not lower the effects without need: use the graphics page |
+| Enlarging the world | **Stopped by the owner on 30 December, 18:37**, until he says otherwise |
+| Map | Wanted like GTA 5 or The Witcher: large living nature and four cities, each with its own character, no two houses alike. Winding alleys, details of its own in every region. Parked |
 | Whole look | The palace and city were "a bit cartoonish" on 2026-12-30. Stone, windows and hero were redone since; not yet approved |
 | World | Living districts and weight-based hunters are approved. The large green area is the King's Garden, west of the city: it is alive because the Court pours the stolen life there |
 | Hero, eyes | Number 5, the wolf eyes. Built into `Tools/kian` and the game model |
@@ -90,7 +93,12 @@ file by file. `Lamplit > Connect Art From Old Project` brings the photo material
 | Effects | `Resources/LampElement.hlsl` and `.shader`, `LampSpire.shader` (solid crystal, horn, slab), `Combat/Elements.cs` |
 | People | `World/CitizenAndNPCSpawner.cs` (who, how many, in what state), `World/CrowdBody.cs`, `World/RoyalCourt.cs`; bodies by `Tools/people/game_citizens.py` |
 | Speed | `City/LightMeshes.cs` with `Lamplit > Make Light Meshes`, `City/PropLod.cs` |
-| Big map | `World/Land.cs` makes the terrain. Not used by the game yet. `Tools/preview_land` draws it |
+| Big map, parked | `World/Land.cs` makes the terrain. Not used by the game. `Tools/preview_land` draws it. `Tools/preview_land/Towns.cs` plans Tallow, Merrow, Pelleh and six villages: type-checked, **never run once** |
+| Powers by rank | `Progression/PowerMastery.cs`; `Elements.Grown(rank)`; simulated fire in `Resources/Fire`, made by `Tools/fire` |
+| Fires that stand | `City/CityFire.cs`: bowls on the palace way and the stair |
+| Graphics page | `Core/GraphicsChoice.cs`, `FullMenusUI.BuildGraphics` (F1) |
+| Developer mode | `Core/DeveloperMode.cs` (F10) |
+| Recorded steps | `Tools/people/recorded.py` with `Tools/people/steps` (CMU motion capture, free to use) |
 | Old game | `_Old_Game/`: everything that came from the Ben 10 project, as text, outside the build |
 | Sound | Files made by `Tools/music`, in `Resources/Audio`. `Core/WorldSound.cs` places them, `Core/AudioManager.cs` plays them, `Core/VoiceBook.cs` speaks, `Core/SoundForge.cs` is the fallback in code |
 | King's Garden | `City/KingsGarden.cs`, a second half of `CityDistricts` |
@@ -102,9 +110,9 @@ file by file. `Lamplit > Connect Art From Old Project` brings the photo material
 
 | Part | State |
 |---|---|
-| Code | 90 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
+| Code | 95 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
 | Unity | Runs on the PC, 0 errors. Numbers under "evening" below. Tested by the self test only; the owner has not played it for long. No build has been made |
-| Hero | Game body with final face and hair, five weapons, 62 clips. Hair does not move yet and he does not blink |
+| Hero | Game body with final face and hair, five weapons, 63 clips. Hair does not move yet and he does not blink |
 | Seven beings | In the game: 16,000 to 29,000 triangles, own skeletons, 11 clips each, called and worn |
 | Tollwarden | Finished and animated |
 | Cars | Three, with wheels and three detail levels |
@@ -157,13 +165,16 @@ Good to know:
 
 ## What to do next, in order
 
-1. Big map: towns with houses that never repeat, first as a browser version to walk in, then Unity terrain. Fix the terraces of Pelleh and the start of the gorge.
-2. Hair that moves, blinking, faces for the named characters, bodies for the bosses.
-3. Bring over what the browser preview does better: the wave of returning life, real grass, leaf cards.
-4. Tune the fight with the owner playing it.
-5. For the big map: try the GPU Resident Drawer (off now; the city makes 5,500 draw calls and the picture waits for the processor, not the card).
+`ROADMAP_FA.md` has every part with its state, and my proposals. In short:
 
-The PC is reached through the desktop app: bundles go to `TestPictures/packN.tgz` and `unpack.py` there puts files in place, leaving alone what the owner edited. `unpack2.py` also takes models as the difference to the file already there, which is half the internet traffic.
+1. Ask how walk, blows and powers feel; fix what he names. Then the free grass packs, once he has pressed "Add to My Assets".
+2. A build outside the editor, and its speed. Then the GPU Resident Drawer (off now; the city makes 5,700 draw calls and the picture waits for the processor, not the card), light instancing, 165 pictures a second.
+3. Clips for starting, stopping and turning. Hair that moves, blinking, a face that reacts.
+4. The Auctioneer as a real boss: body, moves, fight. Then the other three. The King must be fought in the palace, not at the harbor (`QuestAndStoryManager`, chapter 8, `Place`).
+5. Faces for the named people. Reefbound, Palimpsest and Stillheron at the level of the fire.
+6. The Gardens without repetition: alleys, insides of houses, grass that bends. The large world only when he says so.
+
+The PC is reached through the desktop app: bundles go to `TestPictures/packN.tgz` and `unpack2.py` there puts files in place, leaving alone what the owner edited (`CHAT_MEMORY.md` has the steps).
 
 ### Free Unity assets that fit (found, **not** downloaded, ask first)
 
@@ -254,3 +265,16 @@ download. The owner has been told about it and has not decided.
 - **Interface.** Notices wait in line when there is no room, instead of covering the name of the place.
 - **Reflections** run at full resolution: at half, still water showed steps.
 - Open: named characters and bosses still wear crowd bodies; the lantern at Kian's hip lights his chest very strongly in dark streets; pairs of townspeople stand close together.
+
+## 30 December 2026, 18:55: ranks, simulated fire, recorded steps, settings, developer mode
+- **Fire** is simulated (`Tools/fire/burn.py`, 3D fluid; `pour.py`, molten iron): sheets of 64 pictures, red how hot, green how much it covers, blue the light on the soot. `LampElement.shader`, `_Sheeted` 1 fire, 2 iron over fire,
+  3 a fire that never ends. A fire lights the street as long as it burns (`Elements.Shine`, `hold`). Seen in Unity: good.
+- **Ranks.** Uses 0, 10, 30, 70, 150 give ranks 1 to 5. Size, height, number of pieces, bursts and solid objects grow; damage, reach and cost do not.
+- **"Fps drop while striking".** Measured: a power costs 0 to 6 of 105 pictures a second. What he felt was the hit pause: `Time.timeScale` 0.05 for 45 to 120 ms at every blow. It is off now (`Hitstop.Whole`, in the graphics page);
+  only the striking arm sticks and the victim shudders (`Hitstop.Bite`). Measured, but not yet judged by him.
+- **Steps.** Walk 1.75, run 4.6, sprint 7.4 m/s come from recordings, fitted to his legs. Hips and shoulders turn against each other (`twist`). `StrideSync.Sprints`, `CombatMotion` state `Sprint`; Left Alt strolls at 1.85 m/s.
+  The controller runs at 4.7 and sprints at 7.8. Feet: 0.0 cm for each metre while going; **starting a sprint 25 cm, starting diagonally backwards 52 cm in all**. `check_moves.py` still names 16 clips, mostly a weapon that brushes the body.
+- **165 keys**: `KEYS=165 python3 Tools/people/animate_human.py BODY.blend OUT keeper` (or `husk`, `brute`, `needle`). Kian.fbx is 32 MB, GitHub's limit is 100.
+- **Graphics page**: seen in Unity. The four presets were **not** measured; that Medium holds 60 on an RX 580 is a calculation (that card is about 4.6 times weaker; ours needs 2.4 to 2.9 ms).
+- **Developer mode**: works. After the last picture its text was moved so that lines do not overlap; that was not seen again.
+- Last code on the PC: see `Tools/pc_link/ON_PC.txt`.

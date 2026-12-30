@@ -33,6 +33,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         public float Spread = 8f;
         public int Count = 1;
         public int Pierce;
+        public int Rank = 3;  // How much of it can be seen, 1 to 5 (PowerMastery).
         public bool Stored;   // Adds the damage this form has soaked up, then empties it.
 
         public Ability Copy() => (Ability)MemberwiseClone();
@@ -67,7 +68,6 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
     private readonly List<GameObject> effects = new List<GameObject>();
     private GameObject shieldHalo;
-    private readonly List<object> shadows = new List<object>();
 
     private ActionPlayerController player;
     private CharacterController body;
@@ -184,6 +184,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
             return;
         }
 
+        if (DeveloperMode.On) return;
         if (TickSigns(keys)) return;
 
         if (primaryKey != Key.None && keys[primaryKey].wasPressedThisFrame)
@@ -249,19 +250,23 @@ public sealed partial class GuestAbilityController : MonoBehaviour
 
         readyAt[key] = Time.time + ability.Cooldown * haste;
         AbilitySfxRequested?.Invoke(key);
+        ability = ability.Copy();
+        ability.Rank = PowerMastery.Use(key.Replace("+", string.Empty));
         Execute(ability, special);
         AbilityUsed?.Invoke(ability.Name, special);
         return true;
     }
 
-#if UNITY_EDITOR
-    /// <summary>For the self test: one power, free and at once.</summary>
-    public void TestCast(string id, bool special)
+    /// <summary>For the self test and developer mode: one power, free and at once, at the rank it is told.</summary>
+    public void TestCast(string id, bool special, int rank = 4)
     {
-        if (kits.TryGetValue(id, out Ability[] kit)) Perform(kit[special ? 1 : 0]);
-        else Perform(signs.Find(s => s.Word == id).Spell);
+        Ability power = (kits.TryGetValue(id, out Ability[] kit) ? kit[special ? 1 : 0] : signs.Find(s => s.Word == id).Spell).Copy();
+        power.Rank = rank;
+        Perform(power);
     }
-#endif
+
+    /// <summary>What a power is called, for developer mode.</summary>
+    public string NameOf(string id, bool special) => kits.TryGetValue(id, out Ability[] kit) ? kit[special ? 1 : 0].Name : signs.Find(s => s.Word == id)?.Name ?? id;
 
     // ---------------------------------------------------------------- Execution
 
@@ -379,6 +384,11 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     }
 
     private void Perform(Ability a)
+    {
+        using (Elements.Grown(a.Rank)) Do(a);
+    }
+
+    private void Do(Ability a)
     {
         Vector3 direction = Aim(a.Range, out Transform target);
         if (motion == null) motion = GetComponent<CombatMotion>();
@@ -533,7 +543,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         }
 
         Blast(a, transform.position + Vector3.up, a.Radius, true);
-        Elements.Wave(a.Style, transform.position, a.Radius);
+        using (Elements.Grown(a.Rank)) Elements.Wave(a.Style, transform.position, a.Radius);
         CombatVfxKit.Dust(transform.position + Vector3.up * 0.2f, 2.4f, 20);
         Impact(true);
     }
@@ -564,17 +574,15 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         }
     }
 
+    /// <summary>Shadows of whoever he is at this moment, black through and through. They stand round him and throw what he throws.</summary>
     private IEnumerator CloneRoutine(Ability a)
     {
         List<GameObject> clones = new List<GameObject>();
         for (int i = 0; i < a.Count; i++)
         {
-            GameObject clone = new GameObject("Clone");
-            Vector3 offset = Quaternion.Euler(0f, 360f * i / a.Count, 0f) * Vector3.forward * 1.8f;
-            clone.transform.position = transform.position + offset;
-            shadows.Add(Elements.Fly(UIFormStyles.For("oldnight"), clone.transform, 0.75f));
-            clone.transform.SetPositionAndRotation(clone.transform.position + Vector3.up * 1.1f, Quaternion.LookRotation(Vector3.up, transform.forward));
-            Elements.Throw(a.Style, clone.transform.position, Vector3.up * 0.5f, 1.6f);
+            Vector3 out_ = Quaternion.Euler(0f, 360f * (i + 0.5f) / a.Count, 0f) * transform.forward;
+            GameObject clone = Elements.Twin(motion != null ? motion.Shape : transform, CitizenAndNPCSpawner.Floor(transform.position + out_ * 1.9f + Vector3.up * 0.3f), Quaternion.LookRotation(out_), a.Duration + 0.5f);
+            Elements.Throw(a.Style, clone.transform.position + Vector3.up * 1.1f, Vector3.up * 0.5f, 1.6f);
             clones.Add(clone);
             effects.Add(clone);
         }
@@ -588,7 +596,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                     continue;
                 }
 
-                Vector3 from = clone.transform.position;
+                Vector3 from = clone.transform.position + Vector3.up * 1.1f;
                 if (CombatUtility.TryFindTarget(from, Vector3.forward, a.Range, 180f, targets, transform,
                         out Transform target))
                 {
@@ -596,18 +604,18 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                         targets, a.Color);
                     spec.Style = a.Style;
                     spec.PoiseDamage = a.Damage;
-                    Projectile3D.Spawn(spec, from, CombatUtility.Center(target) - from, transform);
+                    Vector3 way = CombatUtility.Center(target) - from;
+                    clone.transform.rotation = Quaternion.LookRotation(new Vector3(way.x, 0f, way.z));
+                    using (Elements.Grown(a.Rank)) Projectile3D.Spawn(spec, from, way, transform);
                 }
             }
 
             yield return new WaitForSeconds(0.8f);
         }
 
-        foreach (object shadow in shadows) Elements.Drop(shadow);
-        shadows.Clear();
         foreach (GameObject clone in clones)
         {
-            Destroy(clone);
+            Destroy(clone, 0.8f);          // They fall to pieces by themselves.
         }
     }
 
@@ -619,8 +627,6 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     private void StopEffects()
     {
         StopAllCoroutines();
-        foreach (object shadow in shadows) Elements.Drop(shadow);
-        shadows.Clear();
         foreach (GameObject effect in effects)
         {
             if (effect != null)
