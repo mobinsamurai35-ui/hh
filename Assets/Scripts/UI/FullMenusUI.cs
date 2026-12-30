@@ -339,6 +339,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
         }
 
         fullLine = dialogLines.Dequeue();
+        VoiceBook.SayText(fullLine);
         typed = 0f;
         dialogText.text = string.Empty;
     }

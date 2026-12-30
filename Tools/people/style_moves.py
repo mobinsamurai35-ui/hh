@@ -47,7 +47,7 @@ def make(H):
 
     # ------------------------------------------------------------ Ronin: one long blade, both hands. Nothing wasted.
     rest = pose(**legs, **two, pz=-.105, pp=7, pw=-20, sp=4, cp=4, cw=-8, hw=26, hp=-9, rx=-.12, ry=-.50, rz=-.50, re=.7, ga=6, ge=36)
-    guard("Edge", rest, dict(ga=205, ge=-14, x=.24, y=.02, z=-.84))
+    guard("Edge", rest, dict(ga=236, ge=-24, x=.27, y=.0, z=-.82))
     high = P(rest, px=-.05, py=.07, pz=-.13, pw=-46, sw=-14, cw=-28, pp=2, cp=-2, sp=0, hw=80, hp=-6, rx=.12, ry=-.16, rz=.40, re=1.2, ga=-158, ge=46)
     through = P(rest, px=.05, py=-.12, pz=-.19, pw=16, sw=8, cw=8, pp=15, cp=11, hw=-26, hp=-18, rx=-.10, ry=-.78, rz=-.12, re=.8, ga=-2, ge=4)
     low = P(rest, px=.06, py=-.12, pz=-.215, pw=44, sw=18, cw=32, pp=15, cp=13, hw=-82, hp=-14, rx=-.38, ry=-.42, rz=-.50, re=.7, ga=112, ge=-26)
@@ -144,7 +144,7 @@ def make(H):
     # ------------------------------------------------------------ Shinobi: a short straight blade, and a hand that never stops writing.
     seal = dict(lx=-.10, ly=-.50, lz=-.06, le=.8, lc=8, lt=-24)
     rest = pose(**{**legs, **one, **seal}, pz=-.11, pp=8, pw=-26, sp=4, cp=4, cw=-12, hw=36, hp=-10, rx=.26, ry=-.10, rz=-.46, re=.8, ga=-28, ge=22)
-    guard("Signhand", rest, dict(ga=200, ge=-10, x=.26, y=.06, z=-.80))
+    guard("Signhand", rest, dict(ga=238, ge=-18, x=.28, y=.02, z=-.79))
     k0 = P(rest, **seal, px=.03, pz=-.15, pw=30, sw=12, cw=24, hw=-56, rx=-.42, ry=-.34, rz=.04, ga=146, ge=16)
     k1 = P(rest, px=-.02, py=-.12, pz=-.17, pw=-6, cw=-6, hw=10, pp=13, rx=.10, ry=-.88, rz=.0, re=.7, ga=2, ge=6, lx=.10, ly=-.36, lz=-.30)
     k2 = P(rest, px=-.05, py=-.10, pz=-.16, pw=-42, sw=-14, cw=-28, hw=74, pp=10, rx=.62, ry=-.30, rz=.08, ga=-110, ge=12, lx=-.02, ly=-.50, lz=-.10)
@@ -160,5 +160,5 @@ def make(H):
         out[name] = blow_of(1.20, ((0, rest), (.15, m0), (.24, m0), (.34, m1), (.42, m2), (.53, more(m2, pw=-10, ga=-34)), (.68, more(m2, pw=-10, ga=-40)), (.86, between(more(m2, pw=-10, ga=-30), out3, .6)), (1, out3)),
                             ((0, 0), (.20, .06), (.42, far * .90), (.52, far), (1, far + .02)),
                             ((0, .015, .24, 6, 0), (.21, .015, .24, -60, 34), (.40, .05, far + .36, -352, 0), (.80, .05, far + .36, -352, 0), (1, .015, far + .26, -354, 0)),
-                            ((0, .02, -.20, 34, 0), (.17, .04, -.20, -40, 24), (.38, .06, far - .30, -330, 20), (.84, .06, far - .30, -328, 30), (1, .02, far - .18, -326, 0)))
+                            ((0, .02, -.20, 34, 0), (.17, .04, -.20, 60, 24), (.38, .06, far - .30, 390, 20), (.84, .06, far - .30, 392, 30), (1, .02, far - .18, 420, 0)))
     return out

@@ -46,3 +46,7 @@ Web/play/models/
 Web/play/sound/
 Web/play/tex/
 Web/play/world/
+
+# The owner's own voice
+/Assets/Resources/Voice/fa/
+/Assets/Resources/Voice/fa.meta

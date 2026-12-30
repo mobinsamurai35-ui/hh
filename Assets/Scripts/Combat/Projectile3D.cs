@@ -30,6 +30,8 @@ public struct ProjectileSpec
     public float SlowDuration;
     public int Pierce;
     public Color Color;
+    [Tooltip("What it is made of. Without one it is a plain glow.")]
+    public FxStyle? Style;
 
     public static ProjectileSpec Create(float speed, float damage, LayerMask hitMask, Color color)
     {
@@ -79,6 +81,8 @@ public sealed class Projectile3D : MonoBehaviour
     private Vector3 velocity;
     private Transform core;
     private TrailRenderer trail;
+    private object dress;
+    private float owed;
     private float age;
     private int pierceLeft;
     private bool live;
@@ -131,6 +135,20 @@ public sealed class Projectile3D : MonoBehaviour
 
     private void BuildVisual()
     {
+        if (spec.Style != null)
+        {
+            if (core != null)
+            {
+                core.gameObject.SetActive(false);
+                trail.enabled = false;
+            }
+
+            if (velocity.sqrMagnitude > 0.01f) transform.rotation = Quaternion.LookRotation(velocity);
+            float size = Mathf.Max(0.42f, spec.Radius * 2.2f) * (1f + 0.12f * spec.SplashRadius);
+            dress = Elements.Fly(spec.Style.Value, transform, size);
+            return;
+        }
+
         Material material = CombatVfx.GetMaterial(spec.Color);
         if (core == null)
         {
@@ -140,6 +158,8 @@ public sealed class Projectile3D : MonoBehaviour
             trail.endWidth = 0f;
         }
 
+        core.gameObject.SetActive(true);
+        trail.enabled = true;
         core.localScale = Vector3.one * (spec.Radius * 2f);
         core.GetComponent<MeshRenderer>().sharedMaterial = material;
         trail.sharedMaterial = material;
@@ -182,6 +202,11 @@ public sealed class Projectile3D : MonoBehaviour
         if (live)
         {
             transform.position = from + step;
+            if (spec.Style != null)
+            {
+                if (step.sqrMagnitude > 1e-6f) transform.rotation = Quaternion.LookRotation(step);
+                Elements.Shed(spec.Style.Value, transform.position, velocity, Mathf.Max(0.34f, spec.Radius * 1.9f), delta, ref owed);
+            }
         }
     }
 
@@ -225,6 +250,7 @@ public sealed class Projectile3D : MonoBehaviour
         }
 
         ApplyEffects(target);
+        if (spec.Style != null) Elements.Burst(spec.Style.Value, point, velocity.normalized, 0.5f);
         if (pierceLeft-- <= 0)
         {
             Release();
@@ -262,9 +288,11 @@ public sealed class Projectile3D : MonoBehaviour
         {
             CombatUtility.DamageArea(point, spec.SplashRadius, spec.HitMask, spec.ObstacleMask,
                 BuildInfo(point, velocity.normalized), source, ApplyEffects);
-            CombatVfx.Ripple(point, 0.3f, spec.SplashRadius, spec.Color, 0.3f);
+            if (spec.Style == null) CombatVfx.Ripple(point, 0.3f, spec.SplashRadius, spec.Color, 0.3f);
             Exploded?.Invoke(this, point);
         }
+
+        if (spec.Style != null) Elements.Burst(spec.Style.Value, point, -velocity.normalized * 0.4f, Mathf.Max(0.5f, spec.SplashRadius));
 
         Release();
     }
@@ -272,6 +300,8 @@ public sealed class Projectile3D : MonoBehaviour
     private void Release()
     {
         live = false;
+        Elements.Drop(dress);
+        dress = null;
         HitTarget = null;   // Never carry subscribers into the next use.
         Exploded = null;
         source = null;

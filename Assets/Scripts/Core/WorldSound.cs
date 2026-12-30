@@ -97,7 +97,8 @@ public sealed class WorldSound : MonoBehaviour
         source.volume = 0f;
         if (key != null)
         {
-            source.clip = SoundForge.Clip(key);
+            AudioClip made = Resources.Load<AudioClip>("Audio/Sfx/" + key + "_0");
+            source.clip = made != null ? made : SoundForge.Clip(key);
             source.Play();
         }
 
@@ -122,6 +123,6 @@ public sealed class WorldSound : MonoBehaviour
         if (story == null) story = FindAnyObjectByType<QuestAndStoryManager>();
         bool fallen = story != null && story.KingFallen;
         float near = 1f - Mathf.InverseLerp(260f, 780f, Vector3.Distance(ear.position, KingPalace.Foot));
-        palace.volume = Mathf.MoveTowards(palace.volume, 0.45f * near * near * (fallen ? 0.25f : 1f), step);
+        palace.volume = Mathf.MoveTowards(palace.volume, AudioManager.Instance != null && AudioManager.Instance.NearKing ? 0f : 0.30f * near * near * (fallen ? 0.25f : 1f), step);        // Closer, his music takes over.
     }
 }

@@ -16,6 +16,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         public string Name;
         public AbilityType Type;
         public Color Color;
+        public FxStyle Style = UIFormStyles.For(null);     // What it is made of.
         public float Damage;
         public float Range = 14f;
         public float Radius;
@@ -66,6 +67,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     private readonly Dictionary<string, float> readyAt = new Dictionary<string, float>();
     private readonly List<GameObject> effects = new List<GameObject>();
     private GameObject shieldHalo;
+    private readonly List<object> shadows = new List<object>();
 
     private ActionPlayerController player;
     private CharacterController body;
@@ -250,6 +252,15 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         return true;
     }
 
+#if UNITY_EDITOR
+    /// <summary>For the self test: one power, free and at once.</summary>
+    public void TestCast(string id, bool special)
+    {
+        if (kits.TryGetValue(id, out Ability[] kit)) Perform(kit[special ? 1 : 0]);
+        else Perform(signs.Find(s => s.Word == id).Spell);
+    }
+#endif
+
     // ---------------------------------------------------------------- Execution
 
     private Vector3 Aim(float range, out Transform target)
@@ -314,6 +325,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     {
         ProjectileSpec spec = ProjectileSpec.Create(a.Speed, a.Damage * ExternalDamageMultiplier,
             targets, a.Color);
+        spec.Style = a.Style;
         spec.PoiseDamage = a.Damage;
         spec.Gravity = a.Gravity;
         spec.SplashRadius = a.Splash;
@@ -321,6 +333,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         spec.SlowDuration = a.SlowTime;
         spec.Pierce = a.Pierce;
 
+        Elements.Throw(a.Style, origin, direction, a.Splash > 0f ? 1.6f : 1f);
         for (int i = 0; i < a.Count; i++)
         {
             Quaternion turn = Quaternion.Euler(0f, (i - (a.Count - 1) * 0.5f) * a.Spread, 0f);
@@ -378,24 +391,20 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 break;
             case AbilityType.Area:
                 Blast(a, chest, a.Radius, true);
-                CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.45f);
-                CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.6f, a.Color);
+                Elements.Wave(a.Style, transform.position, a.Radius);
+                CombatVfxKit.Dust(transform.position + Vector3.up * 0.2f, Mathf.Min(3f, a.Radius * 0.4f), 16);
                 break;
             case AbilityType.Cone:
                 Blast(a, chest, a.Range, false, 35f);
-                for (int angle = -30; angle <= 30; angle += 10)
-                {
-                    Vector3 ray = Quaternion.Euler(0f, angle, 0f) * transform.forward;
-                    CombatVfx.Beam(Origin, Origin + ray * a.Range, a.Color, 0.25f * Scale, 0.25f);
-                }
-
+                Elements.Wave(a.Style, transform.position, a.Range, transform.forward, 35f);
+                CombatVfxKit.Dust(transform.position + transform.forward * 1.5f, 1.6f, 12);
                 break;
             case AbilityType.Slam:
                 StartCoroutine(SlamRoutine(a));
                 break;
             case AbilityType.Regen:
                 Blast(a, chest, a.Radius, false);
-                CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 0.5f, a.Radius, a.Color, 0.6f);
+                Elements.Wave(a.Style, transform.position, a.Radius);
                 StartCoroutine(RegenRoutine(a));
                 break;
             case AbilityType.Shield:
@@ -409,7 +418,9 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 GameObject halo = new GameObject("Shield");
                 shieldHalo = halo;
                 halo.transform.SetParent(transform, false);
-                CombatVfxKit.Swirl(halo.transform, body.radius + 0.35f, body.height, a.Color, 55f);
+                CombatVfxKit.Swirl(halo.transform, body.radius + 0.35f, body.height, a.Color, 26f);
+                Elements.Shell(a.Style, halo.transform, Vector3.up * (body.height * 0.52f), body.height * 0.66f, a.Duration);
+                Elements.Throw(a.Style, transform.position + Vector3.up, Vector3.up * 0.3f, 2f);
 
                 effects.Add(halo);
                 Destroy(halo, a.Duration);
@@ -463,7 +474,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 }
             }
 
-            CombatVfx.Beam(from, from + direction * length, a.Color, width, 0.35f);
+            Elements.Line(a.Style, from, from + direction * length, Mathf.Max(0.22f, width), 0.4f);
         }
     }
 
@@ -475,7 +486,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
 
         if (next == null)
         {
-            CombatVfx.Beam(from, from + transform.forward * 4f, a.Color, 0.1f, 0.15f);
+            Elements.Line(a.Style, from, from + transform.forward * 4f, 0.18f, 0.25f);
             return;
         }
 
@@ -488,7 +499,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                 break;
             }
 
-            CombatVfx.Beam(from, to, a.Color, 0.15f, 0.25f);
+            Elements.Line(a.Style, from, to, 0.24f, 0.5f);
+            Elements.Burst(a.Style, to, (to - from).normalized, 0.45f, jump > 0);
             IDamageable target = next.GetComponent<IDamageable>();
             DamageInfo info = Info(a.Damage, false);
             info.Point = to;
@@ -517,8 +529,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         }
 
         Blast(a, transform.position + Vector3.up, a.Radius, true);
-        CombatVfx.Ripple(transform.position + Vector3.up * 0.2f, 1f, a.Radius, a.Color, 0.4f);
-        CombatVfxKit.Slam(transform.position + Vector3.up * 0.1f, a.Radius * 0.7f, a.Color);
+        Elements.Wave(a.Style, transform.position, a.Radius);
+        CombatVfxKit.Dust(transform.position + Vector3.up * 0.2f, 2.4f, 20);
         Impact(true);
     }
 
@@ -534,10 +546,16 @@ public sealed partial class GuestAbilityController : MonoBehaviour
 
     private IEnumerator DomeRoutine(Ability a)
     {
+        GameObject heart = new GameObject("Dome");
+        effects.Add(heart);
+        heart.transform.SetParent(transform, false);
+        Elements.Shell(a.Style, heart.transform, Vector3.up * 0.2f, a.Radius, a.Duration + 0.3f);
+        Elements.Wave(a.Style, transform.position, a.Radius);
+        Destroy(heart, a.Duration + 0.4f);
         for (float time = 0f; time < a.Duration; time += 0.5f)
         {
             Blast(a, transform.TransformPoint(body.center), a.Radius, false);
-            CombatVfx.Ripple(transform.position + Vector3.up * 0.3f, a.Radius * 0.6f, a.Radius, a.Color, 0.45f);
+            Elements.Stir(a.Style, transform.position, a.Radius);
             yield return new WaitForSeconds(0.5f);
         }
     }
@@ -550,7 +568,9 @@ public sealed partial class GuestAbilityController : MonoBehaviour
             GameObject clone = new GameObject("Clone");
             Vector3 offset = Quaternion.Euler(0f, 360f * i / a.Count, 0f) * Vector3.forward * 1.8f;
             clone.transform.position = transform.position + offset;
-            CombatVfx.CreateOrb(clone.transform, Vector3.up * 0.9f, 0.7f, a.Color);
+            shadows.Add(Elements.Fly(UIFormStyles.For("oldnight"), clone.transform, 0.75f));
+            clone.transform.SetPositionAndRotation(clone.transform.position + Vector3.up * 1.1f, Quaternion.LookRotation(Vector3.up, transform.forward));
+            Elements.Throw(a.Style, clone.transform.position, Vector3.up * 0.5f, 1.6f);
             clones.Add(clone);
             effects.Add(clone);
         }
@@ -564,12 +584,13 @@ public sealed partial class GuestAbilityController : MonoBehaviour
                     continue;
                 }
 
-                Vector3 from = clone.transform.position + Vector3.up;
+                Vector3 from = clone.transform.position;
                 if (CombatUtility.TryFindTarget(from, Vector3.forward, a.Range, 180f, targets, transform,
                         out Transform target))
                 {
                     ProjectileSpec spec = ProjectileSpec.Create(a.Speed, a.Damage * ExternalDamageMultiplier,
                         targets, a.Color);
+                    spec.Style = a.Style;
                     spec.PoiseDamage = a.Damage;
                     Projectile3D.Spawn(spec, from, CombatUtility.Center(target) - from, transform);
                 }
@@ -578,6 +599,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
             yield return new WaitForSeconds(0.8f);
         }
 
+        foreach (object shadow in shadows) Elements.Drop(shadow);
+        shadows.Clear();
         foreach (GameObject clone in clones)
         {
             Destroy(clone);
@@ -592,6 +615,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     private void StopEffects()
     {
         StopAllCoroutines();
+        foreach (object shadow in shadows) Elements.Drop(shadow);
+        shadows.Clear();
         foreach (GameObject effect in effects)
         {
             if (effect != null)
@@ -636,6 +661,7 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         Ability charged = New("Overcharge", AbilityType.Shot, ice, 30f, 5f, 0f);
         charged.Stamina = 25f;
         charged.Splash = 2.5f;
+        lamp.Style = charged.Style = Spark;
         Kit("human", lamp, charged);
 
         Color flame = Glow("flicker");
@@ -713,13 +739,19 @@ public sealed partial class GuestAbilityController : MonoBehaviour
         Being("oldnight", longDark, nightfall);
     }
 
+    /// <summary>The arc lamp's own light: cold, and never still.</summary>
+    private static readonly FxStyle Spark = new FxStyle(new Color(0.03f, 0.07f, 0.10f), new Color(0.55f, 0.90f, 1f), new Color(0.94f, 1f, 1f), FxMotion.Jitter, 1.2f, ForgeElement.Lamp);
+
     private static Color Glow(string id) => UIFormStyles.For(id).Bright;
 
     /// <summary>A being's kit, plus the stronger one it uses while Awakened.</summary>
     private void Being(string id, Ability primary, Ability special)
     {
         Color bright = UIFormStyles.For(id, true).Bright;
+        primary.Style = special.Style = UIFormStyles.For(id);
         Kit(id, primary, special);
-        Kit(id + "+", primary.Evolve("Awakened " + primary.Name, bright), special.Evolve("Awakened " + special.Name, bright));
+        Ability more = primary.Evolve("Awakened " + primary.Name, bright), most = special.Evolve("Awakened " + special.Name, bright);
+        more.Style = most.Style = UIFormStyles.For(id, true);
+        Kit(id + "+", more, most);
     }
 }

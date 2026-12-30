@@ -23,6 +23,11 @@ public sealed class BeltLantern : MonoBehaviour
                 if (bone.name == "Hips") holder = bone;
             }
 
+            foreach (Transform bone in GetComponentsInChildren<Transform>())
+            {
+                if (bone.name == "Lantern") holder = bone;        // The light swings with it, and so do the shadows on the wall.
+            }
+
             flame = new GameObject("Flame").AddComponent<Light>();
             flame.transform.SetParent(holder, true);
             flame.transform.position = part.bounds.center + transform.forward * 0.16f;   // A little ahead of the glass, or it burns his own coat white.

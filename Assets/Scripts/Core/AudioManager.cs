@@ -87,8 +87,9 @@ public sealed class AudioManager : MonoBehaviour
         if (string.IsNullOrEmpty(key)) return null;
         if (lookup.TryGetValue(key, out NamedClip entry)) return entry;
 
-        // Cache misses too, so a missing file is only searched once.
+        // Cache misses too, so a missing file is only searched once. A recording under the plain name wins over the takes made for the game.
         AudioClip clip = Resources.Load<AudioClip>("Audio/" + key);
+        if (clip == null && Foley.ContainsKey(key.Split('#')[0])) clip = Resources.Load<AudioClip>("Audio/Sfx/" + (key.Contains('#') ? key.Replace('#', '_') : key + "_0"));
         if (clip == null && SoundForge.IsMusic(key))
         {
             Compose(key);           // Takes seconds, so it happens beside the game and the music starts when it is ready.
@@ -113,6 +114,27 @@ public sealed class AudioManager : MonoBehaviour
         if (musicKey == key) musicKey = string.Empty;   // Ask again.
     }
 
+    private Dictionary<string, int> foley;
+
+    /// <summary>The sounds that come from Tools/music/foley.py, and how many takes there are of each.</summary>
+    private Dictionary<string, int> Foley
+    {
+        get
+        {
+            if (foley != null) return foley;
+            foley = new Dictionary<string, int>();
+            TextAsset index = Resources.Load<TextAsset>("Audio/Sfx/index");
+            if (index == null) return foley;
+            foreach (string line in index.text.Split('\n'))
+            {
+                string[] parts = line.Trim().Split(' ');
+                if (parts.Length == 2 && int.TryParse(parts[1], out int takes)) foley[parts[0]] = takes;
+            }
+
+            return foley;
+        }
+    }
+
     private readonly Dictionary<string, List<int>> bags = new Dictionary<string, List<int>>();
     private readonly Dictionary<string, int> last = new Dictionary<string, int>();
 
@@ -123,8 +145,9 @@ public sealed class AudioManager : MonoBehaviour
     private NamedClip Draw(string key)
     {
         if (string.IsNullOrEmpty(key)) return null;
-        int takes = SoundForge.Takes(key);
-        if (takes < 2 || lookup.TryGetValue(key, out NamedClip real) && real != null && !real.clip.name.StartsWith("Forged")) return Find(key);
+        if (!Foley.ContainsKey(key) && key.Contains("_ult") && Foley.ContainsKey(key.Replace("_ult", string.Empty))) key = key.Replace("_ult", string.Empty);
+        int takes = Foley.TryGetValue(key, out int made) ? made : SoundForge.Takes(key);
+        if (takes < 2 || lookup.TryGetValue(key, out NamedClip real) && real != null && real.clip.name == key) return Find(key);
 
         if (!bags.TryGetValue(key, out List<int> bag)) bags[key] = bag = new List<int>();
         if (bag.Count == 0) for (int i = 0; i < takes; i++) bag.Add(i);
@@ -140,8 +163,16 @@ public sealed class AudioManager : MonoBehaviour
     private async void Rehearse()
     {
         List<string> names = new List<string>();
+        foreach (KeyValuePair<string, int> ready in Foley)          // Ready before the first blow needs them.
+        {
+            for (int i = 0; i < ready.Value; i++) Find(i == 0 ? ready.Key : ready.Key + "#" + i);
+            await System.Threading.Tasks.Task.Yield();
+            if (this == null) return;
+        }
+
         foreach (string key in SoundForge.Names)
         {
+            if (Foley.ContainsKey(key)) continue;
             for (int i = 0; i < SoundForge.Takes(key) && SoundForge.Takes(key) > 1; i++) names.Add(i == 0 ? key : key + "#" + i);
         }
 
@@ -173,6 +204,7 @@ public sealed class AudioManager : MonoBehaviour
         AudioSource source = spatial[nextSpatial++ % spatial.Length];
         source.transform.position = position;
         source.clip = entry.clip;
+        if (key.StartsWith("swing")) volume *= Mathf.Lerp(0.5f, 1f, danger);        // A blade in an empty street is not the main thing.
         source.volume = entry.volume * volume * sfxVolume * UnityEngine.Random.Range(0.90f, 1f);
         source.pitch = pitch * UnityEngine.Random.Range(0.97f, 1.03f);
         source.Play();
@@ -264,6 +296,14 @@ public sealed class AudioManager : MonoBehaviour
     private const string Night = "city";
     private static readonly string[] NightParts = { "city", "city_hunt", "city_free" };
     private readonly AudioSource[] night = new AudioSource[3];
+    private float duck;
+
+    /// <summary>The music steps back for a moment, for a parry or a voice.</summary>
+    public void Duck(float much) => duck = Mathf.Max(duck, Mathf.Clamp01(much));
+
+    /// <summary>The King's music plays: he is that near.</summary>
+    public bool NearKing => nearKing;
+    public bool InDanger => danger > 0.3f;
     private float danger, dangerUntil, nextListen, dawn;
     private bool nearKing, freed, nightReady, nightRuns;
 
@@ -329,12 +369,14 @@ public sealed class AudioManager : MonoBehaviour
         bool hunted = Time.unscaledTime < dangerUntil;
         danger = Mathf.MoveTowards(danger, hunted ? 1f : 0f, Time.unscaledDeltaTime / (hunted ? 0.9f : 4.5f));
         dawn = Mathf.MoveTowards(dawn, freed && !hunted ? 1f : 0f, Time.unscaledDeltaTime / 3.5f);
+        if (duck > 0f) duck = Mathf.MoveTowards(duck, 0f, Time.unscaledDeltaTime * 0.8f);
         float all = 0f;
         for (int i = 0; i < night.Length; i++)
         {
             if (night[i] == null) continue;
             float part = i == 1 ? danger * 0.95f : i == 2 ? Mathf.Sin(dawn * Mathf.PI * 0.5f) : (night[2] != null ? Mathf.Cos(dawn * Mathf.PI * 0.5f) : 1f) * (1f - 0.22f * danger);
-            night[i].volume = Mathf.MoveTowards(night[i].volume, heard ? part * musicVolume : 0f, step * (hunted ? 2.5f : 1f));
+            part *= 1f - 0.45f * duck;
+            night[i].volume = Mathf.MoveTowards(night[i].volume, heard ? part * musicVolume : 0f, step * (hunted || duck > 0f ? 3f : 1f));
             all += night[i].volume;
         }
 

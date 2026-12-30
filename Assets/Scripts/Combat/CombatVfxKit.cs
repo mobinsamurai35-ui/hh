@@ -456,7 +456,9 @@ public sealed class CombatVfxKit : MonoBehaviour
         return texture;
     }
 
-    private Material Blend(string materialName, Texture2D texture, bool additive, float power = 1f)
+    private Material Blend(string materialName, Texture2D texture, bool additive, float power = 1f) => Blend(owned, materialName, texture, additive, power);
+
+    internal static Material Blend(List<Object> owned, string materialName, Texture2D texture, bool additive, float power)
     {
         Shader shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
         if (shader == null) shader = Shader.Find("Sprites/Default");

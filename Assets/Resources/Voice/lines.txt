@@ -1,0 +1,165 @@
+# id | who | takes | English | Persian | how to say it
+# Kian, in a fight: no words, only breath and body
+kian_effort | kian | 6 | (short effort) | هَه! | یک نفسِ کوتاه و تند؛ مثل وقتی چاقو می‌زنی. داد نزن.
+kian_effort_heavy | kian | 5 | (heavy effort) | هـــآه! | بلندتر و از ته شکم؛ انگار چیز سنگینی پرت می‌کنی.
+kian_dodge | kian | 4 | (quick breath) | هِف! | فقط نفس؛ بیرون دادن سریع هوا.
+kian_hurt | kian | 6 | (hurt) | آخ! / اوه! | کوتاه و خفه، با دندان بسته. هر بار یک جور.
+kian_hurt_heavy | kian | 3 | (badly hurt) | آااه! | ضربه‌ی سنگین؛ نفست می‌بُرد.
+kian_death | kian | 3 | (falls) | (نفس آخر) | آرام و طولانی، بی‌داد. انگار چراغی خاموش می‌شود.
+kian_breath | kian | 3 | (tired breathing) | (نفس‌نفس) | پنج ثانیه نفس‌نفس بعد از دویدن.
+# Kian, in a fight: words
+kian_fight_1 | kian | 2 | Come on, then. | بیا دیگه. | خونسرد، زیر لب.
+kian_fight_2 | kian | 2 | You picked the wrong street. | خیابونِ اشتباهی رو انتخاب کردی. | آرام و مطمئن.
+kian_fight_3 | kian | 2 | I weigh nothing. You will not feel me coming. | من وزنی ندارم. اومدنم رو حس نمی‌کنی. | آهسته، نزدیک میکروفون.
+kian_parry_1 | kian | 2 | Too slow. | دیر جنبیدی. | کوتاه، با نیشخند.
+kian_parry_2 | kian | 2 | Saw that. | دیدمش. | خیلی کوتاه.
+kian_win_1 | kian | 2 | Rest now. | حالا آروم بگیر. | بی‌کینه؛ تقریباً مهربان.
+kian_win_2 | kian | 2 | That one was carrying someone else's dark. | این یکی تاریکیِ یکی دیگه رو به دوش می‌کشید. | خسته، با خودش.
+kian_low | kian | 2 | Not yet. Not tonight. | هنوز نه. امشب نه. | دندان‌قروچه؛ نزدیک شکست.
+kian_revive | kian | 2 | It did not move for me. Not even this time. | این دفعه هم برام تکون نخورد. | بیدارشدن بعد از مرگ؛ خش‌دار. منظورش عقربه‌ی ترازوست.
+kian_no_light | kian | 2 | No light left. | نوری نمونده. | کوتاه، کلافه.
+# Kian calls the beings
+kian_call_flicker | kian | 2 | Flicker. Burn. | سوسو، بسوزون. | گرم؛ رفیق قدیمی‌اش است.
+kian_call_kitewright | kian | 2 | Kitewright. Bind them. | بادباف، ببندشون. | دستوری ولی با احترام.
+kian_call_reefbound | kian | 2 | Reefbound. Hold the line. | مرجان‌بند، نذار رد شن. | محکم.
+kian_call_palimpsest | kian | 2 | Palimpsest. Write it again. | پوست‌نوشته، از نو بنویسش. | آهسته و مرموز.
+kian_call_tollwarden | kian | 2 | Tollwarden. Collect. | باج‌دار، وقتِ وصوله. | سنگین و شمرده.
+kian_call_stillheron | kian | 2 | Stillheron. Hush. | حواصیل… هیس. | تقریباً نجوا.
+kian_call_orrery | kian | 2 | Orrery. Let it fall. | ماه‌گردان، بذار بیفته. | رو به آسمان.
+kian_call_oldnight | kian | 2 | Old Night. Come home. | شبِ کهن… برگرد خونه. | آهسته، با احترام و کمی ترس.
+kian_awaken | kian | 3 | Open your eyes. | چشماتو باز کن! | فریادِ کنترل‌شده؛ اوج قدرت.
+# Kian speaks a sign
+kian_sign_wd | kian | 2 | Black Needle. | سوزنِ سیاه. | نجوا، مثل ورد.
+kian_sign_as | kian | 2 | Soot Veil. | پرده‌ی دوده. | نجوا، مثل ورد.
+kian_sign_dds | kian | 2 | Binding Coil. | حلقه‌ی بند. | نجوا، مثل ورد.
+kian_sign_wws | kian | 2 | Falling Lamp. | فانوسِ افتان. | نجوا، مثل ورد.
+kian_sign_ada | kian | 2 | Hollow Twin. | همزادِ توخالی. | نجوا، مثل ورد.
+kian_sign_sasd | kian | 2 | Event Horizon. | لبه‌ی بی‌بازگشت. | کُندتر و سنگین‌تر از بقیه.
+kian_sign_wasd | kian | 2 | Ninefold Night. | شبِ نُه‌لایه. | شمرده؛ سنگین‌ترین وردِ بازی.
+# Kian, walking
+kian_walk_1 | kian | 1 | Vesper used to have a sky. | وِسپِر یه زمانی آسمون داشت. | با خودش، موقع راه‌رفتن.
+kian_walk_2 | kian | 1 | They weigh the bread, they weigh the bride, they weigh the dead. | نون رو وزن می‌کنن، عروس رو وزن می‌کنن، مُرده رو هم وزن می‌کنن. | تلخ.
+kian_walk_3 | kian | 1 | All those lamps, and not one of them lit for us. | این همه فانوس… یکیش هم برای ما روشن نیست. | آرام.
+kian_palace | kian | 1 | So that is where it all went. | پس همه‌ش اومده اینجا. | اولین نگاه به کاخ؛ مبهوت.
+kian_bridge | kian | 1 | The water does not give anything back. | این آب هیچی رو پس نمی‌ده. | روی پل، آهسته.
+kian_free | kian | 2 | Go home. All of you. | برید خونه. همه‌تون. | آزادکردن تاریکی؛ مهربان.
+kian_keep | kian | 2 | It is heavy. Good. | سنگینه. خوبه. | نگه‌داشتن هسته؛ کمی خطرناک.
+# Kian eats
+food_strawberry | kian | 1 | Pink and honest. | صورتی و بی‌ریا. | سبک و بامزه.
+food_mango | kian | 1 | Okay, my legs are buzzing. | خب… پاهام داره وزوز می‌کنه. | خندان.
+food_golden | kian | 1 | Tastes like four in the afternoon. | مزه‌ی چهارِ بعدازظهر می‌ده. | دلتنگ.
+food_banana | kian | 1 | They like it too. All of them. | اونا هم دوستش دارن. همه‌شون. | آرام؛ درباره‌ی موجودات.
+food_bluetofu | kian | 1 | My teeth can hear the radio. | دندونام صدای رادیو رو می‌شنون. | متعجب.
+food_chilifries | kian | 1 | Extra chili, zero regrets. | فلفلِ اضافه، پشیمونیِ صفر. | با نفس تند.
+food_burger | kian | 1 | Now that is a meal. | به این می‌گن غذا. | راضی.
+food_shake | kian | 1 | Brain freeze! Worth it. | آخ، مغزم یخ زد! می‌ارزید. | خندان.
+food_espresso | kian | 1 | Awake. Extremely awake. | بیدارم. زیادی بیدارم. | تند.
+food_pretzel | kian | 1 | Still warm. | هنوز گرمه. | آرام.
+food_firstpear | kian | 1 | It tastes like the tree is relieved. | انگار درخته یه نفسِ راحت کشیده. | لطیف.
+food_mossbroth | kian | 1 | Green, in a good way. | سبزه، ولی سبزِ خوب. | مردد و بعد راضی.
+food_ironkettle | kian | 1 | Heavy. I like heavy. | سنگینه. سنگین دوست دارم. | آرام.
+food_latchbread | kian | 1 | Someone unlocked the oven. | بالاخره یکی قفلِ تنور رو باز کرد. | خوش‌حال.
+food_blackrye | kian | 1 | They fight over the crust. | سرِ تهِ نون دعوا دارن. | خندان؛ درباره‌ی موجودات.
+food_moonroll | kian | 1 | Still warm at three in the morning. | سه‌ی صبحه و هنوز گرمه. | آرام.
+food_dockramen | kian | 1 | The sea, but angry. | خودِ دریاست، فقط عصبانی. | با هوای داغ توی دهن.
+food_saltrice | kian | 1 | My sister makes it like this. | تارا هم همین‌جوری درستش می‌کنه. | لحظه‌ای مکث، بعد نرم.
+# The King
+king_start | king | 2 | You weigh nothing, boy. Do you know what that makes you? Room. | تو هیچ وزنی نداری پسر. می‌دونی این یعنی چی؟ یعنی جا. | خیلی کند، بم، از بالا به پایین. عصبانی نیست.
+king_kneel | king | 3 | Kneel. | زانو بزن. | یک کلمه، با تمام وزن.
+king_lunge | king | 2 | I carry a city. You carry a lamp. | من یه شهر رو به دوش می‌کشم. تو یه فانوس. | در حرکت، با فشار.
+king_tithe | king | 2 | Everything is owed. | همه‌چیز بدهکاره. | زمزمه‌ی سنگین.
+king_half | king | 2 | Good. Now I feel something. It has been so long. | خوبه… حالا یه چیزی حس می‌کنم. خیلی وقت بود. | نیمه‌ی مبارزه؛ لذتِ ترسناک.
+king_fall | king | 2 | So light… Is this how you all lived? | چه سبک… شما همه‌تون این‌جوری زندگی می‌کردین؟ | آخرین جمله؛ مثل بچه.
+king_effort | king | 4 | (huge effort) | هووومْف! | مثل جابه‌جا کردن سنگِ آسیاب.
+# The Auctioneer
+auction_start | auctioneer | 2 | Lot nine: one boy, weightless, slightly used. Who will start me? | قلمِ نُهم: یه پسر، بی‌وزن، کمی کارکرده. کی شروع می‌کنه؟ | تند، چرب‌زبان، نمایشی.
+auction_bid | auctioneer | 2 | Do I hear a scream? Going once! | صدای جیغ می‌شنوم؟ بارِ اول! | ریتم حراجی.
+auction_sold | auctioneer | 3 | Sold! | فروخته شد! | همراه ضربه‌ی چکش.
+auction_half | auctioneer | 2 | The price just went up. | قیمت همین الان رفت بالا. | لبخندش می‌افتد.
+auction_fall | auctioneer | 2 | Going… going… | بارِ اول… بارِ دوم… | نفسش می‌بُرد و جمله تمام نمی‌شود.
+# Madame Latch
+latch_start | latch | 2 | Wipe your feet. Then hand over whatever you love most. | پاهاتو پاک کن. بعد عزیزترین چیزتو بده من. | پیرزنِ مؤدب و یخ. (زن)
+latch_snap | latch | 2 | Mine! | مالِ منه! | ناگهانی، مثل بسته‌شدن قفل.
+latch_keys | latch | 2 | Three locks. You will not hear the third. | سه تا قفل. سومی رو نمی‌شنوی. | نجوا.
+latch_half | latch | 2 | Do not touch that. Do not touch anything! | به اون دست نزن. به هیچی دست نزن! | ترس زیر ادب.
+latch_fall | latch | 2 | Who will keep it all, now? | حالا کی از این‌همه نگه‌داری کنه؟ | واقعاً غمگین.
+# The Appraiser
+appraiser_start | appraiser | 2 | Let us see. Coat, nine. Courage, two. Name, nothing. | بذار ببینم. پالتو، نُه. جرئت، دو. اسم، هیچی. | حسابدارِ بی‌حوصله.
+appraiser_print | appraiser | 2 | Read what you signed. | بخون چی رو امضا کردی. | تیز.
+appraiser_value | appraiser | 2 | Overvalued. | زیادی قیمت‌گذاری شدی. | تحقیر آرام.
+appraiser_half | appraiser | 2 | The figures do not… That is not possible. | این ارقام… امکان نداره. | اولین تردید.
+appraiser_fall | appraiser | 2 | I priced everyone. I never looked. | روی همه قیمت گذاشتم… هیچ‌وقت نگاهشون نکردم. | آرام، فهمیده.
+# Tara, his sister
+tara_1 | tara | 1 | They came round with the scales again tonight. Every soul in Vesper has some dark in it, and the Court writes down how much. | امشب باز با ترازو اومدن. هر آدمی تو وِسپِر یه کم تاریکی تو وجودشه، دربار هم می‌نویسه چقدر. | خواهر بزرگ، خسته از شیفت. (زن)
+tara_2 | tara | 1 | The King carries more than the rest of us together. That is all a king is. | شاه تنهایی از همه‌ی ما بیشتر داره. شاه بودن همینه، چیز دیگه‌ای نیست. | تلخ.
+tara_3 | tara | 1 | And you, Kian. The needle does not move for you. It never has. So stay off the docks. | تو چی، کیان؟ عقربه برای تو تکون نمی‌خوره. هیچ‌وقت نخورده. پس دورِ اسکله رو خط بکش. | نگران.
+tara_chat_1 | tara | 1 | Twelve calls tonight. Nine of them were weighed too hard. | امشب دوازده تا تماس داشتیم. نُه‌تاشون رو زیادی وزن کرده بودن. | خسته.
+tara_chat_2 | tara | 1 | Come home before the lamps go blue. That is all I ask. | قبل از اینکه فانوسا آبی بشن بیا خونه. فقط همینو می‌خوام. | نرم.
+# Flicker, the first being
+flicker_1 | flicker | 1 | You have room. Do you know how rare that is? Everyone else is full of themselves. | تو جا داری. می‌دونی چقدر کمیابه؟ بقیه پُر از خودشونن. | ریز، تند، بازیگوش؛ مثل شعله می‌لرزد.
+flicker_2 | flicker | 1 | I am a being. We are what the dark was before it was money. They pull us out of the lamps and press us flat. | من یه موجودم. ما همون تاریکی‌ایم، قبل از اینکه پول بشه. از فانوسا می‌کشنمون بیرون و لِهمون می‌کنن. | جدی می‌شود.
+flicker_3 | flicker | 1 | Carry us, and we will lend you hands. | تو ما رو ببر… ما هم دستمون رو بهت قرض می‌دیم. | مثل پیمان بستن.
+# Adaeze, the astronomer
+adaeze_1 | adaeze | 1 | I was dismissed for counting. The city loses a little dark every night, and the palace gains exactly that much. | منو به جرمِ شمردن بیرون کردن. شهر هر شب یه کم تاریکی از دست می‌ده، کاخ دقیقاً همون‌قدر زیاد می‌شه. | دقیق، سریع، باهوش. (زن)
+adaeze_2 | adaeze | 1 | Take the Arc Lamp. It only points at what is there. For the Court, that is an insult. | چراغِ قوسی رو بردار. فقط چیزی رو نشون می‌ده که هست. دربار به این می‌گه توهین. | با طعنه.
+adaeze_chat_1 | adaeze | 1 | Dark matter has no smell. The Court does. | ماده‌ی تاریک بو نداره. دربار چرا. | خشک.
+adaeze_chat_2 | adaeze | 1 | I named a star after my mother. The King bought it. | اسمِ مادرمو گذاشتم روی یه ستاره. شاه خریدش. | مکث پیش از جمله‌ی آخر.
+# Ilse, who builds grafts
+ilse_1 | ilse | 1 | Dark can be worked, like iron. A finger here, a nerve there. I call them grafts. | تاریکی رو می‌شه مثل آهن کوبید. یه انگشت اینجا، یه عصب اونجا. من بهش می‌گم پیوند. | مکانیک، خش‌دار، بی‌تعارف. (زن)
+ilse_2 | ilse | 1 | Your body has a limit. I will let you go past it, because you will anyway. Expect to break sooner. | بدنت یه حدی داره. می‌ذارم ازش رد شی، چون به هر حال رد می‌شی. فقط زودتر می‌شکنی. | رک.
+ilse_3 | ilse | 1 | The first one is free. Press P when you want the rest. | اولیش مجانیه. بقیه‌شو خواستی، خبرم کن. | نیشخند.
+ilse_chat_1 | ilse | 1 | Trams, hearts, same rule. If it squeaks, it still works. | تراموا یا قلب، فرقی نداره. تا جیرجیر می‌کنه یعنی هنوز کار می‌کنه. | با آچار در دست.
+ilse_chat_2 | ilse | 1 | You want it stronger or you want it comfortable? Pick. | قوی‌تر می‌خوای یا راحت‌تر؟ یکیشو انتخاب کن. | بی‌حوصله.
+# Mina, who sells oil
+mina_chat_1 | mina | 1 | Wick sleeps in the oil can. Do not tell the inspector. | فتیله تو قوطیِ روغن می‌خوابه. به بازرس نگو. | شیطنت. (زن جوان)
+mina_chat_2 | mina | 1 | People buy less oil when they are frightened. Odd, no? | مردم وقتی می‌ترسن کمتر روغن می‌خرن. عجیبه، نه؟ | فکری.
+# Sable, who deserts the Court
+sable_truce | sable | 1 | Enough. You had me, and you stopped. Why? | بسه. کارم رو ساخته بودی و وایسادی. چرا؟ | نفس‌بریده، مغرور. (زن)
+sable_join | sable | 1 | Then I am done weighing people. Keep up. | پس دیگه آدما رو وزن نمی‌کنم. جا نمونی. | تصمیم.
+sable_hold | sable | 1 | I will hold here. | من همین‌جا می‌مونم. | کوتاه.
+sable_follow | sable | 1 | Behind you. | پشت سرتم. | کوتاه.
+sable_banter_1 | sable | 1 | You carry eight of them and still ask permission. Ridiculous. | هشت تاشونو با خودت داری و هنوز اجازه می‌گیری. مسخره‌ست. | طعنه.
+sable_banter_2 | sable | 1 | I will take the heavy ones. You talk to the lamps. | گنده‌ها با من. تو برو با فانوسا حرف بزن. | طعنه.
+sable_banter_3 | sable | 1 | I deserted for this. Do not make it dull. | به خاطر این فرار کردم. حوصله‌مو سر نبر. | خشک.
+sable_banter_4 | sable | 1 | Still standing. Good. I was almost worried. | هنوز سرِ پایی. خوبه. داشتم نگران می‌شدم. | پنهان‌کردن نگرانی.
+sable_chat_1 | sable | 1 | I weighed people for nine years. I still guess, when they walk in. | نُه سال آدم وزن کردم. هنوز هم هر کی میاد تو، حدس می‌زنم. | آرام.
+sable_chat_2 | sable | 1 | The Court taught me to take. You are a strange lesson. | دربار یادم داد بگیرم. تو درسِ عجیبی هستی. | مردد.
+# Pim, on the radio
+pim_chat_1 | pim | 1 | You are listening to the only station the King cannot find. | شما صدای تنها ایستگاهی رو می‌شنوید که شاه نمی‌تونه پیداش کنه. | گوینده‌ی رادیوی مخفی؛ گرم و نزدیک.
+pim_chat_2 | pim | 1 | A caller says her lamp said thank you. Was that you? | یه خانمی زنگ زده می‌گه فانوسش گفته ممنون. کارِ تو بود؟ | کنجکاو.
+# Yun, the tea seller
+yun_chat_1 | yun | 1 | Sit. Drink. The end of the world keeps. | بشین. یه چای بخور. آخرِ دنیا صبر می‌کنه. | پیرمرد، آرام، خنده در صدا.
+yun_chat_2 | yun | 1 | I have served tea to three kings. They all tip badly. | به سه تا شاه چای دادم. هیچ‌کدوم انعام‌بده نبودن. | شوخ.
+yun_lanterns | yun | 1 | MY LANTERNS! KIAN! | فانوسام! کیاااان! | فریاد از ته کوچه.
+# People of the street
+street_dark_1 | man | 1 | The trees stopped first. Then the crows. | اول درختا وایسادن. بعد کلاغا. | بی‌رمق.
+street_dark_2 | man | 1 | I sleep all day and wake up tired. | کلِ روز می‌خوابم و خسته بیدار می‌شم. | بی‌رمق.
+street_dark_3 | woman | 1 | They took something. I can't say what. I just miss it. | یه چیزی ازم بردن. نمی‌دونم چی. فقط دلم براش تنگه. | گیج و غمگین. (زن)
+street_dark_4 | man | 1 | Not yet. Rest your hands. | هنوز نه. بذار دستات استراحت کنه. | آرام.
+street_kindled | man | 1 | Oh. It's warm. I forgot it was warm. | اِ… گرمه. یادم رفته بود گرمه. | بیدارشدن؛ بغض.
+street_free_1 | woman | 1 | Listen. Birds! | گوش کن… پرنده‌ها! | شوق. (زن)
+street_free_2 | man | 1 | My tree has leaves again. You did that? | درختم دوباره برگ داده. کارِ تو بود؟ | ناباور.
+street_free_3 | man | 1 | I walked to work. I WALKED! | پیاده رفتم سرِ کار. پیاده! | خندان.
+street_kian_1 | man | 1 | That's the boy who weighs nothing. | این همون پسره‌ست که وزن نداره. | پچ‌پچ.
+street_kian_2 | man | 1 | You fixed the lamp on my street! | تو فانوسِ کوچه‌ی ما رو درست کردی! | بلند.
+street_kian_3 | man | 1 | Is it true they talk to you? | راسته که باهات حرف می‌زنن؟ | کنجکاو.
+street_huge_1 | man | 1 | Oh, it blocks out the sky. | یا خدا، آسمون رو گرفته. | مبهوت.
+street_huge_2 | man | 1 | RUN! | فرار کن! | فریاد.
+street_huge_3 | man | 1 | Is that one on our side? | این یکی طرفِ ماست؟ | با ترس.
+street_flicker_1 | man | 1 | Careful with the soot! | مواظبِ دوده‌ها باش! | معمولی.
+street_flicker_2 | woman | 1 | It's just a little flame. Hello! | یه شعله‌ی کوچولوئه فقط. سلام! | مهربان. (زن)
+street_kite_1 | man | 1 | Black sails, and no ship. | بادبانِ سیاه، بدونِ کشتی. | مبهوت.
+street_kite_2 | woman | 1 | Mind the washing lines! | حواست به بندِ رخت باشه! | غرغر. (زن)
+street_heron_1 | man | 1 | My watch stopped. | ساعتم وایساد. | گیج.
+street_heron_2 | man | 1 | Don't move. It isn't moving. | تکون نخور. اون که تکون نمی‌خوره. | نجوا.
+street_awake_1 | man | 1 | It's wide awake now. | الان دیگه کاملاً بیداره. | ترسیده.
+street_awake_2 | man | 1 | Even the Court would kneel to that. | دربار هم جلوی این زانو می‌زنه. | آهسته.
+street_other_1 | man | 1 | It's darker than the street. | از خودِ خیابون هم تاریک‌تره. | آهسته.
+street_other_2 | man | 1 | It helped my sister. Leave it be. | به خواهرم کمک کرد. کاریش نداشته باش. | محکم.
+# The two ends
+end_king_1 | teller | 1 | The scale moves for you now. It cannot stop moving. | حالا ترازو برای تو تکون می‌خوره. دیگه نمی‌تونه وایسه. | راوی؛ سرد.
+end_king_2 | teller | 1 | They kneel, all of Vesper, and not because you asked. | همه زانو می‌زنن، کلِ وِسپِر. نه چون تو خواستی. | سرد.
+end_king_3 | teller | 1 | You have room, the crown says. You always had so much room. | تاج می‌گه: تو جا داری. تو همیشه چقدر جا داشتی. | نجوا.
+end_free_1 | teller | 1 | Every lamp in Vesper went out at once. Then, one by one, they came back. | همه‌ی فانوسای وِسپِر با هم خاموش شدن. بعد، یکی‌یکی، برگشتن. | گرم و آرام.
+end_free_2 | teller | 1 | The needle still does not move for you, Kian. | عقربه هنوز هم برای تو تکون نمی‌خوره، کیان. | لبخند در صدا.
+end_free_3 | teller | 1 | We could leave now. We talked about it. We would rather stay. | حالا دیگه می‌تونیم بریم. حرفشو زدیم. ترجیح می‌دیم بمونیم. | موجودات، همه با هم؛ آرام.

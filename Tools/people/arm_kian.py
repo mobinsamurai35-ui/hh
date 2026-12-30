@@ -221,6 +221,20 @@ def main():
             b.inputs["Emission Color"].default_value, b.inputs["Emission Strength"].default_value = (1, .42, .10, 1), 9
         mats.append(m)
 
+    # The lantern hangs from a hook, so it gets a joint of its own there. The game lets it swing (LivingBody).
+    lantern = bpy.data.objects.get("Kian Lantern")
+    if lantern and "Lantern" not in rig.data.bones:
+        spots = [lantern.matrix_world @ v.co for v in lantern.data.vertices]
+        x, y = ((min(p[i] for p in spots) + max(p[i] for p in spots)) / 2 for i in (0, 1))
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="EDIT")
+        joint = rig.data.edit_bones.new("Lantern")
+        joint.head, joint.tail = (x, y, max(p.z for p in spots)), (x, y, min(p.z for p in spots))
+        joint.parent = rig.data.edit_bones["Hips"]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        lantern.vertex_groups.clear()
+        lantern.vertex_groups.new(name="Lantern").add(list(range(len(lantern.data.vertices))), 1., "REPLACE")
+
     from animate_human import Human
     body = Human(rig)
     made = {}
@@ -230,9 +244,7 @@ def main():
         mesh.make(f"Weapon {kind}", mats, along(SHAFT, EDGE, FOOT + SHAFT * GRIP[kind]), rig, {"Pole": None})
 
     # The other blade: it runs through the left fist, point forward while the arm hangs.
-    k = body.knuckle["_L"].copy()
-    if k.y > 0:
-        k = -k
+    k = body.thumb["_L"].copy()
     made["Swift"].make("Weapon Swift Left", mats, along(k, Vector((0, 0, -1)), body.fist["_L"]), rig, {"Hand_L": None})
 
     # Worn: long blade and hammer across the back, the short ones low behind the belt.

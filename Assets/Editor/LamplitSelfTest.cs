@@ -165,6 +165,8 @@ public static class LamplitSelfTest
         if (Wants("hero")) yield return Hero(at, ahead);
         if (Wants("enemies")) yield return Enemies(at, ahead);
         if (Wants("music")) yield return MusicTest(at, ahead);
+        if (Wants("voices")) yield return Voices(at, ahead);
+        if (Wants("elements")) yield return ElementsTest(at, ahead);
         if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
@@ -217,6 +219,69 @@ public static class LamplitSelfTest
         }
 
         Free(false);
+    }
+
+    /// <summary>With every line taken for recorded: who says what in a fight, at a being's call, at the palace. And the booth's cleaning.</summary>
+    private static IEnumerator Voices(Vector3 at, Vector3 ahead)
+    {
+        report.AppendLine("voice lines read: " + VoiceBook.Lines.Count + "; booth: " + LamplitVoiceBooth.Check());
+        VoiceBook.Pretend = AudioClip.Create("pretend", 11025, 1, 44100, false);
+        VoiceBook.Spoken.Clear();
+        player.Respawn(at + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+        player.GrantInvulnerability(9999f);
+        GameObject dummy = EnemyRoster.Spawn(EnemyRoster.Find("latch_raider").Scaled(30f), player.transform.position + ahead * 2.6f);
+        for (int i = 0; i < 40; i++)
+        {
+            Click(i % 4 < 2);
+            yield return 0.2f;
+        }
+
+        Click(false);
+        Object.Destroy(dummy);
+        report.AppendLine("voices, fight: " + string.Join(" ", VoiceBook.Spoken));
+        VoiceBook.Spoken.Clear();
+        player.GetComponent<GuestAbilityController>().TestCast("flicker", true);
+        player.Respawn(new Vector3(-2f, 0.4f, CityMap.Extent - 40f), Quaternion.LookRotation(Vector3.forward));
+        yield return 9f;
+        player.Respawn(new Vector3(-2f, 0.4f, CityMap.Extent + 47f), Quaternion.LookRotation(Vector3.forward));
+        yield return 5f;
+        report.AppendLine("voices, palace: " + string.Join(" ", VoiceBook.Spoken));
+        VoiceBook.Spoken.Clear();
+        foreach (string text in new[] { "And you, Kian. The needle does not move for you. It never has. So stay off the docks.", "Listen. Birds!", "Behind you." }) VoiceBook.SayText(text);
+        report.AppendLine("voices, by text: " + string.Join(" ", VoiceBook.Spoken));
+        VoiceBook.Pretend = null;
+    }
+
+    /// <summary>Every power once, seen from the side, at three moments.</summary>
+    private static IEnumerator ElementsTest(Vector3 at, Vector3 ahead)
+    {
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        Free(true);
+        foreach (string id in new[] { "human", "flicker", "kitewright", "reefbound", "palimpsest", "tollwarden", "stillheron", "orrery", "oldnight", "SASD" })
+        {
+            foreach (bool special in new[] { false, true })
+            {
+                if (id == "SASD" && special) continue;
+                player.Respawn(at + ahead * 6f + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+                player.GrantInvulnerability(9999f);
+                yield return 0.5f;
+                Vector3 side = Vector3.Cross(Vector3.up, ahead);
+                Look(player.transform.position + side * 7.5f - ahead + Vector3.up * 2.6f, player.transform.position + ahead * 2.4f + Vector3.up * 0.9f);
+                Time.captureFramerate = 60;
+                powers.TestCast(id, special);
+                for (int i = 0; i < 46; i++)
+                {
+                    if (i == 5 || i == 16 || i == 44) ScreenCapture.CaptureScreenshot(Path.Combine(Folder, "el_" + id + (special ? "_q_" : "_e_") + (i == 5 ? 0 : i == 16 ? 1 : 2) + ".png"));
+                    yield return null;
+                }
+
+                Time.captureFramerate = 0;
+                yield return 1.2f;
+            }
+        }
+
+        Free(false);
+        report.AppendLine("elements done");
     }
 
     /// <summary>What is heard, second by second: alone, hunted, in front of the palace.</summary>
@@ -296,7 +361,8 @@ public static class LamplitSelfTest
 
             Time.captureFramerate = 60;
             int shot = -1;
-            while (step < 130)
+            double late = EditorApplication.timeSinceStartup + 25.0;
+            while (step < 130 && EditorApplication.timeSinceStartup < late)
             {
                 if (step < 90) Hold(held);
                 else Hold();

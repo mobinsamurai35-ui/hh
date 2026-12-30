@@ -152,6 +152,7 @@ public sealed class LivingBody : MonoBehaviour
             Hang("WingTip" + side, null, 0.040f, 1.7f, 0.32f);
         }
 
+        Hang("Lantern", null, 0.085f, 1.55f, 0.16f);      // On a hook: it lags, swings past and takes its time to settle.
         Hang("Streamer", null, 0.075f, 1.3f, 0.28f);
         Hang("Tail1", "Tail2", 0.022f, 1.9f, 0.42f);
         Hang("Tail2", "Tail3", 0.038f, 1.6f, 0.36f);

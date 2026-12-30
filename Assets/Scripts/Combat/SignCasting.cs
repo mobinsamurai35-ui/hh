@@ -23,7 +23,7 @@ public sealed partial class GuestAbilityController
 
     private readonly List<SignInfo> signs = new List<SignInfo>();
     private readonly Dictionary<string, float> signReadyAt = new Dictionary<string, float>();
-    private readonly List<GameObject> signMarks = new List<GameObject>();
+    private readonly List<object> signMarks = new List<object>();
     private string writing = string.Empty;
     private float writingSince;
     private bool isWriting;
@@ -50,27 +50,32 @@ public sealed partial class GuestAbilityController
         Ability needle = New("Black Needle", AbilityType.Shot, ink, 24f, 1.2f, 9f);
         needle.Speed = 42f;
         needle.Pierce = 2;
+        needle.Style = UIFormStyles.For("oldnight");
         Sign("WD", "A needle that goes through two bodies", 0, needle);
 
         Ability veil = New("Soot Veil", AbilityType.Shield, ink, 0f, 14f, 16f);
         veil.Duration = 5f;
+        veil.Style = UIFormStyles.For("oldnight");
         Sign("AS", "A shell that soaks up 60 damage", 0, veil);
 
         Ability coil = New("Binding Coil", AbilityType.Chain, ink, 14f, 6f, 15f);
         coil.Count = 5;
         coil.Slow = 0.3f;
         coil.SlowTime = 3f;
+        coil.Style = UIFormStyles.For("kitewright");
         Sign("DDS", "Ties up to five enemies together", 1, coil);
 
         Ability lamp = New("Falling Lamp", AbilityType.Shot, ink, 46f, 7f, 18f);
         lamp.Gravity = 18f;
         lamp.Speed = 18f;
         lamp.Splash = 4f;
+        lamp.Style = UIFormStyles.For("flicker");
         Sign("WWS", "Drops a burning lamp on the target", 1, lamp);
 
         Ability twin = New("Hollow Twin", AbilityType.Clones, ink, 9f, 16f, 20f);
         twin.Count = 2;
         twin.Duration = 6f;
+        twin.Style = UIFormStyles.For("oldnight");
         Sign("ADA", "Two shadows fight beside you", 2, twin);
 
         Ability horizon = New("Event Horizon", AbilityType.Dome, ink, 9f, 22f, 28f);
@@ -78,10 +83,12 @@ public sealed partial class GuestAbilityController
         horizon.Duration = 5f;
         horizon.Slow = 0.2f;
         horizon.SlowTime = 1f;
+        horizon.Style = UIFormStyles.For("orrery");
         Sign("SASD", "Nothing inside it moves fast", 3, horizon);
 
         Ability ninefold = New("Ninefold Night", AbilityType.Area, ink, 95f, 30f, 40f);
         ninefold.Radius = 11f;
+        ninefold.Style = UIFormStyles.For("oldnight");
         Sign("WASD", "Puts out every light nearby, theirs first", 4, ninefold);
     }
 
@@ -139,9 +146,8 @@ public sealed partial class GuestAbilityController
         Vector3 at = transform.position + Vector3.up * (body.height * 0.75f) +
                      Quaternion.Euler(0f, angle, 0f) * transform.forward * (body.radius + 0.9f);
         SignInfo spelled = signs.Find(s => s.Word == writing);
-        Color color = FightStyles.Get(StyleId.Signhand).Color;
-        GameObject mark = CombatVfx.CreateOrb(null, at, 0.16f, spelled != null ? Color.white : color);
-        signMarks.Add(mark);
+        // A stroke of black fire; when the letters make a word it takes the colour of what it will do.
+        signMarks.Add(Elements.Letter(spelled != null ? spelled.Spell.Style : UIFormStyles.For("oldnight"), at, 0.24f));
         SignChanged?.Invoke(writing, spelled);
     }
 
@@ -152,7 +158,7 @@ public sealed partial class GuestAbilityController
         isWriting = false;
         writing = string.Empty;
         player.HoldStill = false;
-        foreach (GameObject mark in signMarks) if (mark != null) Destroy(mark);
+        foreach (object mark in signMarks) Elements.Drop(mark);
         signMarks.Clear();
         SignChanged?.Invoke(null, null);
     }

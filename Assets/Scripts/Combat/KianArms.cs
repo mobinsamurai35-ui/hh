@@ -79,6 +79,7 @@ public sealed class KianArms : MonoBehaviour
                 if (draws && part.enabled && !worn) CombatVfxKit.Embers(part.bounds.center, 0.35f, Ember, 12);
             }
 
+            if (draws && (style == StyleId.Edge || style == StyleId.Swift || style == StyleId.Signhand)) WorldSound.At("draw", transform.position + Vector3.up, 0.5f);
             if (draws) flare = 1f;
         }
 
