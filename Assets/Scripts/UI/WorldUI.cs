@@ -159,7 +159,7 @@ public sealed class WorldUI : MonoBehaviour
         if (word == null) return;
 
         string letters = word.Length == 0 ? "W  A  S  D" : string.Join("  ", word.ToCharArray());
-        signText.text = sign == null ? letters : letters + "     <color=#FFD43B><b>" + sign.Name.ToUpperInvariant() + "</b></color>";
+        signText.text = sign == null ? letters : letters + "     <color=#FFE2A0><b>" + sign.Name + "</b></color>";
     }
 
     private void OnFreed(string place)
@@ -359,26 +359,48 @@ public sealed class WorldUI : MonoBehaviour
         GameObject root = new GameObject(label + " Marker");
         root.transform.position = position;
         CombatVfxKit.Swirl(root.transform, 0.7f, 2.6f, color * 0.6f, 7f);
-        CombatVfx.CreateOrb(root.transform, Vector3.up * 2.4f, 0.25f, color * 0.6f);
+        HangingLamp(root.transform, Vector3.up * 2.45f, 0.26f, color);
 
         TextMesh text = new GameObject("Name", typeof(MeshRenderer), typeof(TextMesh)).GetComponent<TextMesh>();
         labels.Add(text);
         text.transform.SetParent(root.transform, false);
-        text.transform.localPosition = Vector3.up * 2.9f;
+        text.transform.localPosition = Vector3.up * 2.82f;
         text.font = font;
         text.text = label;
         text.anchor = TextAnchor.MiddleCenter;
         text.fontSize = 64;
-        text.characterSize = 0.06f;
+        text.characterSize = 0.036f;
         text.GetComponent<MeshRenderer>().sharedMaterial = font.material;
         return root;
+    }
+
+    /// <summary>A small iron lamp with one light in it: what marks people, places and things to pick up.</summary>
+    private static GameObject HangingLamp(Transform parent, Vector3 at, float size, Color color)
+    {
+        GameObject lamp = new GameObject("Lamp");
+        lamp.transform.SetParent(parent, false);
+        lamp.transform.localPosition = at;
+        lamp.transform.localScale = Vector3.one * size;
+        Color iron = new Color(0.035f, 0.03f, 0.028f);
+        Prims.Part(lamp.transform, "Sphere", Vector3.zero, new Vector3(0.30f, 0.42f, 0.30f), color * 0.5f, 7f);
+        Prims.Part(lamp.transform, "Cylinder", new Vector3(0f, -0.42f, 0f), new Vector3(0.56f, 0.05f, 0.56f), iron);
+        Prims.Part(lamp.transform, "Cylinder", new Vector3(0f, 0.42f, 0f), new Vector3(0.62f, 0.04f, 0.62f), iron);
+        Prims.Part(lamp.transform, "Cylinder", new Vector3(0f, 0.52f, 0f), new Vector3(0.36f, 0.08f, 0.36f), iron);
+        Prims.Part(lamp.transform, "Cylinder", new Vector3(0f, 0.70f, 0f), new Vector3(0.05f, 0.14f, 0.05f), iron);
+        for (int i = 0; i < 4; i++)
+        {
+            float a = (i + 0.5f) * Mathf.PI * 0.5f;
+            Prims.Part(lamp.transform, "Cube", new Vector3(Mathf.Cos(a) * 0.23f, 0f, Mathf.Sin(a) * 0.23f), new Vector3(0.05f, 0.82f, 0.05f), iron);
+        }
+
+        return lamp;
     }
 
     private void AddPickups(string quest, Color color, params Vector3[] positions)
     {
         for (int i = 0; i < positions.Length; i++)
         {
-            GameObject visual = CombatVfx.CreateOrb(null, positions[i], 0.45f, color * 0.8f);
+            GameObject visual = HangingLamp(null, positions[i], 0.3f, color);
             CombatVfxKit.Swirl(visual.transform, 1.2f, 1.6f, color * 0.7f, 10f);
             pickups.Add(new Pickup { Quest = quest, Index = i, Visual = visual });
         }
@@ -518,16 +540,16 @@ public sealed class WorldUI : MonoBehaviour
         RefreshFreedShops();
 
         StringBuilder text = new StringBuilder();
-        text.Append("<color=#FFD43B><b>").Append((BodySystem.Instance != null ? BodySystem.Instance.Title : level.RankName).ToUpperInvariant()).Append("</b></color>\n");
-        text.Append('$').Append(level.Money).Append("    <color=#869E93>HOPE</color> ").Append(level.Hope);
+        text.Append("<color=#FFE2A0><b>").Append((BodySystem.Instance != null ? BodySystem.Instance.Title : level.RankName).ToUpperInvariant()).Append("</b></color>\n");
+        text.Append('$').Append(level.Money).Append("    <color=#A89A86>HOPE</color> ").Append(level.Hope);
         MassProgression growth = MassProgression.Instance;
-        if (growth != null) text.Append("    <color=#B9A8FF>MASS</color> ").Append(growth.Mass);
+        if (growth != null) text.Append("    <color=#C9A3E6>MASS</color> ").Append(growth.Mass);
         int weight = WeightHunt.Instance != null ? WeightHunt.Instance.Weight : 0;
         if (weight > 0)
-            text.Append(weight >= 3 ? "  <color=#FF5A5A>" : "  <color=#869E93>").Append(WeightHunt.WeightNames[weight]).Append("</color>");
-        if (level.SkillPoints > 0) text.Append("    <color=#39FF14>K  ").Append(level.SkillPoints).Append(" SP</color>");
+            text.Append(weight >= 3 ? "  <color=#E0555A>" : "  <color=#A89A86>").Append(WeightHunt.WeightNames[weight]).Append("</color>");
+        if (level.SkillPoints > 0) text.Append("    <color=#D9B777>K  ").Append(level.SkillPoints).Append(" SP</color>");
 
-        status.text = text.ToString();
+        status.text = UITheme.Calm(text.ToString());
         xpBar.Set(level.Xp / (float)level.XpToNext);
 
         text.Clear();
@@ -540,17 +562,17 @@ public sealed class WorldUI : MonoBehaviour
             }
         }
 
-        buffs.text = text.ToString();
+        buffs.text = UITheme.Calm(text.ToString());
 
         text.Clear();
         QuestAndStoryManager.Chapter chapter = quests.CurrentChapter;
         if (chapter == null)
         {
-            text.Append("<color=#FFD43B><b>STORY COMPLETE</b></color>");
+            text.Append("<color=#FFE2A0><b>STORY COMPLETE</b></color>");
         }
         else
         {
-            text.Append("<color=#FFD43B><b>CH").Append(quests.ChapterNumber).Append("  ").Append(chapter.Title)
+            text.Append("<color=#FFE2A0><b>CH").Append(quests.ChapterNumber).Append("  ").Append(chapter.Title)
                 .Append("</b></color>\n").Append(chapter.Objective);
             if (chapter.Target > 1)
                 text.Append("  ").Append(quests.ChapterProgress).Append('/').Append(chapter.Target);
@@ -562,12 +584,12 @@ public sealed class WorldUI : MonoBehaviour
             QuestEntry entry = quests.GetSide(quest.Id);
             if (!entry.completed)
             {
-                text.Append("\n<color=#869E93>").Append(quest.Objective).Append("  ")
+                text.Append("\n<color=#A89A86>").Append(quest.Objective).Append("  ")
                     .Append(entry.progress).Append('/').Append(quest.Target).Append("</color>");
             }
         }
 
-        tracker.text = text.ToString();
+        tracker.text = UITheme.Calm(text.ToString());
 
         promptPanel.SetActive(near != null && UISettings.IsVisible(UIElement.InteractPrompt));
         if (near != null)
@@ -592,7 +614,7 @@ public sealed class WorldUI : MonoBehaviour
         if (skillsOpen)
         {
             string[] names = { "Vitality (+HP)", "Charge (+Energy)", "Power (+Damage)", "Agility (+Speed)", "Awakened" };
-            text.Append("<color=#FFD43B><b>SKILLS</b></color>   ").Append(level.SkillPoints).Append(" points\n");
+            text.Append("<color=#FFE2A0><b>SKILLS</b></color>   ").Append(level.SkillPoints).Append(" points\n");
             for (int i = 0; i < names.Length; i++)
             {
                 text.Append('\n').Append(i + 1).Append("   ").Append(names[i]).Append("   ")
@@ -601,19 +623,19 @@ public sealed class WorldUI : MonoBehaviour
         }
         else
         {
-            text.Append("<color=#FFD43B><b>").Append(openShop.Label.ToUpperInvariant()).Append("</b></color>\n");
+            text.Append("<color=#FFE2A0><b>").Append(openShop.Label).Append("</b></color>\n");
             int number = 1;
             foreach (ShopItem item in FoodStallsAndBuffs.Items)
             {
                 if (item.Venue != openShop.Venue) continue;
 
-                text.Append('\n').Append(number++).Append("   ").Append(item.Name).Append("   <color=#39FF14>$")
-                    .Append(shop.GetPrice(item)).Append("</color>\n      <color=#869E93>")
+                text.Append('\n').Append(number++).Append("   ").Append(item.Name).Append("   <color=#D9B777>$")
+                    .Append(shop.GetPrice(item)).Append("</color>\n      <color=#A89A86>")
                     .Append(item.Effect).Append("</color>");
             }
         }
 
-        menu.text = text.ToString();
+        menu.text = UITheme.Calm(text.ToString());
     }
 
     // ---------------------------------------------------------------- Toasts and layout
@@ -630,10 +652,8 @@ public sealed class WorldUI : MonoBehaviour
 
         Text label = CreateCard(new Vector2(0.5f, 1f), Vector2.zero, new Vector2(560f, 44f), out GameObject card);
         label.alignment = TextAnchor.MiddleCenter;
-        label.text = message;
+        label.text = UITheme.Calm(message);
         card.transform.SetParent(toastRoot.transform, false);
-        UITheme.Pin(UITheme.Box(card.transform, null, UITheme.Lime), new Vector2(0f, 0.5f), Vector2.zero,
-            new Vector2(3f, 24f));
         toasts.Add(new Toast { Group = card.AddComponent<CanvasGroup>() });
     }
 
@@ -680,23 +700,20 @@ public sealed class WorldUI : MonoBehaviour
 
     private void BuildProgressCard()
     {
-        Image card = UITheme.Card(canvas, UITheme.Ink);
-        UITheme.Pin(card, new Vector2(0f, 1f), new Vector2(32f, -32f), new Vector2(470f, 92f));
+        RectTransform card = UITheme.Group(canvas, "Progress");       // No plate: it stands on the world, like the rest.
+        UITheme.Pin(card, new Vector2(0f, 1f), new Vector2(26f, -22f), new Vector2(470f, 92f));
         progressCard = card.gameObject;
 
-        Vector2 left = new Vector2(0f, 0.5f);
-        Image badge = UITheme.Box(card.transform, UITheme.Hex, UITheme.Raised);
-        UITheme.Pin(badge, left, new Vector2(14f, 0f), new Vector2(68f, 68f));
-        UITheme.Stretch(UITheme.Box(badge.transform, UITheme.HexFrame, UITheme.Gold));
-        levelNumber = UITheme.Label(badge.transform, "1", 28, UITheme.White);
+        Image badge = UITheme.Lozenge(card, -195f, 0f, 76f, false, UITheme.Gold);
+        levelNumber = UITheme.Label(badge.transform, "1", 29, UITheme.Gold);
         UITheme.Stretch(levelNumber);
 
-        status = UITheme.Label(card.transform, string.Empty, 17, UITheme.White, TextAnchor.UpperLeft);
+        status = UITheme.Shade(UITheme.Label(card, string.Empty, 19, UITheme.White, TextAnchor.UpperLeft));
         status.lineSpacing = 1.15f;
-        UITheme.Pin(status, new Vector2(0f, 1f), new Vector2(96f, -16f), new Vector2(362f, 48f));
+        UITheme.Pin(status, new Vector2(0f, 1f), new Vector2(92f, -10f), new Vector2(380f, 54f));
 
-        xpBar = UILiquidBar.Create(card.transform, "Experience", 244f, 10f, 1, 0);
-        UITheme.Pin(xpBar, Vector2.zero, new Vector2(96f, 12f), new Vector2(244f, 10f));
+        xpBar = UILiquidBar.Create(card, "Experience", 230f, 6f, 1, 0);
+        UITheme.Pin(xpBar, Vector2.zero, new Vector2(92f, 16f), new Vector2(230f, 6f));
         xpBar.Paint(UIFormStyles.Experience);
         xpBar.Snap(0f);
 
@@ -707,14 +724,12 @@ public sealed class WorldUI : MonoBehaviour
     private void BuildTracker()
     {
         trackerRoot = UITheme.Group(canvas, "Tracker").gameObject;
-        Image accent = UITheme.Box(trackerRoot.transform, null, UITheme.Lime);
-        UITheme.Pin(accent, Vector2.one, new Vector2(-32f, -32f), new Vector2(48f, 3f));
 
-        tracker = UITheme.Shade(UITheme.Label(trackerRoot.transform, string.Empty, 17, UITheme.White,
+        tracker = UITheme.Shade(UITheme.Label(trackerRoot.transform, string.Empty, 19, UITheme.White,
             TextAnchor.UpperRight));
         tracker.lineSpacing = 1.15f;
         tracker.horizontalOverflow = HorizontalWrapMode.Wrap;
-        UITheme.Pin(tracker, Vector2.one, new Vector2(-32f, -44f), new Vector2(420f, 240f));
+        UITheme.Pin(tracker, Vector2.one, new Vector2(-32f, -28f), new Vector2(460f, 260f));
     }
 
     private Text CreateCard(Vector2 anchor, Vector2 position, Vector2 size, out GameObject card)
@@ -723,7 +738,7 @@ public sealed class WorldUI : MonoBehaviour
         card = back.gameObject;
         UITheme.Pin(back, anchor, position, size);
 
-        Text text = UITheme.Label(back.transform, string.Empty, 17, UITheme.White, TextAnchor.UpperLeft);
+        Text text = UITheme.Label(back.transform, string.Empty, 19, UITheme.White, TextAnchor.UpperLeft);
         text.lineSpacing = 1.1f;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         UITheme.Stretch(text);

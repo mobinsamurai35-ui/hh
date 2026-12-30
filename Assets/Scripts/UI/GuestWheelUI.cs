@@ -12,8 +12,7 @@ public sealed class GuestWheelUI : MonoBehaviour
     {
         public RectTransform Root;
         public Image Outline;
-        public Image Badge;
-        public Text Initials;
+        public RawImage Face;
         public Text Name;
         public Text Drain;
         public UIForge Forge;
@@ -27,8 +26,8 @@ public sealed class GuestWheelUI : MonoBehaviour
     [SerializeField] private bool pauseWhilePlaylistOpen = true;
 
     private static readonly Color Panel = UITheme.InkSolid;
-    private static readonly Color Emerald = UITheme.Lime;
-    private static readonly Color Cyan = UITheme.Cyan;
+    private static readonly Color Bright = UITheme.Gold;
+    private static readonly Color Edge = UITheme.Metal;
     private static readonly Color Soft = UITheme.White;
     private static readonly Color Muted = UITheme.Muted;
     private static readonly Color Warning = UITheme.Danger;
@@ -43,6 +42,7 @@ public sealed class GuestWheelUI : MonoBehaviour
     private GameObject playlist;
     private RectTransform grid;
     private Text counter;
+    private Text words;
     private Card previous;
     private Card center;
     private Card next;
@@ -230,10 +230,9 @@ public sealed class GuestWheelUI : MonoBehaviour
         FormSettings settings = form.settings;
         bool human = form.id == "human";
 
-        card.Badge.color = UIFormStyles.For(form.id).Bright;
-        card.Initials.text = Initials(form.DisplayName);
-        card.Name.text = form.DisplayName.ToUpperInvariant();
-        card.Outline.color = form == formManager.CurrentForm ? Cyan : Emerald;
+        card.Face.texture = Portrait(form.id);
+        card.Name.text = form.DisplayName;
+        card.Outline.color = form == formManager.CurrentForm ? Edge : Bright;
 
         if (card.Drain == null)
         {
@@ -244,8 +243,8 @@ public sealed class GuestWheelUI : MonoBehaviour
 
         float drain = formManager.GetDrainPerSecond(false);
         card.Drain.text = human
-            ? "NO DRAIN  |  RECHARGING"
-            : "ENERGY -" + drain.ToString("0.#") + " / sec";
+            ? "Rests and gathers light"
+            : "Costs " + drain.ToString("0.#") + " light a second";
         card.Drain.color = !human && formManager.IsLowEnergy ? Warning : Muted;
 
         List<string> tags = new List<string>();
@@ -264,9 +263,9 @@ public sealed class GuestWheelUI : MonoBehaviour
             if (used)
             {
                 card.ChipLabels[i].text = tags[i];
-                card.ChipLabels[i].color = tags[i] == "CAN AWAKEN" ? Cyan : Emerald;
+                card.ChipLabels[i].color = tags[i] == "CAN AWAKEN" ? Edge : Bright;
                 card.Chips[i].rectTransform.anchoredPosition =
-                    new Vector2((i - (tags.Count - 1) * 0.5f) * (width + 6f), -48f);
+                    new Vector2((i - (tags.Count - 1) * 0.5f) * (width + 6f), -150f);
             }
         }
     }
@@ -285,18 +284,33 @@ public sealed class GuestWheelUI : MonoBehaviour
             bool chosen = i == index;
             slots[i].color = chosen ? color : color * new Color(0.6f, 0.6f, 0.7f, 0.75f);
             slots[i].rectTransform.sizeDelta = Vector2.one * (chosen ? 26f : 15f);
-            slots[i].rectTransform.anchoredPosition = new Vector2((i - (total - 1) * 0.5f) * gap, 196f);
+            slots[i].rectTransform.anchoredPosition = new Vector2((i - (total - 1) * 0.5f) * gap, 262f);
         }
     }
 
-    private static string Initials(string displayName)
+    private static readonly Dictionary<string, Texture2D> Portraits = new Dictionary<string, Texture2D>();
+
+    private static Texture2D Portrait(string id)
     {
-        string[] words = displayName.Split(' ');
-        string result = words.Length > 1
-            ? "" + words[0][0] + words[1][0]
-            : displayName.Substring(0, Mathf.Min(2, displayName.Length));
-        return result.ToUpperInvariant();
+        if (!Portraits.TryGetValue(id, out Texture2D picture) || picture == null) Portraits[id] = picture = Resources.Load<Texture2D>("Beings/" + id);
+        return picture;
     }
+
+    /// <summary>The being itself in a tall plate, its name standing in the dark at the foot.</summary>
+    private RawImage CreatePortrait(Transform parent, Vector2 position, Vector2 size)
+    {
+        RawImage face = new GameObject("Portrait", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
+        face.transform.SetParent(parent, false);
+        face.raycastTarget = false;
+        UITheme.At(face, position.x, position.y, size.x, size.y);
+        float wide = size.x / size.y / 0.6f;                          // The pictures are three to five.
+        face.uvRect = wide > 1f ? new Rect(0f, 1f - 1f / wide, 1f, 1f / wide) : new Rect(0.5f - wide * 0.5f, 0f, wide, 1f);
+        Image foot = UITheme.Box(face.transform, null, Color.white);
+        foot.gameObject.AddComponent<UIGradient>().Set(new Color(0.04f, 0.03f, 0.025f, 1f), new Color(0.04f, 0.03f, 0.025f, 0f), true);
+        UITheme.Pin(foot, new Vector2(0.5f, 0f), Vector2.zero, new Vector2(size.x, size.y * 0.42f));
+        return face;
+    }
+
 
     // ---------------------------------------------------------------- Playlist
 
@@ -333,11 +347,13 @@ public sealed class GuestWheelUI : MonoBehaviour
         }
 
         playlist.SetActive(true);
+        UISettings.WindowOpen = true;
         RefreshGrid();
     }
 
     private void CloseRoster()
     {
+        UISettings.WindowOpen = false;
         playlist.SetActive(false);
 
         if (pauseWhilePlaylistOpen)
@@ -373,29 +389,32 @@ public sealed class GuestWheelUI : MonoBehaviour
             }
 
             bool active = form.isUnlocked && form.isInActiveDial;
-            Color edge = !form.isUnlocked ? Muted : active ? Emerald : new Color(0.5f, 0.38f, 0.22f);
+            Color light = UIFormStyles.For(form.id).Bright;
+            Image tile = CreatePanel(grid, Vector2.zero, new Vector2(156f, 300f), UITheme.InkSolid, active ? light : UITheme.Metal, out Image border);
+            RawImage face = CreatePortrait(tile.transform, Vector2.zero, new Vector2(154f, 298f));
+            face.texture = Portrait(form.id);
+            face.color = form.isUnlocked ? Color.white : new Color(0.62f, 0.62f, 0.68f);
+            if (active)
+            {
+                Image rise = UIArt.Light(tile.transform, null, Color.white);
+                rise.gameObject.AddComponent<UIGradient>().Set(light * new Color(1f, 1f, 1f, 0.55f), light * new Color(1f, 1f, 1f, 0f), true);
+                UITheme.Pin(rise, new Vector2(0.5f, 0f), new Vector2(0f, 2f), new Vector2(150f, 90f));
+            }
 
-            Image tile = CreatePanel(grid, Vector2.zero, new Vector2(240f, 140f),
-                active ? new Color(0.25f, 0.12f, 0.095f, 0.96f) : Panel, edge, out Image border);
-            CreateBadge(tile.transform, new Vector2(0f, 28f), 54f, UIFormStyles.For(form.id).Bright,
-                out Text initials);
-            initials.text = Initials(form.DisplayName);
-            CreateText(tile.transform, new Vector2(0f, -20f), new Vector2(230f, 28f), 20, Soft).text =
-                form.DisplayName.ToUpperInvariant();
-            CreateText(tile.transform, new Vector2(0f, -48f), new Vector2(230f, 22f), 14, edge).text =
-                !form.isUnlocked ? "LOCKED" : active ? "ACTIVE" : "AVAILABLE";
+            border.transform.SetAsLastSibling();
+            CreateText(tile.transform, new Vector2(0f, -108f), new Vector2(150f, 28f), 22, form.isUnlocked ? Soft : Muted).text = form.DisplayName;
+            CreateText(tile.transform, new Vector2(0f, -132f), new Vector2(150f, 22f), 15, active ? Bright : Muted).text =
+                !form.isUnlocked ? "Not bound yet" : active ? "In the dial" : "Waiting";
 
             string id = form.id;
             bool equip = !form.isInActiveDial;
             Button button = AddButton(tile, border, () => Toggle(id, equip));
+            BeingInfo about = System.Array.Find(MassProgression.Beings, b => b.Id == id);
+            if (about != null) tile.gameObject.AddComponent<UIPeek>().Entered = () => words.text = form.DisplayName + ".  " + about.Nature;
             button.interactable = form.isUnlocked;
-            if (!form.isUnlocked)
-            {
-                tile.gameObject.AddComponent<CanvasGroup>().alpha = 0.4f;
-            }
         }
 
-        counter.text = equipped + " / " + formManager.MaxActiveSlots + " Equipped";
+        counter.text = equipped + " / " + formManager.MaxActiveSlots + " in the dial";
         RefreshCounterColor();
     }
 
@@ -411,7 +430,7 @@ public sealed class GuestWheelUI : MonoBehaviour
 
     private void RefreshCounterColor()
     {
-        counter.color = Time.unscaledTime < warningUntil ? Warning : Emerald;
+        counter.color = Time.unscaledTime < warningUntil ? Warning : Bright;
     }
 
     // ---------------------------------------------------------------- Construction
@@ -421,7 +440,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         font = UITheme.Typeface;
         rounded = UITheme.Panel;
         outline = UITheme.Frame;
-        circle = UITheme.Hex;
+        circle = UITheme.Diamond;
 
         Transform canvas = UITheme.MakeCanvas(transform, "DialCanvas", 200, true);
         BuildCarousel(canvas);
@@ -430,17 +449,17 @@ public sealed class GuestWheelUI : MonoBehaviour
 
     private void BuildCarousel(Transform parent)
     {
-        Image strip = CreatePanel(parent, Vector2.zero, new Vector2(960f, 340f),
-            new Color(0.036f, 0.025f, 0.028f, 0.9f), UITheme.Metal, out _);
+        Image strip = CreatePanel(parent, Vector2.zero, new Vector2(960f, 520f),
+            Color.clear, Color.clear, out _);
         RectTransform rect = strip.rectTransform;
         rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0f);
-        rect.anchoredPosition = new Vector2(0f, 310f);
+        rect.anchoredPosition = new Vector2(0f, 400f);
         carousel = strip.gameObject.AddComponent<CanvasGroup>();
         carousel.alpha = 0f;
         carousel.blocksRaycasts = false;
 
-        previous = CreateCard(strip.transform, -330f, false);
-        next = CreateCard(strip.transform, 330f, false);
+        previous = CreateCard(strip.transform, -290f, false);
+        next = CreateCard(strip.transform, 290f, false);
         center = CreateCard(strip.transform, 0f, true);
 
         // The human slot can sit beside a full dial, hence one extra.
@@ -449,29 +468,28 @@ public sealed class GuestWheelUI : MonoBehaviour
             slots.Add(CreateImage(strip.transform, UITheme.Diamond, Color.white, Vector2.zero, Vector2.one * 15f));
         }
 
-        Text hint = CreateText(strip.transform, new Vector2(0f, -148f), new Vector2(940f, 24f), 15, Muted);
+        Text hint = CreateText(strip.transform, new Vector2(0f, -262f), new Vector2(940f, 24f), 18, Muted);
         dialHint = hint.gameObject;
         hint.text =
             "Scroll / Arrows = Cycle    Click / Enter = Slam!    Esc = Cancel    B = Beings";
 
-        Image button = CreatePanel(strip.transform, new Vector2(385f, 135f), new Vector2(150f, 36f),
-            Panel, Cyan, out Image border);
-        CreateText(button.transform, Vector2.zero, new Vector2(140f, 30f), 16, Cyan).text = "BEINGS";
+        Image button = CreatePanel(strip.transform, new Vector2(450f, 262f), new Vector2(150f, 40f),
+            Panel, Edge, out Image border);
+        CreateText(button.transform, Vector2.zero, new Vector2(140f, 30f), 16, Edge).text = "Beings";
         AddButton(button, border, OpenRoster);
         playlistButton = button.gameObject;
     }
 
     private Card CreateCard(Transform parent, float x, bool large)
     {
-        Vector2 size = large ? new Vector2(390f, 270f) : new Vector2(220f, 170f);
-        Image fill = CreatePanel(parent, new Vector2(x, large ? 10f : -10f), size, Panel, Emerald,
+        Vector2 size = large ? new Vector2(300f, 440f) : new Vector2(190f, 300f);
+        Image fill = CreatePanel(parent, new Vector2(x, large ? 10f : -10f), size, Panel, Bright,
             out Image border);
 
         Card card = new Card { Root = fill.rectTransform, Outline = border };
-        card.Badge = CreateBadge(fill.transform, new Vector2(0f, large ? 74f : 24f), large ? 90f : 60f,
-            Emerald, out card.Initials);
-        card.Name = CreateText(fill.transform, new Vector2(0f, large ? -4f : -44f),
-            new Vector2(size.x - 16f, 40f), large ? 32 : 20, Soft);
+        card.Face = CreatePortrait(fill.transform, Vector2.zero, size - Vector2.one * 4f);
+        card.Name = CreateText(fill.transform, new Vector2(0f, large ? -112f : -118f),
+            new Vector2(size.x - 16f, 40f), large ? 36 : 23, Soft);
 
         if (large)
         {
@@ -480,11 +498,11 @@ public sealed class GuestWheelUI : MonoBehaviour
                 Image chip = CreateImage(fill.transform, rounded, new Color(0.21f, 0.115f, 0.085f, 0.95f),
                     Vector2.zero, new Vector2(84f, 24f));
                 card.Chips.Add(chip);
-                card.ChipLabels.Add(CreateText(chip.transform, Vector2.zero, new Vector2(82f, 22f), 13, Emerald));
+                card.ChipLabels.Add(CreateText(chip.transform, Vector2.zero, new Vector2(82f, 22f), 13, Bright));
             }
 
             card.Forge = UIForge.Window(fill.transform, size);
-            card.Drain = CreateText(fill.transform, new Vector2(0f, -94f), new Vector2(360f, 24f), 16, Muted);
+            card.Drain = CreateText(fill.transform, new Vector2(0f, -186f), new Vector2(290f, 24f), 17, Muted);
             AddButton(fill, border, () => formManager.ConfirmTransform());
         }
         else
@@ -507,19 +525,18 @@ public sealed class GuestWheelUI : MonoBehaviour
         shadeRect.sizeDelta = Vector2.zero;
         playlist = shade.gameObject;
 
-        Image window = CreatePanel(shade.transform, Vector2.zero, new Vector2(1360f, 800f), Panel, Emerald, out _);
-        Text heading = CreateText(window.transform, new Vector2(0f, 355f), new Vector2(700f, 50f), 34, Soft);
-        heading.text = "BEINGS";
-        heading.gameObject.AddComponent<UITracking>().spacing = 10f;
-        counter = CreateText(window.transform, new Vector2(0f, 310f), new Vector2(600f, 30f), 22, Emerald);
+        Image window = CreatePanel(shade.transform, Vector2.zero, new Vector2(1420f, 600f), Panel, Color.clear, out _);
+        Text heading = CreateText(window.transform, new Vector2(0f, 242f), new Vector2(700f, 50f), 42, Bright);
+        heading.text = "Beings";
+        counter = CreateText(window.transform, new Vector2(0f, 200f), new Vector2(600f, 30f), 20, Muted);
 
-        Image close = CreatePanel(window.transform, new Vector2(580f, 355f), new Vector2(140f, 40f),
-            Panel, Cyan, out Image border);
-        CreateText(close.transform, Vector2.zero, new Vector2(130f, 32f), 16, Cyan).text = "CLOSE  (B)";
+        Image close = CreatePanel(window.transform, new Vector2(590f, 240f), new Vector2(140f, 44f),
+            Panel, Edge, out Image border);
+        CreateText(close.transform, Vector2.zero, new Vector2(130f, 32f), 18, Soft).text = "Close  (B)";
         AddButton(close, border, () => closeRequested = true);
 
-        Image viewport = CreateImage(window.transform, null, Color.clear, new Vector2(0f, -55f),
-            new Vector2(1300f, 650f));
+        Image viewport = CreateImage(window.transform, null, Color.clear, new Vector2(0f, -22f),
+            new Vector2(1330f, 340f));
         viewport.raycastTarget = true;
         viewport.gameObject.AddComponent<RectMask2D>();
 
@@ -533,12 +550,15 @@ public sealed class GuestWheelUI : MonoBehaviour
         grid.sizeDelta = Vector2.zero;
 
         GridLayoutGroup layout = content.GetComponent<GridLayoutGroup>();
-        layout.cellSize = new Vector2(240f, 140f);
-        layout.spacing = new Vector2(16f, 16f);
+        layout.cellSize = new Vector2(156f, 300f);
+        layout.spacing = new Vector2(10f, 14f);
         layout.childAlignment = TextAnchor.UpperCenter;
         layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        layout.constraintCount = 5;
+        layout.constraintCount = 8;
         content.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+        words = CreateText(window.transform, new Vector2(0f, -236f), new Vector2(1300f, 30f), 22, Muted);
+        words.text = "Every being is a shade of black with one light in it.";
 
         ScrollRect scroll = viewport.gameObject.AddComponent<ScrollRect>();
         scroll.content = grid;
@@ -546,6 +566,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 30f;
 
+        UIForge.Window(window.transform, new Vector2(1420f, 600f)).Paint(UIFormStyles.For(null));
         playlist.SetActive(false);
     }
 
@@ -580,16 +601,6 @@ public sealed class GuestWheelUI : MonoBehaviour
         border.rectTransform.anchorMax = Vector2.one;
         border.rectTransform.sizeDelta = Vector2.zero;
         return panel;
-    }
-
-    private Image CreateBadge(Transform parent, Vector2 position, float size, Color color, out Text initials)
-    {
-        Image badge = CreateImage(parent, circle, color, position, new Vector2(size, size));
-        CreateImage(badge.transform, circle, new Color(0.045f, 0.028f, 0.03f), Vector2.zero,
-            new Vector2(size - 8f, size - 8f));
-        initials = CreateText(badge.transform, Vector2.zero, new Vector2(size, size),
-            Mathf.RoundToInt(size * 0.36f), Soft);
-        return badge;
     }
 
     private Image CreateImage(Transform parent, Sprite sprite, Color color, Vector2 position, Vector2 size)

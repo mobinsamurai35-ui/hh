@@ -1,6 +1,7 @@
 // The interface: Persian text, thin bars, titles, prompts, menus and the touch controls.
 import * as T from 'three';
 import { setVolume } from './sound.js';
+import { Forge } from './forge.js';
 const $ = id => document.getElementById(id), fa = n => Math.round(n).toLocaleString('fa'), put = (id, t) => { $(id).textContent = t; };
 
 export class Hud {
@@ -22,14 +23,13 @@ export class Hud {
   prompt(t, k = 0, no = false) { const e = $('prompt'); e.classList.toggle('on', !!t); if (t) { put('ptext', t); $('pbar').style.transform = `scaleX(${k})`; e.classList.toggle('no', no); } $('b-use')?.classList.toggle('on', !!t && !no); }
   boss(f) { this.foe = f; this.bg = 1; $('boss').classList.toggle('on', !!f); if (f) put('bname', f.k.name); }
   hurt(n) { this.G.grade.uniforms.uHurt.value = Math.min(1.2, .5 + n * .02); }
-  heal() { } edge() { this.G.shake(.08); $('light').classList.add('glint'); setTimeout(() => $('light').classList.remove('glint'), 260); }
-  need() { const e = $('light'); e.classList.remove('need'); void e.offsetWidth; e.classList.add('need'); }
+  heal() { } edge() { this.G.shake(.08); $('vit').classList.add('glint'); setTimeout(() => $('vit').classList.remove('glint'), 220); }
+  need() { const e = $('vit'); e.classList.remove('need'); void e.offsetWidth; e.classList.add('need'); }
   freed() { $('form').hidden = false; const b = $('b-form'); if (b) b.hidden = false; }
   died() { $('dead').classList.add('on'); } back() { $('dead').classList.remove('on'); }
   end() { const G = this.G, m = Math.floor(G.clock / 60), s = Math.floor(G.clock % 60); put('etime', `${fa(m)} دقیقه و ${fa(s)} ثانیه`); put('edead', G.deaths ? `${fa(G.deaths)} بار` : 'هیچ'); G.mode = 'pause'; document.exitPointerLock?.(); $('end').hidden = false; }
   update(dt) {
-    const G = this.G, P = G.player; if (!P || G.mode === 'title') return; const w = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; }; w('hp', P.hp / 100); this.ghost += (P.hp - this.ghost) * Math.min(1, dt * (P.hp < this.ghost ? 1.8 : 20)); w('hpg', this.ghost / 100); w('st', P.st / 100); w('lt', P.light / 100); if (this.sn !== P.sips) { this.sn = P.sips; put('sips', fa(P.sips)); }
-    if (this.foe) { w('bhp', this.foe.hp / this.foe.k.hp); this.bg += (this.foe.hp / this.foe.k.hp - this.bg) * Math.min(1, dt * 1.6); w('bhpg', this.bg); }
+    const G = this.G, P = G.player; if (!P || G.mode === 'title') return; const w = (id, v) => { $(id).style.transform = `scaleX(${Math.max(0, Math.min(1, v))})`; }; if (!this.forge && G.forgeText) { try { this.forge = new Forge(G.forgeText); } catch (e) { console.error(e); G.forgeText = null; } } if (this.forge) { this.forge.wear(P.form); this.forge.power = P.light > 90 ? 1.2 : .6; this.forge.update(dt, P.light / 100, P.hp / 100, P.st / 100, this.foe ? Math.max(0, this.foe.hp / this.foe.k.hp) : null); } if (this.fm !== P.form) { this.fm = P.form; put('nm', P.form === 'toll' ? 'تول‌واردن' : 'کیان'); } if (this.sn !== P.sips) { this.sn = P.sips; put('sips', fa(P.sips)); }
     const W = innerWidth, H = innerHeight, v = this.v, place = (e, p, y, m = 44) => { v.set(p.x, y, p.z).project(G.cam); let x = v.x, z = v.y; const back = v.z > 1; if (back) { x = -x; z = -1; } const sx = Math.max(m, Math.min(W - m, (x * .5 + .5) * W)), sy = Math.max(m + 110 * (m > 0), Math.min(H - m - 120, (.5 - z * .5) * H)); e.style.transform = `translate(${sx}px,${sy}px)`; };
     let near = null, nd = 1e9; if (G.boss?.alive && G.boss.asleep) { near = G.boss.p; nd = near.distanceTo(P.p); } else if (!G.boss) for (const l of G.lampSet) if (!l.lit) { const d = l.p.distanceTo(P.p); if (d < nd) { nd = d; near = l.p; } } const mk = $('mark'); mk.hidden = !near || nd < 5 || !!G.cine; if (near) { place(mk, near, 5.6); put('dist', fa(nd) + ' متر'); }
     const L = $('lock'); L.hidden = !G.locked || !!G.cine; if (G.locked) { const c = G.locked.chest(); place(L, c, c.y, 0); }

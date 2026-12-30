@@ -36,20 +36,16 @@ public static class UIArt
     public static Sprite Panel => panel != null ? panel : (panel = Slice(Paint(64, 64, (u, v) =>
     {
         float d = Rounded(u * 64f, v * 64f);
-        float shade = 0.7f + 0.3f * v + (Fbm(u, v, 16) - 0.5f) * 0.3f;
-        shade *= Mathf.Lerp(0.55f, 1f, Mathf.Clamp01(-d / 9f));
+        float shade = 0.92f + (Fbm(u, v, 16) - 0.5f) * 0.16f;
         return Grey(shade, 0.5f - d);
     }), 18f));
 
-    /// <summary>A thin forged-metal edge: dark lip, lit ridge, inner shadow.</summary>
+    /// <summary>One hairline, a touch brighter on top where the light falls.</summary>
     public static Sprite Frame => frame != null ? frame : (frame = Slice(Paint(64, 64, (u, v) =>
     {
         float d = Rounded(u * 64f, v * 64f);
-        float shine = 0.42f + 0.58f * Mathf.Pow(v, 2f) + 0.35f * Mathf.Pow(1f - v, 6f) +
-                      (Fbm(u, v, 24) - 0.5f) * 0.35f;
-        if (d > -0.8f) return Grey(0.16f, 0.5f - d);
-        if (d > -2.2f) return Grey(shine, 1f);
-        return Grey(0.04f, Mathf.Clamp01((d + 5f) / 2.8f) * 0.75f);
+        if (d > -1.4f) return Grey(0.72f + 0.28f * v, 0.5f - d);
+        return Grey(1f, v > 0.9f && d > -2.6f ? 0.14f : 0f);
     }), 18f));
 
     public static Sprite Disc => disc != null ? disc : (disc = Slice(Paint(128, 128,
@@ -161,10 +157,10 @@ public static class UIArt
 
     private static float Radius(float u, float v) => Vector2.Distance(new Vector2(u, v), new Vector2(0.5f, 0.5f));
 
-    /// <summary>Signed distance to a 64 px box with 14 px rounded corners. Negative is inside.</summary>
+    /// <summary>Signed distance to a 64 px box with barely softened corners. Negative is inside.</summary>
     private static float Rounded(float x, float y)
     {
-        const float radius = 14f;
+        const float radius = 3f;
         float dx = Mathf.Abs(x - 32f) - (32f - radius);
         float dy = Mathf.Abs(y - 32f) - (32f - radius);
         float outside = new Vector2(Mathf.Max(dx, 0f), Mathf.Max(dy, 0f)).magnitude;

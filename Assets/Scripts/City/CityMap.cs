@@ -262,19 +262,19 @@ public static class CityMap
     {
         switch (district)
         {
-            case CityDistrict.Uptown: return new Color(0.20f, 0.27f, 0.46f);
-            case CityDistrict.OldTown: return new Color(0.42f, 0.25f, 0.25f);
-            case CityDistrict.Harbor: return new Color(0.13f, 0.35f, 0.44f);
-            case CityDistrict.Gardens: return new Color(0.17f, 0.38f, 0.29f);
-            case CityDistrict.Heights: return new Color(0.34f, 0.32f, 0.42f);
-            case CityDistrict.Works: return new Color(0.38f, 0.31f, 0.22f);
-            default: return new Color(0.28f, 0.25f, 0.50f);
+            case CityDistrict.Uptown: return new Color(0.150f, 0.146f, 0.138f);
+            case CityDistrict.OldTown: return new Color(0.205f, 0.150f, 0.112f);
+            case CityDistrict.Harbor: return new Color(0.112f, 0.142f, 0.132f);
+            case CityDistrict.Gardens: return new Color(0.128f, 0.150f, 0.098f);
+            case CityDistrict.Heights: return new Color(0.168f, 0.152f, 0.142f);
+            case CityDistrict.Works: return new Color(0.196f, 0.152f, 0.090f);
+            default: return new Color(0.235f, 0.196f, 0.142f);
         }
     }
 
     private static Color Shade(float x, float z)
     {
-        if (OnRoad(x, z)) return new Color(0.05f, 0.06f, 0.12f);
+        if (OnRoad(x, z)) return new Color(0.032f, 0.027f, 0.022f);
 
         int column = CellIndex(x);
         int row = CellIndex(z);
@@ -285,8 +285,8 @@ public static class CityMap
         // A lighter rim reads as pavement; open story blocks stay brighter.
         Rect block = Block(column, row);
         float edge = Mathf.Min(Mathf.Min(x - block.xMin, block.xMax - x), Mathf.Min(z - block.yMin, block.yMax - z));
-        if (edge < 3f) return Color.Lerp(color, Color.white, 0.22f);
-        return IsArena(column, row) ? Color.Lerp(color, Color.white, 0.14f) : color;
+        if (edge < 3f) return Color.Lerp(color, new Color(0.62f, 0.50f, 0.32f), 0.34f);
+        return IsArena(column, row) ? Color.Lerp(color, new Color(0.62f, 0.50f, 0.32f), 0.2f) : color;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

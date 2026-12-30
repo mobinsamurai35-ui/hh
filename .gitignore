@@ -34,3 +34,8 @@ Tools/preview_city/*.png
 !Tools/checks/**/*.csproj
 Tools/preview_ui/LampForge.hlsl
 Tools/preview_ui/*.png
+
+# Pictures and reports from Lamplit > Play And Photograph
+/TestPictures/
+
+/*.bin

@@ -79,6 +79,8 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     // ---- IMotionSource: read by CombatMotion.
 
+    private CombatMotion motion;
+
     public MotionPhase Phase
     {
         get
@@ -117,7 +119,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
     public bool IsHeavyMove => attack != null && attack.IsHeavy;
     public int MoveVariant => Mathf.Max(0, comboIndex);
     public Transform MotionRoot => visualRoot;
-    public Color MotionColor { get; set; } = new Color(0.55f, 0.9f, 1f);
+    public Color MotionColor { get; set; } = new Color(1f, 0.62f, 0.30f);
 
     public bool CanUseAbility => state == State.Locomotion || state == State.Guard;
 
@@ -287,7 +289,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         health = maxHealth;
         stamina = maxStamina;
         viewCamera = Camera.main;
-        CombatMotion.Attach(gameObject);
+        motion = CombatMotion.Attach(gameObject);
 
         if (enemyMask.value == ~0)
         {
@@ -584,6 +586,14 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         {
             ChangeState(State.Locomotion);
             return Vector3.zero;
+        }
+
+        if (motion.TakeStep(out float metres))
+        {
+            // Into the reach of an enemy, never through him.
+            Vector3 chest = transform.position + Vector3.up * (controller.height * 0.55f);
+            bool blocked = metres > 0f && Physics.CheckSphere(chest + transform.forward * (controller.radius + 0.45f), 0.3f, enemyMask, QueryTriggerInteraction.Ignore);
+            return blocked ? Vector3.zero : transform.forward * (metres / Mathf.Max(0.0001f, Time.deltaTime));
         }
 
         return stateTime < activeEnd ? transform.forward * (attack.Lunge * SpeedMultiplier) : Vector3.zero;

@@ -6,8 +6,8 @@ const turn = (a, b, k) => { let d = (b - a) % 6.2832; if (d > Math.PI) d -= 6.28
 export { turn };
 
 export const KINDS = {
-  raider: { body: 'raider', name: 'غارتگر چفت', hp: 74, hurt: 13, walk: 1.5, run: 4.7, reach: 2.1, see: 15, poise: 20, size: 1, r: .42, wait: [.7, 1.7], heavy: .22, speed: 1.0, glow: [1, .38, .08], gives: 9 },
-  needle: { body: 'needle', name: 'سوزن‌بان', hp: 62, hurt: 17, walk: 1.7, run: 5.4, reach: 3.0, see: 18, poise: 14, size: 1, r: .40, wait: [1.0, 2.3], heavy: .4, speed: 1.05, glow: [.45, .70, 1], gives: 12, lunge: 5.5 },
+  raider: { body: 'raider', name: 'غارتگر چفت', hp: 74, hurt: 13, walk: 1.5, run: 4.7, reach: 2.1, see: 15, poise: 15, size: 1, r: .42, wait: [.7, 1.7], heavy: .22, speed: 1.0, glow: [1, .38, .08], gives: 9 },
+  needle: { body: 'needle', name: 'سوزن‌بان', hp: 62, hurt: 17, walk: 1.7, run: 5.4, reach: 3.0, see: 18, poise: 12, size: 1, r: .40, wait: [1.0, 2.3], heavy: .4, speed: 1.05, glow: [.45, .70, 1], gives: 12, lunge: 5.5 },
   brute: { body: 'brute', name: 'کوره‌بان', hp: 210, hurt: 28, walk: 1.25, run: 3.5, reach: 2.9, see: 16, poise: 62, size: 1, r: .72, wait: [.9, 1.9], heavy: .45, speed: .92, glow: [1, .30, .05], gives: 24, slam: true },
   toll: { body: 'tollwarden', name: 'تول‌واردن، دربندِ دربار', hp: 780, hurt: 25, walk: 1.9, run: 4.6, reach: 4.7, see: 60, poise: 170, size: 1.62, r: 1.35, wait: [.55, 1.25], heavy: .36, speed: .50, glow: [1, .36, .07], gives: 60, slam: true, boss: true },
 };
@@ -41,7 +41,8 @@ export class Foe {
     else if (this.state === 'attack') {
       const at = this.t / this.len, h = this.heavy ? .44 : HIT;
       if (at < h * .72) this.yaw = turn(this.yaw, face, dt * (k.boss ? 2.2 : 4.4)); // follows you, then commits
-      if (at > h * .62 && at < h * 1.05) want = Math.min(k.lunge || (k.boss ? 5 : 3.2), Math.max(0, (d - k.reach * .55) / (this.len * h * .4))); dir = this.yaw;
+      if (this.walk) { const x = Math.min(.9999, at) * (this.walk.length - 1), i = x | 0, u = this.walk[i] + (this.walk[i + 1] - this.walk[i]) * (x - i), m = (u - this.last) * this.stretch; this.last = u; this.p.x += Math.sin(this.yaw) * m; this.p.z += Math.cos(this.yaw) * m; this.v.set(0, 0, 0); }
+      else if (at > h * .62 && at < h * 1.05) want = Math.min(k.lunge || (k.boss ? 5 : 3.2), Math.max(0, (d - k.reach * .55) / (this.len * h * .4))); dir = this.yaw;
       if (!this.told && at > h * .30) { this.told = true; if (this.heavy) { b.flash(...k.glow.map(v => v * .5)); G.sound('tell', { gain: .55, rate: k.boss ? .7 : 1.05, at: this.p }); } }
       if (!this.swung && at > h * .82) { this.swung = true; G.sound(this.heavy || k.boss ? 'swing_heavy' : 'swing', { gain: .7, rate: k.boss ? .72 : .95, at: this.p }); }
       if (!this.struck && at >= h) { this.struck = true; this.strike(); }
@@ -51,10 +52,11 @@ export class Foe {
     this.v.lerp(new T.Vector3(Math.sin(dir) * want, 0, Math.cos(dir) * want), Math.min(1, dt * 9)); this.push = (this.push || new T.Vector3()).multiplyScalar(Math.exp(-dt * 7));
     this.p.addScaledVector(this.v, dt).addScaledVector(this.push, dt); G.collide(this.p, k.r); this.p.y += (G.world.ground.at(this.p.x, this.p.z) - this.p.y) * Math.min(1, dt * 14);
     const sp = Math.hypot(this.v.x, this.v.z); this.step += sp * dt; if (this.step > (k.boss ? 1.9 : 1.05)) { this.step = 0; G.sound('step', { gain: k.boss ? 1.6 : .35, rate: k.boss ? .5 : .8, at: this.p }); if (k.boss) { G.shake(.10 / (1 + d * .12)); G.dust(this.p, 8); } }
-    this.poise = Math.min(k.poise, this.poise + dt * k.poise * .22); b.root.position.copy(this.p); b.root.rotation.y = this.yaw; b.update(dt);
+    this.poise = Math.min(k.poise, this.poise + dt * k.poise * .22); b.root.position.copy(this.p); b.root.rotation.order = "YXZ"; b.root.rotation.y = this.yaw; if (this.jolt > .01) { this.jolt *= Math.exp(-dt * 9); const j = this.jolt * (k.boss ? .05 : .2); b.root.rotation.x = -j; b.root.position.y += .03 * this.jolt; } else b.root.rotation.x = 0; b.update(dt);
   }
   attack(d, chained) {
     const { k, b, G } = this; this.heavy = !chained && Math.random() < k.heavy; const c = this.heavy ? 'Heavy' : 'Attack' + (1 + Math.random() * 3 | 0); this.len = b.length(c) / (k.speed * (this.rage ? 1.22 : 1)); this.told = this.swung = this.struck = false; if (!chained) this.chain = this.heavy ? 0 : (k.boss ? 1 + (Math.random() * 2 | 0) : Math.random() < .4 ? 1 : 0);
+    this.walk = G.travel[this.kind]?.[c] || null; this.last = 0; if (this.walk) { const L = this.walk; this.stretch = Math.max(.1, Math.min(k.lunge ? 3 : 2, (d - k.reach * .62) / L[10])); }
     this.set('attack'); b.play(c, { once: true, speed: b.length(c) / this.len, fade: .16 });
   }
   strike() {
@@ -69,7 +71,7 @@ export class Foe {
     this.seen = 4; if (this.state === 'idle' || this.state === 'back') { this.set('chase'); G.alert(this); }
     if (k.boss && !this.rage && this.hp < k.hp * .5) { this.rage = true; G.bossRage(this); }
     if (this.hp <= 0) { this.die(); return true; }
-    if (this.poise <= 0) { this.poise = k.poise; G.release(this); this.len = b.length('Hit') / (k.boss ? .28 : .85); this.set('hit'); b.play('Hit', { once: true, fade: .06, speed: k.boss ? .28 : .85 }); }
+    if (this.poise <= 0) { this.poise = k.poise; G.release(this); this.len = b.length('Hit') / (k.boss ? .28 : .85); this.set('hit'); b.play('Hit', { once: true, fade: .04, speed: k.boss ? .28 : .85, again: true }); } this.jolt = 1;
     return true;
   }
   die() { const { G, b, k } = this; this.alive = false; this.hp = 0; G.release(this); this.set('dead'); b.play('Death', { once: true, speed: k.boss ? .42 : 1.15, fade: .1 }); G.sound('fall', { gain: k.boss ? 1.4 : .8, rate: k.boss ? .55 : 1, at: this.p }); G.fell(this); }

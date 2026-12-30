@@ -35,7 +35,10 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     }
 
     [Header("Citizens")]
-    [SerializeField] private int citizenCount = 34;
+    [SerializeField] private int citizenCount = 12;
+    [Tooltip("In a street the Court still holds. The few who must go out keep to the lamps.")]
+    [SerializeField] private int citizensInTheDark = 2;
+    [SerializeField] private int citizensOnTheLastStreet = 5;
     [Tooltip("Citizens further away than this move to a pavement near the player.")]
     [SerializeField] private float citizenRadius = 95f;
     [SerializeField] private Walkway[] walkways =
@@ -98,6 +101,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
             walker.Initialise(this, transform.TransformPoint(way.From), transform.TransformPoint(way.To),
                 Random.Range(1f, 1.8f));
             walkers.Add(walker);
+            if (i >= citizensOnTheLastStreet) go.SetActive(false);
         }
 
         foreach (Placement placement in npcs)
@@ -138,8 +142,24 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
 
         nextStream = Time.time + 0.25f;
         Vector3 centre = Player.transform.position;
-        foreach (CitizenWalker walker in walkers)
+        CityDistrict district = CityMap.DistrictAt(centre);
+        int wanted = district == CityDistrict.Core ? citizensOnTheLastStreet : DistrictLife.IsAlive(district) ? citizenCount : citizensInTheDark;
+        for (int i = 0; i < walkers.Count; i++)
         {
+            CitizenWalker walker = walkers[i];
+            bool present = walker.gameObject.activeSelf;
+            if (i >= wanted)
+            {
+                if (present && (walker.transform.position - centre).sqrMagnitude > 1600f) walker.gameObject.SetActive(false);
+                continue;
+            }
+
+            if (!present)
+            {
+                walker.gameObject.SetActive(true);
+                walker.transform.position = centre + Vector3.up * 500f;     // Far away: the next lines find it a pavement.
+            }
+
             if ((walker.transform.position - centre).sqrMagnitude < citizenRadius * citizenRadius * 1.3f) continue;
 
             if (CityMap.TryFindSidewalk(centre, 30f, citizenRadius, out Vector3 from, out Vector3 to))

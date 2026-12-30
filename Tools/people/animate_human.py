@@ -5,6 +5,7 @@
 Character space: +X is his left, -Y is forward, Z is up. Pitch + leans forward, yaw + turns left, roll + leans left.
 Blows: the coil peaks at 0.30, the hit is at 0.42 (CombatMotion's hit moment), the body settles from 0.54.
 """
+import json
 import math
 import os
 import pathlib
@@ -112,8 +113,97 @@ SIGN0 = pose(pz=-.07, pw=22, cw=18, sw=8, hw=-40, lfy=-.10, rfy=.16, lx=.05, ly=
 SIGN1 = pose(pz=-.10, py=-.08, pw=-20, pp=6, cw=-22, sw=-8, cp=4, hw=44, hp=-8, lfy=-.30, rfy=.20, rfw=30, lx=-.02, ly=-.93, lz=.10, le=.5, lc=-34, lt=-50, rx=.36, ry=.16, rz=-.72)
 
 
+# Who leads: hips first, then the waist, the chest, the hands, and the pole comes last. Shares of the clip.
+CHAIN = dict(p=.050, s=.034, c=.018, h=.030, r=-.002, l=-.002, g=-.012)
+
+
+def blow_of(seconds, keys, travel, left, right):
+    """A blow that walks. travel: (time, metres forward). Feet: (time, x outwards, metres forward on the ground, turn outwards, heel up).
+    A foot that is down stays where it is on the ground while the body passes over it."""
+    times = [k[0] for k in keys]
+    curves = {n: PchipInterpolator(times, [k[1][n] for k in keys]) for n in READY}
+    way = PchipInterpolator([k[0] for k in travel], [k[1] for k in travel])
+
+    def foot(steps, t):
+        for a, b in zip(steps, steps[1:]):
+            if t <= b[0]:
+                u = min(1, max(0, (t - a[0]) / (b[0] - a[0])))
+                far = abs(a[2] - b[2]) + abs(a[1] - b[1])
+                e = u * u * (3 - 2 * u)
+                return [m + (n - m) * e for m, n in zip(a[1:], b[1:])] + [min(.16, .05 + .12 * far) * math.sin(math.pi * u) ** .8 if far > .02 and 0 < u < 1 else 0]
+        return list(steps[-1][1:]) + [0]
+
+    def at(t):
+        out = {}
+        for n, c in curves.items():
+            lead = CHAIN.get(n[0], 0) if len(n) == 2 and n not in ("gs", "bs") else 0
+            out[n] = float(c(min(max(t + lead, 0), 1)))
+        d = float(way(t))
+        for k, steps in (("l", left), ("r", right)):
+            x, y, turned, heel, up = foot(steps, t)
+            out[k + "fx"], out[k + "fy"], out[k + "fw"], out[k + "fp"], out[k + "fz"] = x, d - y, turned, heel + 26 * min(1, up / .1), up
+        return out
+    at.travel = lambda t: float(way(t))
+    return seconds, at, False
+
+
 def draw(p):
     return {**p, **dict(g=0, b=0, rx=.02, ry=.10, rz=.16, re=1.2, ga=30, ge=66)}
+
+
+def P(base, **k):
+    return {**base, **k}
+
+
+# The first blow: a long step through with the back foot, the pole from high right to low left.
+A0 = P(REST, ga=-40, ge=52, rx=.10, ry=-.34, rz=-.36, pw=-30, cw=-18, hw=44)
+A1 = P(C1, px=-.07, py=.07, pz=-.17, pw=-56, sw=-18, cw=-36, pp=5, cp=4, hw=100, ga=-172, ge=34, rx=.26, ry=.06, rz=.06)
+A1b = P(A1, pw=-62, cw=-42, hw=110, pz=-.185, ga=-184, ge=26)
+A2 = P(W1, pw=-14, sw=-8, cw=-24, pz=-.16, ga=-84, ge=24, rx=.20, ry=-.62, rz=.10, hw=42)
+A3 = P(H1, px=.04, py=-.10, pz=-.20, pw=24, sw=10, cw=6, pp=15, cp=11, hw=-34, ga=2, ge=2, rx=-.04, ry=-.82, rz=-.16)
+A4 = P(P1, px=.05, py=-.10, pz=-.235, pw=56, sw=22, cw=38, pp=17, cp=14, hw=-100, ga=128, ge=-20, rx=-.40, ry=-.40, rz=-.44)
+A5 = P(A4, pw=62, cw=42, hw=-108, ga=146, ge=-12, pz=-.21)
+# The second: he goes on round. A whole turn on the front foot, the pole out flat, the coat standing.
+B0 = P(A5, ga=150, ge=-8)
+B1 = P(A5, pw=108, sw=26, cw=40, hw=-60, pz=-.17, pp=9, cp=6, ga=196, ge=-4, rx=-.36, ry=-.46, rz=-.34)
+B2 = P(H2, pw=235, sw=4, cw=-14, hw=40, pz=-.11, pp=4, cp=2, ga=262, ge=2, rx=.20, ry=-.72, rz=-.12)
+B3 = P(H2, pw=338, sw=-4, cw=-16, hw=24, pz=-.17, pp=9, cp=5, ga=356, ge=4, rx=.10, ry=-.84, rz=-.10)
+B4 = P(P1, pw=398, sw=16, cw=30, hw=-68, pz=-.215, pp=13, cp=9, ga=476, ge=2, rx=-.36, ry=-.44, rz=-.24)
+B5 = P(B4, pw=402, cw=34, hw=-74, ga=492, ge=8, pz=-.20)
+# The third: up off both feet, and the hook comes down with all of him behind it.
+D0 = P(B5, pw=42, ga=132)
+D1 = P(C3, pw=-10, pz=-.25, pp=10, cp=2, sp=4, hw=16, hp=-10, ga=-168, ge=30, rx=.16, ry=-.16, rz=.20)
+D2 = P(C3, pw=-16, pz=.20, py=.02, pp=-8, sp=-12, cp=-18, cw=-10, hw=22, hp=16, ga=-176, ge=64, rx=.02, ry=-.04, rz=.66)
+D3 = P(W3, pz=.10, pp=8, sp=2, cp=0, pw=-4, hp=-8, ga=0, ge=70, rx=-.02, ry=-.60, rz=.46)
+D4 = P(H3, pz=-.30, pp=27, sp=17, cp=18, hp=-38, ga=0, ge=-20, rx=-.10, ry=-.80, rz=-.42)
+D5 = P(P3, pz=-.37, pp=31, sp=19, cp=22, hp=-36, ga=0, ge=-30, rz=-.56)
+D6 = P(D5, pz=-.34, pp=28, cp=19, ge=-27)
+# The heavy one: the pole goes once round over his head while he sinks, then a lunge and a flat cut from the hip.
+E0 = P(REST, ga=16, ge=30)
+E1 = P(CH, b=0, pw=-20, cw=-10, sw=-6, hw=30, pz=-.10, pp=2, cp=-4, ga=-90, ge=12, rx=.24, ry=-.20, rz=.66, lx=.10, ly=-.50, lz=-.30, gs=.80)
+E2 = P(E1, pw=-44, cw=-26, sw=-14, hw=70, pz=-.20, ga=-300, ge=10, rx=.30, ry=-.04, rz=.60)
+E3 = P(CH, pw=-74, sw=-24, cw=-42, hw=130, pz=-.33, pp=14, ga=-528, ge=-8, rx=.34, ry=.12, rz=-.28)
+E4 = P(WH, pw=-20, cw=-28, sw=-10, hw=50, pz=-.27, ga=-446, ge=-4, rx=.26, ry=-.66, rz=-.20)
+E5 = P(HH, pw=34, sw=12, cw=8, hw=-44, py=-.08, pz=-.31, pp=17, cp=11, ga=-354, ge=0, rx=-.02, ry=-.88, rz=-.20)
+E6 = P(PH, pw=78, sw=28, cw=46, hw=-128, py=-.06, pz=-.32, pp=15, cp=12, ga=-196, ge=8, rx=-.40, ry=-.34, rz=-.24)
+E7 = P(E6, pw=84, cw=50, hw=-134, ga=-178, ge=14, pz=-.29)
+FEET = ((0, .015, .24, 6, 0), (0, .02, -.20, 34, 0))
+
+
+def stance(t):
+    b = wave(t, 1)
+    return P(REST, px=.012 * wave(t, 1, .1), pz=-.115 - .010 * b, pp=9 + .8 * b, cp=6 - 1.6 * b, sp=5, hw=34 + 3 * wave(t, 1, -.2), hp=-13 + 1.0 * b, rx=.06, ry=-.40, rz=-.50 + .014 * wave(t, 1, -.1), ga=20 + 3 * wave(t, 1, -.15), ge=34 + 2.5 * b,
+             lfy=-.27, rfy=.24, rfw=38, rfp=5)
+
+
+def armed(clip, hold):
+    """The same legs, with the pole out and trailing from the right hand."""
+    seconds, at, looped = clip
+
+    def go(t):
+        p = at(t)
+        return {**p, **dict(g=1, b=0, gs=.78, ga=hold["ga"] + 5 * wave(t, 1, .1), ge=hold["ge"] + 3 * wave(t, 2, .2), rx=hold["x"], ry=hold["y"] + .06 * wave(t, 1, .24), rz=hold["z"] + .02 * wave(t, 2, .1), re=.6), "cw": p["cw"] - 8, "hw": p["hw"] + 6}
+    return seconds, go, looped
 
 
 KEEPER = {
@@ -122,20 +212,38 @@ KEEPER = {
     "Run": gait(SPEED["Run"], .62, .33, .26, 4, 50, .085, .034, 11, .52, (.10, -.10, -.66, .24, 26), 13, .5),
     "Sprint": gait(SPEED["Sprint"], .54, .27, .36, 0, 56, .10, .040, 17, .62, (.08, -.08, -.58, .30, 30), 16, .4),
     "Guard": (2.0, lambda t: {**REST, **dict(pz=-.12 - .003 * wave(t), rx=-.06, ry=-.60, rz=-.18 + .008 * wave(t), ga=84, ge=16, bs=.52, gs=.50, cp=6 - 1.0 * wave(t))}, True),
-    "Attack1": keyed(1.2, (0, draw(between(REST, C1, .3))), (.07, {**draw(C1), **dict(g=.1)}), (.13, {**C1, **dict(b=0, ge=60)}), (.24, C1), (.300, between(C1, REST, -.04)), (.365, W1), (.425, H1), (.53, P1), (.72, between(P1, REST, .30)), (1, REST)),
-    "Attack2": keyed(1.2, (0, between(P1, C2, .5)), (.22, C2), (.300, between(C2, REST, -.03)), (.365, W2), (.425, H2), (.53, P2), (.72, between(P2, REST, .30)), (1, REST)),
-    "Attack3": keyed(1.35, (0, between(P2, C3, .4)), (.24, C3), (.300, between(C3, REST, -.05)), (.365, W3), (.425, H3), (.52, P3), (.70, between(P3, H3, .3)), (1, REST)),
-    "Heavy": keyed(1.7, (0, draw(between(REST, CH, .2))), (.06, {**draw(CH), **dict(g=.1)}), (.12, {**CH, **dict(b=0, ge=40, rz=0)}), (.24, CH), (.305, between(CH, REST, -.05)), (.370, WH), (.425, HH), (.54, PH), (.74, between(PH, REST, .30)), (1, REST)),
+    "Stance": (2.4, stance, True),
+    "WalkArmed": armed(gait(SPEED["Walk"], 1.06, .62, .085, 20, 34, .070, .014, 6, .30, (.17, -.10, -.94, .05, 6)), dict(ga=196, ge=-16, x=.26, y=.02, z=-.84)),
+    "RunArmed": armed(gait(SPEED["Run"], .62, .33, .26, 4, 50, .100, .034, 15, .52, (.10, -.10, -.66, .24, 26), 13, .5), dict(ga=190, ge=-6, x=.34, y=.16, z=-.74)),
+    "Attack1": blow_of(1.2, ((0, A0), (.16, A1), (.27, A1b), (.355, A2), (.42, A3), (.52, A4), (.64, A5), (.80, between(A5, REST, .55)), (1, REST)),
+                       ((0, 0), (.20, .02), (.30, .16), (.42, .74), (.52, .92), (.70, .95), (1, 1.0)),
+                       (FEET[0], (.70, .015, .24, 6, 34), (.94, .015, 1.24, 6, 0)), (FEET[1], (.20, .02, -.20, 40, 12), (.40, .05, 1.20, 4, 0), (.72, .05, 1.20, 4, 0), (.97, .02, .80, 34, 0))),
+    "Attack2": blow_of(1.2, ((0, B0), (.13, B1), (.28, B2), (.42, B3), (.53, B4), (.66, B5), (.82, between(B5, P(REST, pw=336, ga=376), .55)), (1, P(REST, pw=336, ga=376))),
+                       ((0, 0), (.16, .10), (.42, .62), (.55, .74), (1, .80)),
+                       ((0, .015, -.72, 6, 34), (.12, .10, -.60, 40, 30), (.29, .05, .36, 200, 0), (.42, .03, .98, 366, 0), (1, .015, 1.04, 366, 0)),
+                       ((0, .05, .25, 4, 0), (.16, .05, .25, -120, 14), (.30, .05, .25, -250, 20), (.44, .05, .25, -326, 18), (.62, .05, .25, -326, 30), (.90, .02, .60, -326, 0))),
+    "Attack3": blow_of(1.35, ((0, D0), (.15, D1), (.29, D2), (.365, D3), (.42, D4), (.50, D5), (.64, D6), (.80, between(D6, REST, .5)), (1, REST)),
+                       ((0, 0), (.15, .08), (.42, 1.12), (.50, 1.20), (1, 1.25)),
+                       ((0, .015, .24, 6, 0), (.17, .015, .24, 6, 40), (.405, .03, 1.62, 6, 0), (.84, .03, 1.62, 6, 0), (1, .015, 1.49, 6, 0)),
+                       ((0, .02, -.20, 34, 0), (.14, .06, .30, 20, 0), (.18, .06, .30, 20, 44), (.415, .06, .92, 16, 30), (.84, .06, .92, 26, 24), (1, .02, 1.05, 34, 0))),
+    "Heavy": blow_of(1.7, ((0, E0), (.10, E1), (.20, E2), (.31, E3), (.368, E4), (.42, E5), (.52, E6), (.66, E7), (.82, between(E7, P(REST, ga=-344), .5)), (1, P(REST, ga=-344))),
+                     ((0, 0), (.20, -.10), (.31, -.04), (.42, 1.15), (.52, 1.42), (1, 1.50)),
+                     ((0, .015, .24, 6, 0), (.30, .015, .24, 6, 0), (.405, .05, 1.78, 2, 0), (.80, .05, 1.78, 2, 0), (1, .015, 1.74, 6, 0)),
+                     ((0, .02, -.20, 34, 0), (.10, .02, -.20, 40, 0), (.20, .06, -.42, 50, 0), (.36, .06, -.42, 50, 40), (.60, .06, .20, 30, 40), (.92, .02, 1.30, 34, 0))),
     "Cast": keyed(1.0, (0, pose()), (.26, SIGN0), (.32, SIGN0), (.44, SIGN1), (.66, {**SIGN1, **dict(ly=-.90, pz=-.095)}), (1, pose())),
     "Dodge": keyed(.55, (0, pose()), (.22, pose(py=-.10, pz=-.26, pp=26, pw=24, sp=16, sw=10, cp=14, cw=22, hp=-38, hw=-44, lfy=-.44, rfy=.34, rfp=46, lx=.10, ly=-.55, lz=-.42, le=.9, rx=.30, ry=.30, rz=-.70, lc=20, rc=20)),
                    (.52, pose(py=-.06, pz=-.27, pp=27, pw=18, sp=16, sw=8, cp=15, cw=16, hp=-38, hw=-36, lfy=-.36, rfy=.38, rfp=48, lx=.10, ly=-.52, lz=-.45, le=.9, rx=.30, ry=.26, rz=-.72, lc=20, rc=20)), (1, pose())),
     "Hit": HURT, "Death": FALL,
+    "HitArmed": armed(HURT, dict(ga=60, ge=24, x=.34, y=-.24, z=-.62)), "DodgeArmed": None,
     # He kneels and lifts the flame from his lantern to the dead lamp.
     "Kindle": keyed(3.2, (0, pose()), (.18, pose(pz=-.36, pp=14, sp=8, cp=6, hp=-20, lfy=-.30, rfy=.30, rfp=58, lx=.02, ly=-.34, lz=-.62, rx=.10, ry=-.30, rz=-.70)),
                     (.38, pose(pz=-.37, pp=12, sp=6, cp=2, hp=-26, lfy=-.30, rfy=.30, rfp=58, lx=-.02, ly=-.80, lz=.10, lc=-10, lt=-20, rx=.12, ry=-.30, rz=-.70)),
                     (.62, pose(pz=-.365, pp=11, sp=5, cp=0, hp=-30, lfy=-.30, rfy=.30, rfp=58, lx=-.02, ly=-.82, lz=.16, lc=-20, lt=-26, rx=.12, ry=-.30, rz=-.70)),
                     (.80, pose(pz=-.20, pp=8, sp=4, cp=2, hp=-16, lfy=-.24, rfy=.24, rfp=36, lx=.10, ly=-.45, lz=-.50)), (1, pose())),
 }
+
+
+KEEPER["DodgeArmed"] = armed(KEEPER["Dodge"], dict(ga=186, ge=4, x=.36, y=.22, z=-.62))
 
 
 # ---------------------------------------------------------------- Bodies without a weapon
@@ -163,8 +271,13 @@ def claw(reach, seconds, low=0.0, power=1.0):
     return coil, wide, hit, past
 
 
-def blow(seconds, start, c, w, h, p, end):
-    return keyed(seconds, (0, between(start, c, .25)), (.24, c), (.300, between(c, end, -.05)), (.362, w), (.425, h), (.54, p), (.74, between(p, end, .3)), (1, end))
+def blow(seconds, start, c, w, h, p, end, right=True, far=.80):
+    """A claw with a step behind it: the foot of the striking hand comes through."""
+    deep = {**h, **dict(pz=h["pz"] - .05)}
+    keys = ((0, between(start, c, .25)), (.18, c), (.29, {**c, **dict(pz=c["pz"] - .03, cw=c["cw"] * 1.15, pw=c["pw"] * 1.12)}), (.362, w), (.42, deep), (.53, {**p, **dict(pz=p["pz"] - .04)}), (.66, p), (.82, between(p, end, .5)), (1, end))
+    near = ((0, .05, .10, 14, 0), (.72, .05, .10, 14, 36), (.96, .05, .10 + far, 14, 0))
+    through = ((0, .06, -.11, 20, 0), (.20, .06, -.11, 26, 14), (.405, .07, .24 + far * .72, 6, 0), (.74, .07, .24 + far * .72, 6, 0), (.99, .06, far - .11, 20, 0))
+    return blow_of(seconds, keys, ((0, 0), (.22, .02), (.31, far * .2), (.42, far * .82), (.54, far * .96), (1, far)), near if right else through, through if right else near)
 
 
 def husk_set(heavy=1.0, reach=.90, pace=1.0, low=0.0):
@@ -180,7 +293,7 @@ def husk_set(heavy=1.0, reach=.90, pace=1.0, low=0.0):
         "Walk": stoop(gait(1.15, 1.30, .66, .05, 8, 24, .10, .016, 12, .20, (.28, -.30, -.90, .04, -14), 11, .9), hp=2, pr=0),
         "Run": stoop(gait(4.4, .60, .36, .22, 2, 46, .15, .034, 24, .46, (.26, -.38, -.68, .20, -18), 16, 1.0), hp=4),
         "Guard": (2.0, lambda t: loose(pz=-.16 - .004 * wave(t), lx=-.06, ly=-.52, lz=.06, rx=-.02, ry=-.62, rz=-.12, le=1, re=1, lc=20, rc=20, pw=-10, hw=10), True),
-        "Attack1": blow(1.3 * pace, rest, *a, rest), "Attack2": blow(1.3 * pace, a[3], *b, rest),
+        "Attack1": blow(1.3 * pace, rest, *a, rest), "Attack2": blow(1.3 * pace, a[3], *b, rest, right=False),
         "Attack3": blow(1.4 * pace, b[3], *[{**x, **dict(pz=x["pz"] - .05)} for x in a], rest),
         "Heavy": keyed(1.8 * pace, (0, between(rest, up, .1)), (.24, up), (.30, between(up, rest, -.05)), (.362, arc), (.43, slam), (.54, sunk), (.72, between(sunk, slam, .5)), (1, rest)),
         "Hit": stoop(HURT, cp=10, sp=6, hp=-12), "Death": FALL,
@@ -283,7 +396,15 @@ class Human:
             local = h["UpperArm" + tag] + Vector((p[k + "x"] * s, p[k + "y"], p[k + "z"])) * L
             grips = p["b"] if k == "l" and shaft else 0
             if grips > .001:
-                spot = self.grip + shaft * p["bs"]
+                # The second hand slides along the pole to where the arm can really be, and lets go rather than stretch.
+                near, full = D["Chest"] @ h["UpperArm" + tag], self.reach * 1.0
+                along = np.linspace(-.60, .75, 55)
+                along = along[np.abs(along) > .15]
+                far = np.linalg.norm(np.array(self.grip)[None] + np.array(shaft)[None] * along[:, None] - np.array(near)[None], axis=1)
+                cost = (along - p["bs"]) ** 2 + 60 * np.maximum(0, far - full * .97) ** 2
+                pick = int(cost.argmin())
+                grips *= min(1, max(0, 1 - (far[pick] - full * 1.04) / .10))
+                spot = self.grip + shaft * float(along[pick])
                 local_spot = D["Chest"].inverted() @ spot
                 back = (local_spot - h["UpperArm" + tag]).normalized()
                 local = local.lerp(local_spot - back * .085, min(1, grips))
@@ -449,7 +570,7 @@ def record(body, clips, only=None):
         body.stretched = 0.0
         for b in rig.pose.bones:
             b.rotation_quaternion = (1, 0, 0, 0)
-        speed = {"Walk": 1.45, "Run": 5.0, "Sprint": 7.4}.get(name, 0)
+        speed = {"Walk": 1.45, "Run": 5.0, "Sprint": 7.4, "WalkArmed": 1.45, "RunArmed": 5.0}.get(name, 0)
         body.cloth = None
         for f in range(-(2 * n if loop else 40), 0):       # Let the coat find its swing before the first frame.
             body.drape(body.solve(at((f / n) % 1 if loop else 0)), speed)
@@ -530,6 +651,10 @@ def main():
         sheet(rig, SETS[kind], out, only)
         return
     name = rig.name.replace(" Rig", "")
+    # How far each blow walks: the game moves the body by this curve, so that the feet stay where they are put.
+    walks = {k: [round(at.travel(i / 24), 4) for i in range(25)] for k, (_, at, _l) in SETS[kind].items() if hasattr(at, "travel")}
+    if walks:
+        (out / "travel.json").write_text(json.dumps(walks))
     bpy.ops.wm.save_as_mainfile(filepath=str(out / f"{name.lower().replace(' ', '_')}_moves.blend"))
     export(rig, out, name)
 

@@ -4,8 +4,8 @@ using UnityEngine;
 using Random = UnityEngine.Random;
 
 /// <summary>
-/// City traffic. With no lanes assigned, cars use the main street and CityMap's nested ring roads.
-/// Cars far from the player move to a road nearby, so a few dozen fill the whole city.
+/// Cars are a sign of life. Under the King nothing drives. Every district given back returns a couple of cars,
+/// and only to streets that are alive; far from the player they move to a road nearby.
 /// </summary>
 public sealed class TrafficSystem : MonoBehaviour
 {
@@ -19,8 +19,9 @@ public sealed class TrafficSystem : MonoBehaviour
     }
 
     [SerializeField] private Lane[] lanes = new Lane[0];
-    [SerializeField] private int defaultCarCount = 5;
-    [SerializeField] private int cityCarCount = 26;
+    [SerializeField] private int defaultCarCount;
+    [SerializeField] private int cityCarCount = 8;
+    [SerializeField] private int carsPerDistrict = 2;
     [SerializeField] private float cityRadius = 150f;
     [SerializeField] private float defaultSpeed = 8f;
 
@@ -61,10 +62,9 @@ public sealed class TrafficSystem : MonoBehaviour
             Vector3 centre = player != null ? player.transform.position : Vector3.zero;
             for (int i = 0; i < cityCarCount; i++)
             {
-                if (TryFindSpot(centre, 20f, out Vector3[] points, out int next, out Vector3 position))
-                {
-                    Create(points, next, position, defaultSpeed * 1.3f * Random.Range(0.85f, 1.15f)).Streams = true;
-                }
+                TrafficCar car = Create(cityLoops[0], 1, centre + Vector3.down * 200f, defaultSpeed * 1.1f * Random.Range(0.85f, 1.15f));
+                car.Streams = true;
+                car.gameObject.SetActive(false);
             }
         }
 
@@ -84,9 +84,25 @@ public sealed class TrafficSystem : MonoBehaviour
 
         nextStream = Time.time + 0.4f;
         Vector3 centre = player.transform.position;
-        foreach (TrafficCar car in cars)
+        int allowed = AliveDistricts() * carsPerDistrict;
+        for (int i = 0; i < cars.Count; i++)
         {
+            TrafficCar car = cars[i];
             float distance = Vector3.Distance(car.transform.position, centre);
+            if (car.Streams)
+            {
+                bool dark = !DistrictLife.IsAlive(CityMap.DistrictAt(car.transform.position));
+                if (car.gameObject.activeSelf && (i >= allowed || dark) && distance > 60f) car.gameObject.SetActive(false);
+                if (!car.gameObject.activeSelf)
+                {
+                    if (i >= allowed || !TryFindSpot(centre, 70f, out Vector3[] road, out int toward, out Vector3 at)) continue;
+
+                    car.gameObject.SetActive(true);
+                    car.MoveTo(road, toward, at);
+                    return;
+                }
+            }
+
             car.SetHeadlights(night && distance < 70f);   // Real spot lights only where they can be seen.
             if (car.Streams && distance > cityRadius * 1.25f &&
                 TryFindSpot(centre, cityRadius * 0.65f, out Vector3[] points, out int next, out Vector3 position))
@@ -107,7 +123,7 @@ public sealed class TrafficSystem : MonoBehaviour
             next = (from + 1) % points.Length;
             position = Vector3.Lerp(points[from], points[next], Random.Range(0.03f, 0.97f));
             float distance = Vector3.Distance(position, centre);
-            if (distance < minimum || distance > cityRadius) continue;
+            if (distance < minimum || distance > cityRadius || !DistrictLife.IsAlive(CityMap.DistrictAt(position))) continue;
 
             // Ignores the road itself, which sits below the test sphere.
             if (Physics.OverlapSphereNonAlloc(position + Vector3.up * 5.6f, 5f, nearby, ~0,
@@ -118,6 +134,17 @@ public sealed class TrafficSystem : MonoBehaviour
         next = 0;
         position = default;
         return false;
+    }
+
+    private static int AliveDistricts()
+    {
+        int alive = 0;
+        foreach (CityDistrict district in DistrictLife.Captive)
+        {
+            if (DistrictLife.IsAlive(district)) alive++;
+        }
+
+        return alive;
     }
 
     internal void RaiseHorn(Transform car)

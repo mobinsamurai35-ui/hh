@@ -79,12 +79,17 @@ public sealed class UIHover : MonoBehaviour, IPointerEnterHandler, IPointerExitH
 /// <summary>Animated on/off switch.</summary>
 public sealed class UISwitch : MonoBehaviour
 {
+    public static readonly Color OnBack = new Color32(0x4a, 0x16, 0x08, 0xff);
+    public static readonly Color OffBack = new Color32(0x0a, 0x08, 0x06, 0xff);
+
     private Image track;
     private Image knob;
+    private Image rim;
     private bool on;
 
-    public void Bind(Image trackImage, Image knobImage, bool value)
+    public void Bind(Image trackImage, Image knobImage, Image rimImage, bool value)
     {
+        rim = rimImage;
         track = trackImage;
         knob = knobImage;
         on = value;
@@ -99,9 +104,18 @@ public sealed class UISwitch : MonoBehaviour
     {
         if (knob == null) return;
 
-        Vector2 goal = new Vector2(on ? 13f : -13f, 0f);
+        Vector2 goal = new Vector2(on ? 19f : -19f, 0f);
         knob.rectTransform.anchoredPosition = Vector2.Lerp(knob.rectTransform.anchoredPosition, goal, blend);
-        knob.color = Color.Lerp(knob.color, on ? UITheme.InkSolid : UITheme.Muted, blend);
-        track.color = Color.Lerp(track.color, on ? UITheme.Lime : UITheme.Raised, blend);
+        knob.color = Color.Lerp(knob.color, on ? UITheme.Gold : UITheme.Metal, blend);
+        track.color = Color.Lerp(track.color, on ? OnBack : OffBack, blend);
+        rim.color = Color.Lerp(rim.color, on ? new Color(1f, 0.54f, 0.16f) : UITheme.Metal, blend);
     }
+}
+
+/// <summary>Tells when the pointer comes over something.</summary>
+public sealed class UIPeek : MonoBehaviour, IPointerEnterHandler
+{
+    public System.Action Entered { get; set; }
+
+    public void OnPointerEnter(PointerEventData eventData) => Entered?.Invoke();
 }

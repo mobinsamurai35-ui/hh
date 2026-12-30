@@ -20,6 +20,8 @@ FACES["A"].update({
    "eyes/@-eye-eyefold-up": .0, "eyes/@-eye-eyefold-down": .0, "eyes/@-eye-push2-in": .12, "eyes/@-eye-scale-incr": .62,
    "eyebrows/eyebrows-trans-down": 1.0, "eyebrows/eyebrows-trans-forward": .55, "eyebrows/eyebrows-angle-up": .30,
    # And a jaw.
-   "chin/chin-bones-incr": .55, "chin/chin-width-incr": .28, "chin/chin-prominent-incr": .26, "head/head-square": .30, "head/head-fat-decr": .42, "neck/neck-double-decr": .5, "cheek/@-cheek-bones-incr": .55, "cheek/@-cheek-volume-decr": .22,
+   "chin/chin-bones-incr": .55, "chin/chin-width-incr": .28, "chin/chin-prominent-incr": .26, "head/head-square": .30, "head/head-fat-decr": .42, "neck/neck-double-decr": .5, 
+   # A flat bone under the eye, and a little flesh below it, so the face is one even shape down to the jaw.
+   "cheek/@-cheek-bones-incr": -.30, "cheek/@-cheek-volume-decr": .0, "cheek/@-cheek-volume-incr": .04, "head/head-fat-decr": .44,
 })
 KIAN = {**BASE, **FACES["A"]}

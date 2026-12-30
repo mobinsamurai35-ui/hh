@@ -23,6 +23,9 @@ public sealed class CityNavigatorUI : MonoBehaviour
     private Camera view;
 
     private GameObject mapRoot;
+    private UIForge frame;
+    private GuestManager forms;
+    private string worn = "?";
     private RawImage map;
     private RectTransform arrow;
     private RectTransform goalBlip;
@@ -42,12 +45,12 @@ public sealed class CityNavigatorUI : MonoBehaviour
 
     private void BuildMinimap(Transform canvas)
     {
-        Image card = UITheme.Card(canvas, UITheme.Ink);
-        UITheme.Pin(card, new Vector2(1f, 0f), new Vector2(-32f, 138f), new Vector2(MapSize + 20f, MapSize + 66f));
+        RectTransform card = UITheme.Group(canvas, "Minimap");
+        UITheme.Pin(card, new Vector2(1f, 0f), new Vector2(-40f, 146f), new Vector2(MapSize, MapSize + 62f));
         mapRoot = card.gameObject;
 
         RectTransform window = UITheme.Group(card.transform, "Window");
-        UITheme.Pin(window, new Vector2(0.5f, 1f), new Vector2(0f, -10f), new Vector2(MapSize, MapSize));
+        UITheme.Pin(window, new Vector2(0.5f, 1f), Vector2.zero, new Vector2(MapSize, MapSize));
         window.gameObject.AddComponent<RectMask2D>();
 
         map = new GameObject("City", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
@@ -58,23 +61,26 @@ public sealed class CityNavigatorUI : MonoBehaviour
 
         for (int i = 0; i < BlipCount; i++)
         {
-            Image blip = UITheme.Box(window, UIArt.Disc, UITheme.Danger);
-            UITheme.At(blip, 0f, 0f, 9f, 9f);
+            Image blip = UITheme.Box(window, UITheme.Diamond, UITheme.Danger);
+            UITheme.At(blip, 0f, 0f, 13f, 13f);
             blip.gameObject.SetActive(false);
             blips.Add(blip);
         }
 
         Image goal = UITheme.Box(window, UITheme.Diamond, UITheme.Gold);
         goalBlip = UITheme.At(goal, 0f, 0f, 20f, 20f);
+        frame = UIForge.Window(card, new Vector2(MapSize, MapSize));
+        frame.Root.anchorMin = frame.Root.anchorMax = new Vector2(0.5f, 1f);
+        frame.Root.anchoredPosition = new Vector2(0f, -MapSize * 0.5f);
         Image self = UITheme.Box(window, UITheme.Arrow, UITheme.White);
         arrow = UITheme.At(self, 0f, 0f, 20f, 20f);
 
         UITheme.At(UITheme.Shade(UITheme.Label(window, "N", 14, UITheme.Gold)), 0f, MapSize * 0.5f - 12f, 20f, 18f);
 
-        place = UITheme.Label(card.transform, string.Empty, 17, UITheme.White, TextAnchor.MiddleLeft);
-        UITheme.Pin(place, Vector2.zero, new Vector2(14f, 26f), new Vector2(MapSize, 22f));
-        clock = UITheme.Label(card.transform, string.Empty, 14, UITheme.Muted, TextAnchor.MiddleLeft);
-        UITheme.Pin(clock, Vector2.zero, new Vector2(14f, 8f), new Vector2(MapSize, 18f));
+        place = UITheme.Shade(UITheme.Label(card, string.Empty, 21, UITheme.White, TextAnchor.MiddleLeft));
+        UITheme.Pin(place, Vector2.zero, new Vector2(4f, 20f), new Vector2(MapSize, 26f));
+        clock = UITheme.Shade(UITheme.Label(card, string.Empty, 16, UITheme.Muted, TextAnchor.MiddleLeft));
+        UITheme.Pin(clock, Vector2.zero, new Vector2(4f, 0f), new Vector2(MapSize, 20f));
     }
 
     private void BuildWaypoint(Transform canvas)
@@ -108,6 +114,14 @@ public sealed class CityNavigatorUI : MonoBehaviour
         {
             nextScan = Time.unscaledTime + 0.35f;
             ScanThreats();
+            if (forms == null) forms = FindAnyObjectByType<GuestManager>();
+            string now = forms != null && forms.CurrentForm != null ? forms.CurrentForm.id : null;
+            if (now != worn)
+            {
+                worn = now;
+                frame.Paint(UIFormStyles.For(now));
+            }
+
             place.text = CityMap.DistrictName(player.transform.position);
             int minutes = Mathf.FloorToInt(CityClock.Hour * 60f);
             clock.text = $"{minutes / 60:00}:{minutes % 60:00}   {(sky != null ? sky.Weather.ToString() : string.Empty)}";

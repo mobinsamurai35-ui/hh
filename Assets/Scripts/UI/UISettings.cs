@@ -43,12 +43,16 @@ public static class UISettings
 
     public static bool HudHidden { get; private set; }
 
+    /// <summary>A full window is open: what stands beside it on the world steps back.</summary>
+    public static bool WindowOpen { get; set; }
+
     public static int Count => Names.Length;
 
     public static string Label(UIElement element) => Names[(int)element];
 
     /// <summary>What the HUD should draw right now.</summary>
-    public static bool IsVisible(UIElement element) => !HudHidden && IsEnabled(element);
+    public static bool IsVisible(UIElement element) 
+        => !HudHidden && IsEnabled(element) && !(WindowOpen && element != UIElement.Notifications);
 
     /// <summary>The saved switch position, ignoring photo mode.</summary>
     public static bool IsEnabled(UIElement element)
@@ -93,6 +97,7 @@ public static class UISettings
     {
         enabled = null;
         HudHidden = false;
+        WindowOpen = false;
         Changed = null;
     }
 }

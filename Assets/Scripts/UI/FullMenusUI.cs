@@ -37,7 +37,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private GameObject window;
     private GameObject dialog;
     private RectTransform content;
-    private Image accentBar;
+    private bool rebuilt;
     private UIForge windowForge;
     private UIForge dialogForge;
     private CanvasGroup windowGroup;
@@ -115,7 +115,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         dialogLines.Clear();
         foreach (string line in lines) dialogLines.Enqueue(line);
-        speakerText.text = speaker.ToUpperInvariant();
+        speakerText.text = speaker;
         dialogForge.Paint(CurrentLook());
         NextLine();
         return true;
@@ -176,7 +176,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     public void ShowDistrictBanner(string districtName)
     {
-        banner.text = districtName.ToUpperInvariant();
+        banner.text = districtName;
         bannerUntil = Time.unscaledTime + 3.5f;
     }
 
@@ -201,6 +201,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         if (current != kind) openedAt = Time.unscaledTime;
         current = kind;
+        UISettings.WindowOpen = kind != MenuKind.Dialog;
         closeRequested = false;
         openedFrame = Time.frameCount;
         dialog.SetActive(kind == MenuKind.Dialog);
@@ -215,6 +216,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         bool wasDialog = current == MenuKind.Dialog;
         current = MenuKind.None;
+        UISettings.WindowOpen = false;
         if (window != null) window.SetActive(false);
         if (dialog != null) dialog.SetActive(false);
         Time.timeScale = savedTimeScale;
@@ -267,6 +269,10 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         // Runs after the camera, so Esc or a click that closes a menu is not read twice.
         if (closeRequested) CloseNow();
+        if (!rebuilt) return;
+
+        rebuilt = false;
+        UITheme.CalmAll(content);
     }
 
     private void TogglePhotoMode()
@@ -358,10 +364,11 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private void Prepare(string heading, Color accent, string footnote)
     {
         UITheme.Clear(content);
-        title.text = heading;
-        accentBar.color = accent;
+        title.text = UITheme.Calm(heading);
+        title.color = Color.Lerp(CurrentLook().Accent, UITheme.White, 0.15f);
         windowForge.Paint(CurrentLook());
-        footer.text = footnote;
+        footer.text = UITheme.Calm(footnote);
+        rebuilt = true;
     }
 
     /// <summary>Menus are framed in whatever he is carrying.</summary>
@@ -374,7 +381,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         if (shop == null || level == null) return;
 
-        string heading = FoodStallsAndBuffs.NameOf(venue).ToUpperInvariant();
+        string heading = FoodStallsAndBuffs.NameOf(venue);
         Prepare(heading, UITheme.Pink, "CASH  $" + level.Money + "        " + message);
 
         float y = 190f;
@@ -418,7 +425,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
             Image row = AddRow(190f - i * 84f, 72f);
             AddText(row.transform, -250f, 13f, 420f, 30f, 23, UITheme.White).text = names[i];
             AddText(row.transform, -250f, -17f, 420f, 24f, 16, UITheme.Muted).text = effects[i];
-            AddPips(row.transform, 110f, rank, LevelSystem.MaxSkillRank, UITheme.Lime);
+            AddPips(row.transform, 170f, rank, LevelSystem.MaxSkillRank, CurrentLook().Bright);
 
             Button upgrade = UITheme.MakeButton(row.transform, 425f, 0f, 70f, 46f, "+", UITheme.Lime, () =>
             {
@@ -440,13 +447,11 @@ public sealed partial class FullMenusUI : MonoBehaviour
             string displayName = char.ToUpperInvariant(id[0]) + id.Substring(1);
 
             Image row = AddRow(215f - i * 68f, 60f);
-            Image badge = UITheme.Box(row.transform, UITheme.Hex, UITheme.Raised);
-            UITheme.At(badge, -450f, 0f, 50f, 50f);
-            UITheme.Stretch(UITheme.Box(badge.transform, UITheme.HexFrame, UITheme.Cyan));
-            UITheme.Stretch(UITheme.Label(badge.transform, displayName.Substring(0, 1), 22, UITheme.White));
+            Image badge = UITheme.Lozenge(row.transform, -462f, 0f, 46f, false, UITheme.Gold);
+            UITheme.Stretch(UITheme.Label(badge.transform, displayName.Substring(0, 1), 21, UITheme.Gold));
 
             AddText(row.transform, -270f, 0f, 260f, 30f, 22, UITheme.White).text = displayName;
-            AddPips(row.transform, -20f, bonds.GetLevel(id), 5, UITheme.Cyan);
+            AddPips(row.transform, -20f, bonds.GetLevel(id), 5, CurrentLook().Bright);
             AddText(row.transform, 175f, 0f, 120f, 24f, 15, UITheme.Muted).text = bonds.GetPoints(id) + " pts";
 
             UITheme.MakeButton(row.transform, 385f, 0f, 170f, 42f, "GIFT  $" + RelationshipSystem.GiftCost,
@@ -518,7 +523,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
         picture.texture = CityMap.Picture;
         picture.raycastTarget = false;
         UITheme.At(picture, MapX, MapY, MapPixels, MapPixels);
-        UITheme.At(UITheme.Box(content, UITheme.Frame, UITheme.Metal), MapX, MapY, MapPixels + 6f, MapPixels + 6f);
+        UITheme.At(UITheme.Box(content, UITheme.Frame, UITheme.Metal), MapX, MapY, MapPixels + 8f, MapPixels + 8f);
 
         AddZone(new Vector3(-287f, 0f, 290f), "WEST HEIGHTS");
         AddZone(new Vector3(-75f, 0f, 262f), "PARK");
@@ -527,7 +532,6 @@ public sealed partial class FullMenusUI : MonoBehaviour
         AddZone(new Vector3(-147f, 0f, -20f), "OLD TOWN");
         AddZone(new Vector3(112f, 0f, -217f), "WORKS");
 
-        // Numbered pins on the map match the buttons on the right.
         (string Name, Vector3 Place)[] places =
         {
             ("South Gate", new Vector3(0f, 0.2f, -56f)), ("Cloud Cup", new Vector3(8.5f, 0.3f, -37f)),
@@ -545,20 +549,19 @@ public sealed partial class FullMenusUI : MonoBehaviour
             string label = places[i].Name;
             Vector3 position = places[i].Place;
             UITheme.MakeButton(content, i % 2 == 0 ? 142f : 396f, 208f - i / 2 * 62f, 244f, 50f,
-                (i + 1) + "   " + label, UITheme.Cyan, () => FastTravel(label, position), 17);
+                label, UITheme.Metal, () => FastTravel(label, position), 19);
 
             Vector2 spot = ToMap(position);
-            Image pin = UITheme.Box(content, UIArt.Disc, UITheme.InkSolid);
-            UITheme.At(pin, spot.x, spot.y, 20f, 20f);
-            UITheme.Stretch(UITheme.Label(pin.transform, (i + 1).ToString(), 12, UITheme.White));
+            UITheme.At(UITheme.Box(content, UITheme.Diamond, UITheme.Lime), spot.x, spot.y, 24f, 24f);
+            UITheme.At(UITheme.Box(content, UITheme.Diamond, UITheme.InkSolid), spot.x, spot.y, 17f, 17f);
         }
 
         if (quests == null) quests = FindAnyObjectByType<QuestAndStoryManager>();
         if (CityMap.TryGetObjective(quests, out Vector3 goal))
         {
             Vector2 spot = ToMap(goal);
-            UITheme.At(UITheme.Box(content, UITheme.DiamondFrame, UITheme.Gold), spot.x, spot.y, 34f, 34f);
-            UITheme.At(UITheme.Box(content, UITheme.Diamond, UITheme.Gold), 34f, -196f, 18f, 18f);
+            UITheme.Lozenge(content, spot.x, spot.y, 34f, true, Color.Lerp(CurrentLook().Accent, CurrentLook().Bright, 0.3f));
+            UITheme.Lozenge(content, 34f, -196f, 18f, true, Color.Lerp(CurrentLook().Accent, CurrentLook().Bright, 0.3f));
             AddText(content, 270f, -196f, 430f, 26f, 17, UITheme.White).text =
                 quests.CurrentChapter.Title + "  -  " + quests.CurrentChapter.Objective;
         }
@@ -579,8 +582,8 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private void AddZone(Vector3 world, string label)
     {
         Vector2 spot = ToMap(world);
-        UITheme.At(UITheme.Shade(UITheme.Label(content, label, 12, UITheme.White, TextAnchor.MiddleCenter, 2f)),
-            spot.x, spot.y, 130f, 18f);
+        UITheme.At(UITheme.Shade(UITheme.Label(content, label, 18, UITheme.White)),
+            spot.x, spot.y, 160f, 24f);
     }
 
     private static Vector2 ToMap(Vector3 world)
@@ -633,9 +636,9 @@ public sealed partial class FullMenusUI : MonoBehaviour
         arcadeTimer = UITheme.Box(track.transform, null, UITheme.Gold);
         UITheme.Stretch(arcadeTimer);
 
-        Image badge = UITheme.Box(content, UITheme.Hex, UITheme.Raised);
+        Image badge = UITheme.Box(content, UITheme.Diamond, UITheme.InkSolid);
         UITheme.At(badge, 0f, 40f, 300f, 300f);
-        UITheme.Stretch(UITheme.Box(badge.transform, UITheme.HexFrame, UITheme.Cyan));
+        UITheme.Stretch(UITheme.Box(badge.transform, UITheme.DiamondFrame, UITheme.Metal));
         arrowImage = UITheme.Box(badge.transform, UITheme.Arrow, UITheme.Cyan);
         UITheme.At(arrowImage, 0f, 0f, 180f, 180f);
 
@@ -724,8 +727,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
         for (int i = 0; i < keys.Length; i++)
         {
             Image face = UITheme.Box(dock.transform, UITheme.Panel, Color.white);
-            face.gameObject.AddComponent<UIGradient>().Set(new Color(0.03f, 0.02f, 0.024f, 0.96f),
-                new Color(0.21f, 0.1f, 0.085f, 0.96f), true);
+            face.gameObject.AddComponent<UIGradient>().Set(new Color32(0x10, 0x0d, 0x0a, 0xe8), new Color32(0x24, 0x1d, 0x16, 0xe8), true);
             UITheme.Pin(face, new Vector2(1f, 0f), new Vector2(-32f - (keys.Length - 1 - i) * 74f, 32f),
                 new Vector2(66f, 66f));
             face.rectTransform.pivot = new Vector2(0.5f, 0.5f);
@@ -734,7 +736,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
             Image edge = UITheme.Box(face.transform, UITheme.Frame, UITheme.Metal);
             UITheme.Stretch(edge);
             UITheme.At(UITheme.Label(face.transform, keys[i], 24, UITheme.White), 0f, 8f, 60f, 28f);
-            UITheme.At(UITheme.Label(face.transform, labels[i], 11, UITheme.Muted, TextAnchor.MiddleCenter, 2f),
+            UITheme.At(UITheme.Label(face.transform, labels[i], 13, UITheme.Muted),
                 0f, -18f, 60f, 16f);
             UITheme.Clickable(face, edge, actions[i]);
         }
@@ -753,16 +755,13 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     private void BuildWindow(Transform root)
     {
-        Image back = UITheme.Card(root, UITheme.InkSolid);
+        Image back = UITheme.Card(root, UITheme.InkSolid, false);
         UITheme.At(back, 0f, 0f, 1100f, 680f);
         back.raycastTarget = true;
         window = back.gameObject;
         windowGroup = window.AddComponent<CanvasGroup>();
 
-        accentBar = UITheme.Box(window.transform, null, UITheme.Lime);
-        UITheme.At(accentBar, -500f, 325f, 60f, 4f);
-        accentBar.gameObject.AddComponent<UIGradient>().Set(Color.white, new Color(1f, 1f, 1f, 0.15f));
-        title = UITheme.Label(window.transform, string.Empty, 36, UITheme.White, TextAnchor.MiddleLeft, 8f);
+        title = UITheme.Label(window.transform, string.Empty, 40, UITheme.White, TextAnchor.MiddleLeft);
         UITheme.At(title, -80f, 290f, 900f, 48f);
         UITheme.At(UITheme.Box(window.transform, null, UITheme.Line), 0f, 254f, 1040f, 1f);
         UITheme.At(UITheme.Box(window.transform, null, UITheme.Line), 0f, -270f, 1040f, 1f);
@@ -776,19 +775,17 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     private void BuildDialog(Transform root)
     {
-        Image back = UITheme.Card(root, UITheme.InkSolid);
+        Image back = UITheme.Card(root, UITheme.InkSolid, false);
         UITheme.At(back, 0f, -290f, 1100f, 200f);
         dialog = back.gameObject;
 
-        Image chip = UITheme.Box(dialog.transform, UITheme.Panel, UITheme.Gold);
-        UITheme.At(chip, -400f, 100f, 240f, 44f);
-        speakerText = UITheme.Label(chip.transform, string.Empty, 21, UITheme.InkSolid, TextAnchor.MiddleCenter, 4f);
-        UITheme.Stretch(speakerText);
+        speakerText = UITheme.Label(dialog.transform, string.Empty, 28, UITheme.Gold, TextAnchor.MiddleLeft);
+        UITheme.At(speakerText, 0f, 62f, 1030f, 34f);
 
         dialogText = UITheme.Label(dialog.transform, string.Empty, 27, UITheme.White, TextAnchor.UpperLeft);
         dialogText.horizontalOverflow = HorizontalWrapMode.Wrap;
         dialogText.lineSpacing = 1.2f;
-        UITheme.At(dialogText, 0f, -12f, 1030f, 120f);
+        UITheme.At(dialogText, 0f, -20f, 1030f, 100f);
 
         continueHint = UITheme.Label(dialog.transform, "CLICK  /  SPACE  /  ENTER", 13, UITheme.Lime,
             TextAnchor.MiddleRight, 2f);
@@ -813,26 +810,21 @@ public sealed partial class FullMenusUI : MonoBehaviour
         bannerGroup.alpha = 0f;
         banner = UITheme.Shade(UITheme.Label(group, string.Empty, 46, UITheme.White, TextAnchor.MiddleCenter, 16f));
         UITheme.At(banner, 0f, 190f, 1200f, 60f);
-        UITheme.At(UITheme.Box(group, null, UITheme.Lime), 0f, 152f, 90f, 3f);
+        UITheme.At(UITheme.Box(group, null, UITheme.Line), 0f, 152f, 420f, 1f);
+        UITheme.Lozenge(group, 0f, 152f, 14f, true, UITheme.Gold);
     }
 
     // ---------------------------------------------------------------- Small widgets
 
     private Image AddRow(float y, float height)
     {
-        Image row = Surface(content);
+        Image row = UITheme.Box(content, null, Color.clear);
         UITheme.At(row, 0f, y, 1000f, height);
+        UITheme.Pin(UITheme.Box(row.transform, null, UITheme.Line), new Vector2(0.5f, 1f), new Vector2(0f, 4f), new Vector2(1000f, 1f));
         return row;
     }
 
-    private static Image Surface(Transform parent)
-    {
-        Image surface = UITheme.Box(parent, UITheme.Panel, Color.white);
-        surface.gameObject.AddComponent<UIGradient>().Set(new Color(0.034f, 0.024f, 0.028f, 0.94f),
-            new Color(0.155f, 0.08f, 0.072f, 0.94f), true);
-        UITheme.Stretch(UITheme.Box(surface.transform, UITheme.Frame, UITheme.Metal * new Color(1f, 1f, 1f, 0.45f)));
-        return surface;
-    }
+    private static Image Surface(Transform parent) => UITheme.Card(parent, new Color(0.055f, 0.043f, 0.034f, 0.92f));
 
     private static Text AddText(Transform parent, float x, float y, float width, float height, int size,
         Color color, TextAnchor alignment = TextAnchor.MiddleLeft)
@@ -849,17 +841,6 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     private static void AddPips(Transform parent, float x, int filled, int total, Color color)
     {
-        for (int i = 0; i < total; i++)
-        {
-            Image pip = UITheme.Box(parent, null, i < filled ? color : UITheme.Line);
-            UITheme.At(pip, x + (i - (total - 1) * 0.5f) * 36f, 0f, 28f, 10f);
-            pip.gameObject.AddComponent<UIGradient>().Set(new Color(0.35f, 0.35f, 0.35f), Color.white, true);
-            pip.gameObject.AddComponent<UISkew>().amount = 0.6f;
-            if (i < filled)
-            {
-                Image light = UIArt.Light(pip.transform, UIArt.Glow, color * new Color(1f, 1f, 1f, 0.55f));
-                UITheme.At(light, 3f, 0f, 46f, 30f);
-            }
-        }
+        for (int i = 0; i < total; i++) UITheme.Lozenge(parent, x + (i - (total - 1) * 0.5f) * 27f, 0f, 18f, i < filled, color);
     }
 }

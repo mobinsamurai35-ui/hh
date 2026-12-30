@@ -1198,7 +1198,7 @@ public sealed class CityBuilder : MonoBehaviour
         Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         GameObject sign = new GameObject("Sign", typeof(MeshRenderer), typeof(TextMesh));
         sign.transform.SetParent(world, false);
-        sign.transform.SetPositionAndRotation(new Vector3(storeX - 1.15f, 5.35f, z), Quaternion.Euler(0f, -90f, 0f));
+        sign.transform.SetPositionAndRotation(new Vector3(storeX - 1.15f, 5.35f, z), Quaternion.Euler(0f, 90f, 0f));
         TextMesh text = sign.GetComponent<TextMesh>();
         text.font = font;
         text.text = "CLOUD CUP";
@@ -1469,11 +1469,9 @@ public sealed class CityBuilder : MonoBehaviour
         Color human = new Color(0.12f, 0.6f, 0.25f);
         forms.FormChanged += form => body.SetColor("_BaseColor", form.id == "human" ? human : form.color);
 
-        Material grunt = Mat(new Color(0.55f, 0.08f, 0.08f), 0.2f, 0.45f);
-        Material boss = Mat(new Color(0.35f, 0.08f, 0.5f), 0.5f, 0.65f);
-        SpawnEnemy("Enemy Grunt A", new Vector3(-5.2f, 0.1f, -30f), 1f, grunt, false, player, hud);
-        SpawnEnemy("Enemy Grunt B", new Vector3(5.2f, 0.1f, -6f), 1f, grunt, false, player, hud);
-        SpawnEnemy("Court Scout", new Vector3(5f, 0.1f, 34f), 1.5f, boss, false, player, hud);
+        EnemyRoster.Spawn(EnemyRoster.Find("latch_raider"), new Vector3(-5.2f, 0.1f, -30f), "Enemy Grunt A");
+        EnemyRoster.Spawn(EnemyRoster.Find("needle_warden"), new Vector3(5.2f, 0.1f, -6f), "Enemy Grunt B");
+        EnemyRoster.Spawn(EnemyRoster.Find("kiln_brute"), new Vector3(5f, 0.1f, 34f), "Court Scout");
     }
 
     private void SpawnWorldSystems(ActionPlayerController player)
@@ -1535,67 +1533,6 @@ public sealed class CityBuilder : MonoBehaviour
 
         go.SetActive(true);
         return player;
-    }
-
-    private void SpawnEnemy(string enemyName, Vector3 position, float size, Material material, bool isBoss,
-        ActionPlayerController player, LampHUD hud)
-    {
-        GameObject go = new GameObject(enemyName);
-        go.SetActive(false);
-        go.layer = enemyLayer;
-        go.transform.position = position;
-        try
-        {
-            go.tag = "Enemy";
-        }
-        catch (UnityException)
-        {
-            Debug.LogWarning("Add an 'Enemy' tag in Project Settings > Tags and Layers.", this);
-        }
-
-        AddMesh(go.transform, capsule, Vector3.up * size, Vector3.one * size, material);
-        TestEnemySouls enemy = go.AddComponent<TestEnemySouls>();
-
-        CharacterController mover = go.GetComponent<CharacterController>();
-        if (mover != null)
-        {
-            mover.height = 2f * size;
-            mover.radius = 0.5f * size;
-            mover.center = Vector3.up * size;
-        }
-        else if (go.GetComponent<Collider>() == null)
-        {
-            CapsuleCollider collider = go.AddComponent<CapsuleCollider>();
-            collider.height = 2f * size;
-            collider.radius = 0.5f * size;
-            collider.center = Vector3.up * size;
-        }
-
-        // Fills whichever player/HUD references the enemy script declares.
-        foreach (FieldInfo field in typeof(TestEnemySouls).GetFields(
-                     BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
-        {
-            if (field.FieldType == typeof(ActionPlayerController))
-            {
-                field.SetValue(enemy, player);
-            }
-            else if (field.FieldType == typeof(LampHUD))
-            {
-                field.SetValue(enemy, hud);
-            }
-        }
-
-        if (!SetField(enemy, "showBossBar", isBoss) && isBoss)
-        {
-            Debug.LogWarning("TestEnemySouls has no bool field 'showBossBar'; boss bar not enabled.", this);
-        }
-
-        if (isBoss && !SetField(enemy, "bossName", enemyName))
-        {
-            SetField(enemy, "displayName", enemyName);
-        }
-
-        go.SetActive(true);
     }
 
     private static void AddMesh(Transform parent, Mesh mesh, Vector3 position, Vector3 scale, Material material)

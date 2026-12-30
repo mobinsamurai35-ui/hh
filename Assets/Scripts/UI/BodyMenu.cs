@@ -57,9 +57,9 @@ public sealed partial class FullMenusUI
 
             Image row = AddRow(158f - i * 73f, 66f);
             AddText(row.transform, -215f, 14f, 530f, 28f, 22, active ? style.Color : UITheme.White).text = style.Name + "   -   " + build.TitleOf(style);
-            AddText(row.transform, -215f, -15f, 530f, 22f, 14, UITheme.Muted).text = style.Nature;
+            AddText(row.transform, -215f, -15f, 530f, 22f, 16, UITheme.Muted).text = style.Nature;
             AddText(row.transform, 195f, 14f, 270f, 24f, 16, UITheme.White).text = "Mastery " + mastery + " / " + BodySystem.MaxMastery;
-            AddText(row.transform, 195f, -15f, 270f, 22f, 13, mastery >= BodySystem.PerkMastery ? style.Color : UITheme.Muted).text =
+            AddText(row.transform, 195f, -15f, 270f, 22f, 15, mastery >= BodySystem.PerkMastery ? style.Color : UITheme.Muted).text =
                 mastery < BodySystem.FinisherMastery ? "Mastery " + BodySystem.FinisherMastery + ": new finisher"
                 : (mastery < BodySystem.PerkMastery ? "Mastery " + BodySystem.PerkMastery + ": " : string.Empty) + style.PerkText;
             AddMeter(row.transform, 195f, 0f, 270f, build.MasteryProgress(id), style.Color);
@@ -80,7 +80,7 @@ public sealed partial class FullMenusUI
             GraftSlot slot = (GraftSlot)i;
             GraftInfo set = build.In(slot);
             float y = 160f - i * 62f;
-            UITheme.MakeButton(content, -400f, y, 200f, 50f, slot.ToString().ToUpperInvariant(),
+            UITheme.MakeButton(content, -400f, y, 200f, 50f, slot.ToString(),
                 bodySlot == slot ? build.Style.Color : UITheme.Muted, () =>
                 {
                     bodySlot = slot;
@@ -105,7 +105,7 @@ public sealed partial class FullMenusUI
             UITheme.At(card, 205f, top, 590f, 92f);
             AddText(card.transform, -80f, 24f, 400f, 28f, 21, reachable ? UITheme.White : UITheme.Muted).text = graft.Name;
             AddText(card.transform, -80f, -2f, 400f, 22f, 15, UITheme.Muted).text = graft.Effect;
-            AddText(card.transform, -80f, -27f, 400f, 22f, 14, tint).text = FightStyles.Get(graft.Style).Name + "     Strain " + graft.Strain +
+            AddText(card.transform, -80f, -27f, 400f, 22f, 16, tint).text = FightStyles.Get(graft.Style).Name + "     Strain " + graft.Strain +
                 (reachable ? string.Empty : "     needs " + MassProgression.DepthNames[graft.Depth]);
 
             string label = installed ? "REMOVE" : owned ? "INSTALL" : "$" + graft.Money + "  +  " + graft.Mass + " M";
@@ -122,7 +122,7 @@ public sealed partial class FullMenusUI
             top -= 102f;
         }
 
-        AddText(content, 205f, -250f, 590f, 24f, 14, UITheme.Muted).text =
+        AddText(content, 205f, -250f, 590f, 24f, 16, UITheme.Muted).text =
             "Two grafts of your style: +8% strength. Three: +16%.  Now " + build.Matching + ".";
     }
 
@@ -137,23 +137,22 @@ public sealed partial class FullMenusUI
             bool known = hands.Knows(sign);
             Image row = AddRow(162f - i * 62f, 55f);
             AddText(row.transform, -300f, 12f, 360f, 26f, 20, known ? UITheme.White : UITheme.Muted).text = sign.Name;
-            AddText(row.transform, -300f, -13f, 360f, 20f, 14, UITheme.Muted).text = sign.Effect;
+            AddText(row.transform, -300f, -13f, 360f, 20f, 16, UITheme.Muted).text = sign.Effect;
 
             string names = string.Empty;
             for (int k = 0; k < sign.Word.Length; k++)
             {
-                Image key = UITheme.Box(row.transform, UITheme.Hex, UITheme.Raised);
-                UITheme.At(key, 10f + k * 48f, 0f, 42f, 42f);
+                Image key = UITheme.Lozenge(row.transform, 10f + k * 48f, 0f, 44f, false, UITheme.Gold);
                 UITheme.Stretch(UITheme.Label(key.transform, sign.Word.Substring(k, 1), 18, known ? UITheme.White : UITheme.Muted));
                 names += (k > 0 ? " " : string.Empty) + GuestAbilityController.LetterName(sign.Word[k]);
             }
 
-            AddText(row.transform, 345f, 0f, 270f, 24f, 14, known ? UITheme.Lime : UITheme.Muted, TextAnchor.MiddleRight).text =
+            AddText(row.transform, 345f, 0f, 270f, 24f, 16, known ? UITheme.Lime : UITheme.Muted, TextAnchor.MiddleRight).text =
                 known ? names : sign.Word.Length >= 4 ? "Shinobi, " + MassProgression.DepthNames[sign.Depth]
                 : "needs " + MassProgression.DepthNames[sign.Depth];
         }
 
-        AddText(content, 0f, -262f, 1000f, 20f, 14, UITheme.Muted, TextAnchor.MiddleCenter).text =
+        AddText(content, 0f, -262f, 1000f, 20f, 16, UITheme.Muted, TextAnchor.MiddleCenter).text =
             "Hold X, write the letters, let go. You stand still while writing.";
     }
 
@@ -169,12 +168,12 @@ public sealed partial class FullMenusUI
 
             Image row = AddRow(162f - i * 56f, 50f);
             AddText(row.transform, -260f, 11f, 440f, 24f, 19, bound ? glow : deep ? UITheme.White : UITheme.Muted).text = being.Name;
-            AddText(row.transform, -260f, -12f, 440f, 20f, 13, UITheme.Muted).text = being.Nature;
+            AddText(row.transform, -260f, -12f, 440f, 20f, 15, UITheme.Muted).text = being.Nature;
 
             if (bound)
             {
                 AddPips(row.transform, 45f, growth.Rank(id), MassProgression.MaxRank, glow);
-                AddText(row.transform, 195f, 0f, 90f, 20f, 13, UITheme.Muted).text =
+                AddText(row.transform, 195f, 0f, 90f, 20f, 15, UITheme.Muted).text =
                     growth.CanAwaken(id) ? "can awaken" : "trust " + growth.Trust(id);
                 BodySystem build = BodySystem.Instance;
                 bool vowed = build.IsVowed(build.Style.Id, id);
@@ -189,7 +188,7 @@ public sealed partial class FullMenusUI
             }
             else
             {
-                AddText(row.transform, 150f, 0f, 340f, 20f, 14, UITheme.Muted).text =
+                AddText(row.transform, 150f, 0f, 340f, 20f, 16, UITheme.Muted).text =
                     deep ? "It is listening." : "Cannot hear you until " + MassProgression.DepthNames[being.Depth];
             }
 
@@ -214,7 +213,7 @@ public sealed partial class FullMenusUI
             bool current = pact || (int)build.Style.Id == branch;
             float x = -432f + branch * 144f;
             AddText(content, x, 180f, 136f, 22f, 15, current ? tint : UITheme.Muted, TextAnchor.MiddleCenter).text =
-                pact ? "PACT" : FightStyles.All[branch].Name.ToUpperInvariant();
+                pact ? "PACT" : FightStyles.All[branch].Name;
 
             for (int tier = 1; tier <= TechTree.Tiers; tier++)
             {
@@ -228,16 +227,16 @@ public sealed partial class FullMenusUI
                     build.TakeNode(node, out string result);
                     BuildBody(node.Effect + ".  " + result);
                 }, 12);
-                AddText(cell.transform, 0f, 25f, 128f, 18f, 13, owned ? tint : UITheme.White, TextAnchor.MiddleCenter).text = node.Name;
-                Text effect = AddText(cell.transform, 0f, 1f, 126f, 32f, 11, UITheme.Muted, TextAnchor.MiddleCenter);
+                AddText(cell.transform, 0f, 25f, 128f, 18f, 15, owned ? tint : UITheme.White, TextAnchor.MiddleCenter).text = node.Name;
+                Text effect = AddText(cell.transform, 0f, 1f, 126f, 32f, 13, UITheme.Muted, TextAnchor.MiddleCenter);
                 effect.horizontalOverflow = HorizontalWrapMode.Wrap;
                 effect.text = node.Effect;
-                AddText(cell.transform, 0f, -27f, 128f, 16f, 11, owned ? tint : ready ? UITheme.Lime : UITheme.Muted, TextAnchor.MiddleCenter).text =
+                AddText(cell.transform, 0f, -27f, 128f, 16f, 13, owned ? tint : ready ? UITheme.Lime : UITheme.Muted, TextAnchor.MiddleCenter).text =
                     owned ? "YOURS" : node.Mass + " M" + (node.Seals > 0 ? "  +  " + node.Seals + " Seals" : string.Empty);
             }
         }
 
-        AddText(content, 0f, -262f, 1000f, 20f, 13, UITheme.Muted, TextAnchor.MiddleCenter).text =
+        AddText(content, 0f, -262f, 1000f, 20f, 15, UITheme.Muted, TextAnchor.MiddleCenter).text =
             "Steps work in their own style. The last step of a branch, and the Pact, work in every style. Seals come from bosses and hunters.";
     }
 

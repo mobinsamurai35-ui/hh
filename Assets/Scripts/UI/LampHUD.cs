@@ -87,7 +87,7 @@ public sealed class LampHUD : MonoBehaviour
         EnsureBuilt();
         bossMax = Mathf.Max(1f, maxHealth);
         bossHealth = bossMax;
-        bossLabel.text = name.ToUpperInvariant();
+        bossLabel.text = name;
         bossActive = true;
         bossForge.Snap(1f);
         bossForge.Paint(UIFormStyles.Boss);
@@ -119,7 +119,7 @@ public sealed class LampHUD : MonoBehaviour
     {
         bool vitals = player != null && UISettings.IsVisible(UIElement.Vitals);
         forge.gameObject.SetActive(vitals);
-        energyLabel.enabled = vitals && formManager != null && UISettings.IsVisible(UIElement.EnergyRing);
+        energyLabel.enabled = vitals && formManager != null && formManager.IsLowEnergy && UISettings.IsVisible(UIElement.EnergyRing);   // The bar says it; a number only when it runs out.
         formLabel.enabled = UISettings.IsVisible(UIElement.FormName);
 
         if (player != null)
@@ -156,7 +156,7 @@ public sealed class LampHUD : MonoBehaviour
         if (shownFormName != player.FormName)
         {
             shownFormName = player.FormName;
-            formLabel.text = shownFormName.ToUpperInvariant();
+            formLabel.text = UITheme.Calm(shownFormName);
         }
 
         vignette.enabled = health < 0.3f && UISettings.IsVisible(UIElement.DamageVignette);
@@ -215,7 +215,7 @@ public sealed class LampHUD : MonoBehaviour
 
         Vector3 center = trackedCollider != null ? trackedCollider.bounds.center : target.position + Vector3.up;
         Place(lockMarker, center, 0f, UISettings.IsVisible(UIElement.LockMarker));
-        lockMarker.localRotation = Quaternion.Euler(0f, 0f, Time.unscaledTime * 45f);
+        lockMarker.localScale *= 1f + 0.06f * Mathf.Sin(Time.unscaledTime * 5f);
 
         if (trackedSource == null)
         {
@@ -252,7 +252,7 @@ public sealed class LampHUD : MonoBehaviour
         }
 
         dialRoot.SetActive(true);
-        dialName.text = "<  " + form.DisplayName.ToUpperInvariant() + "  >";
+        dialName.text = "<  " + form.DisplayName + "  >";
         dialName.color = form.color;
         dialInfo.text = (index + 1) + " / " + total + "    LMB confirm    RMB cancel";
     }
@@ -285,7 +285,7 @@ public sealed class LampHUD : MonoBehaviour
         forge = UIForge.Vitals(root, Vector2.zero, new Vector2(122f, 124f));
         forge.Paint(UIFormStyles.For(null));
 
-        formLabel = UITheme.Shade(UITheme.Label(root, string.Empty, 26, UITheme.White, TextAnchor.LowerLeft, 5f));
+        formLabel = UITheme.Shade(UITheme.Label(root, string.Empty, 32, UITheme.White, TextAnchor.LowerLeft));
         UITheme.Pin(formLabel, Vector2.zero, new Vector2(232f, 176f), new Vector2(360f, 32f));
         energyLabel = UITheme.Shade(UITheme.Label(root, string.Empty, 22, UITheme.White, TextAnchor.LowerRight));
         UITheme.Pin(energyLabel, Vector2.zero, new Vector2(486f, 176f), new Vector2(70f, 28f));
@@ -305,10 +305,10 @@ public sealed class LampHUD : MonoBehaviour
         targetBar.Root.pivot = new Vector2(0.5f, 0.5f);
         targetBar.Root.gameObject.SetActive(false);
 
-        Image marker = UITheme.Box(root, UITheme.HexFrame, UITheme.Lime);
+        Image marker = UITheme.Box(root, UITheme.DiamondFrame, UITheme.Gold);
         lockMarker = UITheme.Pin(marker, Vector2.zero, Vector2.zero, new Vector2(46f, 46f));
         lockMarker.pivot = new Vector2(0.5f, 0.5f);
-        UITheme.At(UITheme.Box(lockMarker, UITheme.Hex, UITheme.White), 0f, 0f, 7f, 7f);
+        UITheme.At(UITheme.Box(lockMarker, UITheme.Diamond, UITheme.Gold), 0f, 0f, 7f, 7f);
         lockMarker.gameObject.SetActive(false);
 
         flash = UITheme.Box(root, null, Color.clear);
@@ -320,8 +320,8 @@ public sealed class LampHUD : MonoBehaviour
     {
         bossRoot = UITheme.Group(root, "Boss").gameObject;
         Vector2 top = new Vector2(0.5f, 1f);
-        bossLabel = UITheme.Shade(UITheme.Label(bossRoot.transform, string.Empty, 24, UITheme.White,
-            TextAnchor.MiddleCenter, 10f));
+        bossLabel = UITheme.Shade(UITheme.Label(bossRoot.transform, string.Empty, 28, UITheme.White,
+            TextAnchor.MiddleCenter));
         UITheme.Pin(bossLabel, top, new Vector2(0f, -28f), new Vector2(900f, 32f));
         bossForge = UIForge.Boss(bossRoot.transform, top, new Vector2(0f, -100f), 760f);
         bossForge.Paint(UIFormStyles.Boss);

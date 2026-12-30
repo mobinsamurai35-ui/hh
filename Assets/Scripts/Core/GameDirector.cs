@@ -438,8 +438,8 @@ public sealed class GameDirector : MonoBehaviour
         if (!sideEnemiesSpawned)
         {
             sideEnemiesSpawned = true;
-            if (!quests.IsCompleted("mina")) SpawnGroup("Lampfly", lampfliesSpawns, new Color(0.15f, 0.45f, 0.6f));
-            if (!quests.IsCompleted("yun")) SpawnGroup("Alley Wrecker", wreckerSpawns, new Color(0.45f, 0.3f, 0.15f));
+            if (!quests.IsCompleted("mina")) SpawnGroup("Lampfly", lampfliesSpawns, "needle_warden", 0.4f);
+            if (!quests.IsCompleted("yun")) SpawnGroup("Alley Wrecker", wreckerSpawns, "latch_raider", 0.8f);
         }
 
         if (quests.StoryComplete || quests.ChapterNumber != 2)
@@ -458,40 +458,14 @@ public sealed class GameDirector : MonoBehaviour
             if (enemy.HealthNormalized > 0f && enemy.name == "Dock Raider") living++;
         }
 
-        if (living == 0) SpawnGroup("Dock Raider", raiderSpawns, new Color(0.4f, 0.42f, 0.48f));
+        if (living == 0) SpawnGroup("Dock Raider", raiderSpawns, "latch_raider", 1f);
     }
 
-    /// <summary>Same tag and layer setup as the slice builder. QuestAndStoryManager matches the name.</summary>
-    private void SpawnGroup(string enemyName, Vector3[] positions, Color color)
+    /// <summary>QuestAndStoryManager matches the name.</summary>
+    private void SpawnGroup(string enemyName, Vector3[] positions, string kind, float strength)
     {
-        int enemyLayer = LayerMask.NameToLayer("Enemy");
-        foreach (Vector3 position in positions)
-        {
-            GameObject go = new GameObject(enemyName);
-            go.SetActive(false);   // Configure before Awake runs.
-            if (enemyLayer >= 0) go.layer = enemyLayer;
-            go.transform.position = ClearSpot(position, 0.8f);
-            try
-            {
-                go.tag = "Enemy";
-            }
-            catch (UnityException)
-            {
-                Debug.LogWarning("Add an 'Enemy' tag in Project Settings > Tags and Layers.", this);
-            }
-
-            go.AddComponent<TestEnemySouls>();
-            CharacterController mover = go.GetComponent<CharacterController>();
-            mover.height = 1.9f;
-            mover.radius = 0.45f;
-            mover.center = Vector3.up * 0.95f;
-            go.SetActive(true);
-
-            foreach (Renderer part in go.GetComponentsInChildren<Renderer>())
-            {
-                part.material.SetColor("_BaseColor", color);
-            }
-        }
+        EnemyProfile profile = EnemyRoster.Find(kind).Scaled(strength);
+        foreach (Vector3 position in positions) EnemyRoster.Spawn(profile, ClearSpot(position, 0.8f), enemyName);
     }
 
     /// <summary>A living boss from another chapter is only left over after loading a save.</summary>

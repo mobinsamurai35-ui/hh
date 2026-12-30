@@ -9,7 +9,7 @@ public static class LamplitPeopleMenu
 {
     private const string LibraryPath = "Assets/Resources/CharacterModels.asset";
     private const float HitMoment = 0.42f;   // Every attack clip lands here.
-    private static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Guard", "Cower", "Talk" };
+    private static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Guard", "Cower", "Talk", "Stance", "WalkArmed", "RunArmed" };
 
     private sealed class Figure
     {
@@ -102,10 +102,30 @@ public static class LamplitPeopleMenu
         stride.walkSpeed = figure.Walk;
         stride.runSpeed = figure.Run;
         stride.figure = body.transform;
+        stride.blows = Paths(folder + figure.File + "_Travel.json");
+        if (figure.Id == "human") root.AddComponent<BeltLantern>();
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, folder + figure.File + ".prefab");
         Object.DestroyImmediate(root);
         Link(figure.Id, prefab, moves);
         return true;
+    }
+
+    /// <summary>The path file is written beside the moves: { "Attack1": [0, 0.01, ...], ... }</summary>
+    private static StrideSync.Travel[] Paths(string file)
+    {
+        if (!System.IO.File.Exists(file)) return new StrideSync.Travel[0];
+
+        List<StrideSync.Travel> paths = new List<StrideSync.Travel>();
+        foreach (System.Text.RegularExpressions.Match match in System.Text.RegularExpressions.Regex.Matches(System.IO.File.ReadAllText(file), "\"(\\w+)\"\\s*:\\s*\\[([^\\]]*)\\]"))
+        {
+            paths.Add(new StrideSync.Travel
+            {
+                clip = match.Groups[1].Value,
+                metres = match.Groups[2].Value.Split(',').Select(v => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture)).ToArray()
+            });
+        }
+
+        return paths.ToArray();
     }
 
     private static Dictionary<string, Material> Materials(Figure figure, string folder, Shader lit)
@@ -138,6 +158,10 @@ public static class LamplitPeopleMenu
         Material hair = Plain(folder, "Kian Hair", lit, Color.white, 0.42f);
         hair.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>(folder + "Kian_Hair.png"));
         hair.SetFloat("_AlphaClip", 1f);
+        hair.SetFloat("_WorkflowMode", 0f);                  // Its own highlight colour: none. Flat strips mirror the whole sky otherwise, and he turns grey.
+        hair.SetColor("_SpecColor", Color.black);
+        hair.EnableKeyword("_SPECULAR_SETUP");
+        hair.SetColor("_BaseColor", new Color(0.55f, 0.55f, 0.6f));
         hair.SetFloat("_Cutoff", 0.45f);
         hair.EnableKeyword("_ALPHATEST_ON");
         hair.renderQueue = (int)UnityEngine.Rendering.RenderQueue.AlphaTest;

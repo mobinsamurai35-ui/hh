@@ -23,6 +23,16 @@ public sealed class EnemyProfile
     public float LightDamage;
     public float HeavyDamage;
     public bool Hunts;            // Knows where the hero is and does not give up easily.
+
+    /// <summary>The same being, weaker or stronger.</summary>
+    public EnemyProfile Scaled(float strength)
+    {
+        EnemyProfile copy = (EnemyProfile)MemberwiseClone();
+        copy.Health *= strength;
+        copy.LightDamage *= Mathf.Lerp(1f, strength, 0.6f);
+        copy.HeavyDamage *= Mathf.Lerp(1f, strength, 0.6f);
+        return copy;
+    }
 }
 
 /// <summary>The Salvage Court: scavengers who strip crashed ships and wear what they find. Original to this game.</summary>
@@ -50,9 +60,9 @@ public static class EnemyRoster
     public static EnemyProfile Find(string id) => Array.Find(All, p => p.Id == id);
 
     /// <summary>Creates a ready enemy. Uses a linked model when there is one, otherwise a stand-in.</summary>
-    public static GameObject Spawn(EnemyProfile profile, Vector3 position)
+    public static GameObject Spawn(EnemyProfile profile, Vector3 position, string name = null)
     {
-        GameObject go = new GameObject(profile.DisplayName);
+        GameObject go = new GameObject(name ?? profile.DisplayName);
         go.SetActive(false);   // Configure before Awake runs.
         int layer = LayerMask.NameToLayer("Enemy");
         if (layer >= 0) go.layer = layer;

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 /// <summary>
@@ -13,6 +14,34 @@ public sealed class StrideSync : MonoBehaviour
     [Min(0.1f)] public float runSpeed = 4f;
     [Tooltip("The model itself. Its size in the world scales both speeds.")]
     public Transform figure;
+
+    [Tooltip("How far the body goes forward during each blow, sampled evenly over its clip. The feet are planted for exactly this.")]
+    public Travel[] blows = new Travel[0];
+
+    /// <summary>The path of one blow, in metres at the model's own size.</summary>
+    [Serializable]
+    public struct Travel
+    {
+        public string clip;
+        public float[] metres;
+    }
+
+    /// <summary>Metres gone by this moment of a blow, 0 to 1. False when the clip has no path of its own.</summary>
+    public bool TryGetTravel(int clip, float time, out float metres)
+    {
+        metres = 0f;
+        foreach (Travel blow in blows)
+        {
+            if (Animator.StringToHash(blow.clip) != clip || blow.metres == null || blow.metres.Length < 2) continue;
+
+            float at = Mathf.Clamp01(time) * (blow.metres.Length - 1);
+            int i = Mathf.Min((int)at, blow.metres.Length - 2);
+            metres = Mathf.Lerp(blow.metres[i], blow.metres[i + 1], at - i) * Size;
+            return true;
+        }
+
+        return false;
+    }
 
     private float Size => Mathf.Max(0.05f, figure != null ? figure.lossyScale.y : transform.lossyScale.y);
 

@@ -23,6 +23,7 @@ public sealed class CharacterModelLibrary : ScriptableObject
     public List<CharacterModel> models = new List<CharacterModel>();
 
     private static CharacterModelLibrary loaded;
+    private static readonly Dictionary<string, Vector2> Sizes = new Dictionary<string, Vector2>();   // Lowest and highest point, as modelled.
 
     public static CharacterModel Find(string id)
     {
@@ -44,18 +45,42 @@ public sealed class CharacterModelLibrary : ScriptableObject
         foreach (Collider part in body.GetComponentsInChildren<Collider>()) part.enabled = false;
         foreach (Transform part in body.GetComponentsInChildren<Transform>()) part.gameObject.layer = holder.gameObject.layer;
 
-        Renderer[] renderers = body.GetComponentsInChildren<Renderer>();
-        if (renderers.Length > 0)
+        if (!Sizes.TryGetValue(id, out Vector2 size)) Sizes[id] = size = Measure(body.transform);
+        if (size.y > size.x)
         {
-            Bounds bounds = renderers[0].bounds;
-            foreach (Renderer part in renderers) bounds.Encapsulate(part.bounds);
-            float scale = height / Mathf.Max(0.1f, bounds.size.y);
+            float scale = height / (size.y - size.x);
             body.transform.localScale *= scale;
-            body.transform.position += Vector3.up * ((holder.position.y - bounds.min.y) * scale);
+            body.transform.localPosition = Vector3.down * (size.x * scale);
         }
 
         Animator animator = body.GetComponentInChildren<Animator>();
         if (animator != null && model.controller != null) animator.runtimeAnimatorController = model.controller;
         return model;
+    }
+
+    /// <summary>
+    /// Lowest and highest point of the body standing straight, as it was bound. The renderers' own bounds follow the pose the file
+    /// was saved in: the citizens were saved cowering, so they were stretched to twice their height.
+    /// </summary>
+    private static Vector2 Measure(Transform body)
+    {
+        Vector2 size = new Vector2(float.MaxValue, float.MinValue);
+        foreach (Renderer part in body.GetComponentsInChildren<Renderer>())
+        {
+            Mesh mesh = part is SkinnedMeshRenderer skin ? skin.sharedMesh : part.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+            if (mesh == null) continue;
+
+            Bounds bounds = mesh.bounds;
+            Matrix4x4 place = body.worldToLocalMatrix * part.transform.localToWorldMatrix;
+            for (int i = 0; i < 8; i++)
+            {
+                Vector3 corner = bounds.center + Vector3.Scale(bounds.extents, new Vector3((i & 1) * 2 - 1, (i & 2) - 1, (i & 4) / 2 - 1));
+                float y = place.MultiplyPoint3x4(corner).y;
+                size.x = Mathf.Min(size.x, y);
+                size.y = Mathf.Max(size.y, y);
+            }
+        }
+
+        return size;
     }
 }

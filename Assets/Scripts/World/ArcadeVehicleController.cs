@@ -741,6 +741,7 @@ public static class ProceduralCar
 
         GameObject art = UnityEngine.Object.Instantiate(prefab, root, false);
         art.transform.localPosition = Vector3.zero;
+        foreach (LODGroup own in art.GetComponentsInChildren<LODGroup>()) UnityEngine.Object.DestroyImmediate(own);   // The importer adds one; ours replaces it.
         List<Renderer>[] levels = { new List<Renderer>(), new List<Renderer>(), new List<Renderer>() };
         float front = 2.2f;
         foreach (MeshRenderer part in art.GetComponentsInChildren<MeshRenderer>())

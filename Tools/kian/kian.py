@@ -325,6 +325,9 @@ def shoot(path, target, dist, yaw, pixels, lens, samples, height=0., stop=2.8):
     sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'; sc.view_settings.exposure = .05; r.resolution_x, r.resolution_y = pixels; r.filepath = path; bpy.ops.render.render(write_still=True); print('RENDERED', path, flush=True)
 
 
+HAIR = 'd'          # The owner's choice from hair_styles.py.
+
+
 def assemble(hairs=60000):
     p = np.load(os.path.join(WORK, 'p.npy')); keep = Hd.body
     Hd.body = lambda: (p, *keep()[1:])
@@ -340,6 +343,7 @@ def assemble(hairs=60000):
 
 
 if __name__ == '__main__':
+    import hair_styles; hair_styles.wear(HAIR)
     quick = 'final' not in sys.argv; p, vt, g, eye, o = assemble(30000 if quick else 90000)
     if not quick: bpy.ops.wm.save_as_mainfile(filepath=os.path.join(WORK, 'kian_v05.blend'))
     stage(eye); glint(eye); k, n = (1, 24) if quick else (2, 48)

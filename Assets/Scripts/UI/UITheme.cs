@@ -10,20 +10,20 @@ using UnityEngine.UI;
 /// </summary>
 public static class UITheme
 {
-    // Obsidian, oxblood and aged gold. The names are roles from the first version: Lime is the main accent
-    // (deep sea glass), Gold is story and money, Metal is the frame colour (old bronze).
-    public static readonly Color Ink = new Color32(0x0a, 0x07, 0x09, 0xe2);
-    public static readonly Color InkSolid = new Color32(0x0a, 0x07, 0x09, 0xfa);
-    public static readonly Color Raised = new Color32(0x2b, 0x17, 0x18, 0xff);
-    public static readonly Color Line = new Color32(0xe3, 0xb8, 0x73, 0x2a);
-    public static readonly Color Lime = new Color32(0x2f, 0xb3, 0xa0, 0xff);
-    public static readonly Color Cyan = new Color32(0x5e, 0x8c, 0xd9, 0xff);
-    public static readonly Color Gold = new Color32(0xe3, 0xa2, 0x3f, 0xff);
-    public static readonly Color Pink = new Color32(0xd9, 0x6a, 0x72, 0xff);
-    public static readonly Color Danger = new Color32(0xdb, 0x3a, 0x3f, 0xff);
-    public static readonly Color White = new Color32(0xf2, 0xe6, 0xcf, 0xff);
-    public static readonly Color Muted = new Color32(0xac, 0x99, 0x80, 0xff);
-    public static readonly Color Metal = new Color32(0xb0, 0x88, 0x4c, 0xff);
+    // Soot, bone and old bronze. Every other colour belongs to the being he carries. The names are roles from the first
+    // version: Lime and Cyan are quiet accents, Pink is what costs or hurts, Metal is the hairline round everything.
+    public static readonly Color Ink = new Color32(0x0e, 0x0b, 0x09, 0xd8);
+    public static readonly Color InkSolid = new Color32(0x0b, 0x09, 0x08, 0xf6);
+    public static readonly Color Raised = new Color32(0x2a, 0x22, 0x1a, 0xff);
+    public static readonly Color Line = new Color32(0x8f, 0x73, 0x48, 0x46);
+    public static readonly Color Lime = new Color32(0xd9, 0xb7, 0x77, 0xff);
+    public static readonly Color Cyan = new Color32(0xb9, 0x98, 0x62, 0xff);
+    public static readonly Color Gold = new Color32(0xff, 0xe2, 0xa0, 0xff);
+    public static readonly Color Pink = new Color32(0xc2, 0x3a, 0x40, 0xff);
+    public static readonly Color Danger = new Color32(0xc4, 0x2a, 0x32, 0xff);
+    public static readonly Color White = new Color32(0xee, 0xe3, 0xd0, 0xff);
+    public static readonly Color Muted = new Color32(0xa8, 0x9a, 0x86, 0xff);
+    public static readonly Color Metal = new Color32(0x8f, 0x73, 0x48, 0xff);
 
     private static Font typeface;
     private static Sprite hex;
@@ -34,19 +34,37 @@ public static class UITheme
     private static Sprite diamond;
     private static Sprite diamondFrame;
 
-    /// <summary>Bahnschrift on Windows, otherwise Unity's built-in font.</summary>
+    /// <summary>A book face with old proportions. All of these come with Windows; elsewhere Unity's own font is used.</summary>
     public static Font Typeface
     {
         get
         {
             if (typeface != null) return typeface;
 
-            bool installed = Array.IndexOf(Font.GetOSInstalledFontNames(), "Bahnschrift") >= 0;
-            typeface = installed
-                ? Font.CreateDynamicFontFromOSFont("Bahnschrift", 32)
-                : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            return typeface;
+            string[] installed = Font.GetOSInstalledFontNames();
+            foreach (string wanted in new[] { "Marcellus", "Palatino Linotype", "Book Antiqua", "Georgia" })
+            {
+                if (Array.IndexOf(installed, wanted) >= 0) return typeface = Font.CreateDynamicFontFromOSFont(wanted, 32);
+            }
+
+            return typeface = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         }
+    }
+
+    private static readonly System.Text.RegularExpressions.Regex Shouted = new System.Text.RegularExpressions.Regex(@"(?<![#\w])[A-Z]{2,}(?!\w)");
+    private static readonly string[] Kept = { "ESC", "UI", "XP", "VIP", "LMB", "RMB", "HUD", "OK", "SP" };
+
+    /// <summary>The interface speaks quietly: words in capitals become words with one capital. Key names stay.</summary>
+    public static string Calm(string text)
+    {
+        return string.IsNullOrEmpty(text)
+            ? text
+            : Shouted.Replace(text, m => Array.IndexOf(Kept, m.Value) >= 0 ? m.Value : m.Value[0] + m.Value.Substring(1).ToLowerInvariant());
+    }
+
+    public static void CalmAll(Transform root)
+    {
+        foreach (Text text in root.GetComponentsInChildren<Text>(true)) text.text = Calm(text.text);
     }
 
     // ---------------------------------------------------------------- Shapes
@@ -233,29 +251,23 @@ public static class UITheme
         return image;
     }
 
-    /// <summary>Dark glass panel with a hairline edge.</summary>
-    public static Image Card(Transform parent, Color fill)
+    /// <summary>A dark plate with a bronze hairline.</summary>
+    public static Image Card(Transform parent, Color fill, bool edge = true)
     {
-        Image back = Box(parent, Panel, fill);
-        Stretch(Box(back.transform, Frame, Metal * new Color(1f, 1f, 1f, 0.85f)));
-        Corner(back.transform, new Vector2(0f, 1f), Gold);
+        Image back = Box(parent, Panel, Color.white);
+        back.gameObject.AddComponent<UIGradient>().Set(fill, new Color(fill.r * 2.1f, fill.g * 2f, fill.b * 1.8f, fill.a), true);
+        if (edge) Stretch(Box(back.transform, Frame, Metal * new Color(1f, 1f, 1f, 0.7f)));
         return back;
     }
 
-    /// <summary>A short glint of light running out from one corner.</summary>
-    private static void Corner(Transform parent, Vector2 anchor, Color colour)
+    /// <summary>The square on its point that marks everything here: ranks, places, switches.</summary>
+    public static Image Lozenge(Transform parent, float x, float y, float size, bool lit, Color light)
     {
-        for (int i = 0; i < 2; i++)
-        {
-            Image glint = UIArt.Light(parent, UIArt.Comet, colour);
-            RectTransform rect = glint.rectTransform;
-            rect.anchorMin = rect.anchorMax = anchor;
-            rect.pivot = new Vector2(1f, 0.5f);
-            rect.sizeDelta = new Vector2(i == 0 ? 70f : 30f, 7f);
-            // The bright head sits in the top-left corner; the tails run right and down, like light from a lamp.
-            float angle = i == 0 ? 180f : 90f;
-            rect.localRotation = Quaternion.Euler(0f, 0f, angle);
-        }
+        if (lit) At(UIArt.Light(parent, UIArt.Glow, light * new Color(1f, 1f, 1f, 0.75f)), x, y, size * 2.6f, size * 2.6f);
+        Image body = Box(parent, Diamond, lit ? light : InkSolid);
+        At(body, x, y, size, size);
+        Stretch(Box(body.transform, DiamondFrame, lit ? Color.Lerp(light, Gold, 0.7f) : Cyan));
+        return body;
     }
 
     public static Text Label(Transform parent, string value, int size, Color color,
@@ -270,8 +282,8 @@ public static class UITheme
         text.horizontalOverflow = HorizontalWrapMode.Overflow;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
-        text.text = value;
-        if (tracking > 0f) text.gameObject.AddComponent<UITracking>().spacing = tracking;
+        text.text = Calm(value);
+        if (tracking > 0f) text.gameObject.AddComponent<UITracking>().spacing = tracking * 0.2f;   // Letters of a book face stand close.
         return text;
     }
 
@@ -291,7 +303,7 @@ public static class UITheme
         button.targetGraphic = highlight;
 
         ColorBlock colors = button.colors;
-        colors.normalColor = new Color(1f, 1f, 1f, 0.45f);
+        colors.normalColor = new Color(1f, 1f, 1f, 0.72f);
         colors.selectedColor = colors.normalColor;
         colors.highlightedColor = Color.white;
         colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
@@ -314,23 +326,24 @@ public static class UITheme
     {
         Image face = Box(parent, Panel, Color.white);
         At(face, x, y, width, height);
-        Color foot = Color.Lerp(Raised, Color.black, 0.55f);
-        face.gameObject.AddComponent<UIGradient>().Set(foot, Color.Lerp(Raised, accent, 0.28f), true);
-        Image edge = Box(face.transform, Frame, accent);
+        face.gameObject.AddComponent<UIGradient>().Set(new Color32(0x14, 0x10, 0x0d, 0xff), new Color32(0x2a, 0x22, 0x1a, 0xff), true);
+        Image edge = Box(face.transform, Frame, Color.Lerp(Metal, accent, 0.6f));
         Stretch(edge);
-        Stretch(Label(face.transform, label, fontSize, White, TextAnchor.MiddleCenter, 2f));
+        Stretch(Label(face.transform, label, fontSize, Color.Lerp(White, accent, 0.18f), TextAnchor.MiddleCenter));
         return Clickable(face, edge, onClick);
     }
 
     public static void MakeSwitch(Transform parent, float x, float y, bool value, Action<bool> onChanged)
     {
-        Image track = Box(parent, Panel, value ? Lime : Raised);
-        At(track, x, y, 56f, 28f);
-        Image knob = Box(track.transform, Panel, value ? InkSolid : Muted);
-        At(knob, 0f, 0f, 24f, 20f);
+        Image track = Box(parent, null, value ? UISwitch.OnBack : UISwitch.OffBack);
+        At(track, x, y, 54f, 16f);
+        Image rim = Box(track.transform, Frame, Metal);
+        Stretch(rim, -1f);
+        Image knob = Box(track.transform, Diamond, value ? Gold : Metal);
+        At(knob, 0f, 0f, 27f, 27f);
 
         UISwitch toggle = track.gameObject.AddComponent<UISwitch>();
-        toggle.Bind(track, knob, value);
+        toggle.Bind(track, knob, rim, value);
 
         bool state = value;
         track.raycastTarget = true;

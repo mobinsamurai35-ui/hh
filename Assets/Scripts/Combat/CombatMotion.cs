@@ -36,6 +36,12 @@ public sealed class CombatMotion : MonoBehaviour
     private static readonly int Hit = Animator.StringToHash("Hit");
     private static readonly int Death = Animator.StringToHash("Death");
     private static readonly int Heavy = Animator.StringToHash("Heavy");
+    private static readonly int Stance = Animator.StringToHash("Stance");            // The same, with the weapon still in hand.
+    private static readonly int WalkArmed = Animator.StringToHash("WalkArmed");
+    private static readonly int RunArmed = Animator.StringToHash("RunArmed");
+    private static readonly int DodgeArmed = Animator.StringToHash("DodgeArmed");
+    private static readonly int HitArmed = Animator.StringToHash("HitArmed");
+    private const float StaysArmed = 5f;
     private static readonly int[] Swings =
     {
         Animator.StringToHash("Attack1"), Animator.StringToHash("Attack2"), Animator.StringToHash("Attack3")
@@ -48,6 +54,9 @@ public sealed class CombatMotion : MonoBehaviour
     private MotionPhase phase;
     private int playing;
     private float nextLook;
+    private float armedUntil;
+    private float stepped;       // Where the body stood on the path of this blow at the last frame.
+    private float owed;
 
     private Vector3 lastPosition;
     private Vector3 velocity;
@@ -67,6 +76,24 @@ public sealed class CombatMotion : MonoBehaviour
         return motion;
     }
 
+    /// <summary>True when this body has blows with a path of their own.</summary>
+    public bool HasSteps => animator != null && strideSync != null && strideSync.blows.Length > 0;
+
+    /// <summary>
+    /// Metres the running blow moves the body since the last call. False for models whose blows have no path:
+    /// the fighter then uses its own lunge. Walking the body along the path is what keeps the feet from sliding.
+    /// </summary>
+    public bool TakeStep(out float metres)
+    {
+        metres = owed;
+        owed = 0f;
+        return HasSteps;
+    }
+
+    private bool Armed => Time.time < armedUntil;
+
+    private int Either(int armed, int plain) => Armed && animator.HasState(0, armed) ? armed : plain;
+
     private void Start()
     {
         source = GetComponent<IMotionSource>();
@@ -85,6 +112,13 @@ public sealed class CombatMotion : MonoBehaviour
         {
             phase = source.Phase;
             playing = 0;
+            if (phase == MotionPhase.Windup)
+            {
+                stepped = 0f;
+                owed = 0f;
+            }
+
+            if (phase == MotionPhase.Windup || phase == MotionPhase.Hit) armedUntil = Time.time + StaysArmed;
             RaiseEffects();
         }
 
@@ -109,7 +143,9 @@ public sealed class CombatMotion : MonoBehaviour
         }
 
         if (animator != null) DriveAnimator();
-        Pose(delta, animator != null ? 0.3f * strength : strength);
+        bool onPath = strideSync != null && strideSync.blows.Length > 0 &&
+                      (phase == MotionPhase.Windup || phase == MotionPhase.Strike || phase == MotionPhase.Recover);
+        Pose(delta, animator == null ? strength : onPath ? 0f : 0.3f * strength);   // Turning a body with planted feet would drag them.
     }
 
     private void Measure(float delta)
@@ -148,15 +184,16 @@ public sealed class CombatMotion : MonoBehaviour
             case MotionPhase.Recover:
                 Scrub(Mathf.Lerp(hitMoment + 0.12f, 0.98f, Mathf.SmoothStep(0f, 1f, source.PhaseProgress)));
                 break;
-            case MotionPhase.Dodge: Fade(Dodge, 0.06f); break;
+            case MotionPhase.Dodge: Fade(Either(DodgeArmed, Dodge), 0.06f); break;
             case MotionPhase.Guard: Fade(Guard, 0.1f); break;
-            case MotionPhase.Hit: Fade(Hit, 0.05f); break;
+            case MotionPhase.Hit: Fade(Either(HitArmed, Hit), 0.05f); break;
             case MotionPhase.Dead: Fade(Death, 0.1f); break;
             default:
                 float speed = smoothVelocity.magnitude;
                 bool moving = speed > 0.4f;
                 bool running = moving && (strideSync != null ? strideSync.Runs(speed) : speed > 5.5f);
-                Fade(running ? Run : moving ? Walk : Idle, 0.18f);
+                int gait = running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
+                Fade(gait, Armed ? 0.18f : 0.32f);
                 animator.speed = moving && strideSync != null ? strideSync.Pace(speed, running) : 1f;
                 break;
         }
@@ -186,6 +223,12 @@ public sealed class CombatMotion : MonoBehaviour
 
         if (state != playing) blend.Begin(0.13f);   // Out of whatever the body was doing, never a jump.
         animator.Play(state, 0, time);
+        if (strideSync != null && strideSync.TryGetTravel(state, time, out float gone))
+        {
+            owed += gone - stepped;
+            stepped = gone;
+        }
+
         playing = state;
     }
 

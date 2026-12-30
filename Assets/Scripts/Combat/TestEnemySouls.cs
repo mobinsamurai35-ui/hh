@@ -111,6 +111,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     public Color MotionColor => profile != null ? profile.Color : new Color(1f, 0.6f, 0.3f);
 
     private EnemyProfile profile;
+    private CombatMotion motion;
     private Animator model;
     private float windup = 0.65f;
     private float hold;
@@ -217,7 +218,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         poise = maxPoise;
         spawnPosition = transform.position;
         spawnRotation = transform.rotation;
-        CombatMotion.Attach(gameObject, dressed != null ? dressed.hitMoment : 0.42f);
+        motion = CombatMotion.Attach(gameObject, dressed != null ? dressed.hitMoment : 0.42f);
     }
 
     private void Start()
@@ -279,7 +280,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                 break;
 
             case EnemyState.Attack:
-                if (distance > 1.2f) velocity = transform.forward * (attack.lunge / attack.active);
+                if (!motion.HasSteps && distance > 1.2f) velocity = transform.forward * (attack.lunge / attack.active);
                 TryHitPlayer();
                 // A parry inside TryHitPlayer may have already staggered us.
                 if (state == EnemyState.Attack && stateTime >= attack.active) Enter(EnemyState.Recovery);
@@ -314,6 +315,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                 break;
         }
 
+        bool swinging = state == EnemyState.Windup || state == EnemyState.Attack || state == EnemyState.Recovery;
+        if (swinging && motion.TakeStep(out float metres) && (metres < 0f || distance > 1.2f)) velocity = transform.forward * (metres / Mathf.Max(0.0001f, dt));
         Move(velocity, dt);
         UpdateFeedback();
     }
@@ -560,33 +563,28 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
 
     private void UpdateFeedback()
     {
+        // It has one light, and that light says everything: it swells before a blow, whitens for the parry, gutters when it
+        // staggers. The body itself only warms for an instant where it is struck; it never turns into a coloured shape.
         bool flashing = Time.unscaledTime < flashUntil;
         bool winding = state == EnemyState.Windup;
-        Color glow = Color.black;
+        bool staggered = state == EnemyState.Stagger;
+        float progress = winding ? Mathf.Clamp01(stateTime / windup) : 0f;
+        bool finalBeat = winding && windup - stateTime <= 0.16f;   // The parry cue.
+        float swell = winding ? (finalBeat ? 5f : Mathf.Lerp(1f, 3f, progress)) : staggered ? 0.35f + 0.25f * Mathf.Sin(stateTime * 23f) : 1f;
 
         telegraphLight.enabled = winding;
         if (winding)
         {
-            float progress = Mathf.Clamp01(stateTime / windup);
-            bool finalBeat = windup - stateTime <= 0.16f; // the parry cue
-            Color tint = finalBeat ? Color.white : attack.telegraph;
-            float pulse = 0.75f + 0.25f * Mathf.Sin(stateTime * 18f);
-            glow = tint * (finalBeat ? 0.9f : Mathf.Lerp(0.1f, 0.5f, progress) * pulse);
-            telegraphLight.color = tint;
-            telegraphLight.intensity = finalBeat ? 10f : Mathf.Lerp(1f, 6f, progress);
-        }
-        else if (state == EnemyState.Stagger)
-        {
-            float pulse = 0.6f + 0.4f * Mathf.Sin(stateTime * 7f);
-            glow = new Color(0.12f, 0.2f, 0.55f) * pulse;
+            telegraphLight.color = finalBeat ? Color.white : attack.telegraph;
+            telegraphLight.intensity = finalBeat ? 5f : Mathf.Lerp(0.5f, 3f, progress);
         }
 
-        if (flashing) glow = Color.white * 0.8f;
-
-        bool active = flashing || winding || state == EnemyState.Stagger;
+        bool active = flashing || winding || staggered;
         if (!active && !glowing) return;
         glowing = active;
 
+        Color struck = flashing ? new Color(0.16f, 0.10f, 0.055f) : Color.black;
+        Color heat = attack != null && winding ? attack.telegraph * (finalBeat ? 0.35f : 0.12f * progress) : Color.black;
         foreach (GlowSlot slot in glowSlots)
         {
             if (!active)
@@ -594,7 +592,9 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                 slot.Renderer.SetPropertyBlock(null, slot.Index);
                 continue;
             }
-            block.SetColor(EmissionId, slot.BaseEmission + glow);
+
+            bool light = slot.BaseEmission.maxColorComponent > 0.01f;
+            block.SetColor(EmissionId, light ? slot.BaseEmission * swell : struck + (dressed == null ? heat : Color.black));
             slot.Renderer.SetPropertyBlock(block, slot.Index);
         }
     }

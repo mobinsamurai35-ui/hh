@@ -239,6 +239,12 @@ public static class FightStyles
     private static StrikeData Swing(float startup, float active, float recovery, float damage, float poise,
         float knockback, float range, float lunge, bool heavy = false)
     {
+        // Weight is time: a coil you can see, a beat, then the blow. The numbers above only rank the styles.
+        startup = 0.16f + startup * 1.15f;
+        active = Mathf.Max(0.12f, active * 1.15f);
+        recovery = 0.10f + recovery * 1.25f;
+        damage *= 1.45f;
+        poise *= 1.35f;
         return new StrikeData(startup, active, recovery, damage, poise, knockback, range, lunge, heavy);
     }
 }
