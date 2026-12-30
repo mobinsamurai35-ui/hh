@@ -50,3 +50,7 @@ Web/play/world/
 # The owner's own voice
 /Assets/Resources/Voice/fa/
 /Assets/Resources/Voice/fa.meta
+
+# Made on the PC by Lamplit > Make Light Meshes: 143 MB, from the packs' own models
+/Assets/Generated/LightMeshes.asset*
+/Assets/Resources/LightMeshes.asset*

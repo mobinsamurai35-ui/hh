@@ -642,29 +642,38 @@ public sealed class WorldUI : MonoBehaviour
 
     // ---------------------------------------------------------------- Toasts and layout
 
+    private readonly Queue<string> waiting = new Queue<string>();
+
+    /// <summary>How many fit above the line where the name of a place appears. Two on a wide window, four on a full screen.</summary>
+    private int Room => Mathf.Clamp(Mathf.FloorToInt((((RectTransform)canvas.transform).rect.height * 0.5f - 332f) / 52f), 1, 4);
+
     private void Say(string message)
     {
         if (!UISettings.IsVisible(UIElement.Notifications)) return;
 
-        if (toasts.Count >= 4)
+        if (toasts.Count >= Room)
         {
-            Destroy(toasts[0].Group.gameObject);
-            toasts.RemoveAt(0);
+            waiting.Enqueue(message);       // Nothing is thrown away: it comes when there is room.
+            return;
         }
 
+        UnityEngine.Profiling.Profiler.BeginSample("Notice");
         Text label = CreateCard(new Vector2(0.5f, 1f), Vector2.zero, new Vector2(560f, 44f), out GameObject card);
         label.alignment = TextAnchor.MiddleCenter;
         label.text = UITheme.Calm(message);
         card.transform.SetParent(toastRoot.transform, false);
         toasts.Add(new Toast { Group = card.AddComponent<CanvasGroup>() });
+        UnityEngine.Profiling.Profiler.EndSample();
     }
 
     private void AnimateToasts()
     {
+        if (waiting.Count > 0 && toasts.Count < Room) Say(waiting.Dequeue());
+
         for (int i = toasts.Count - 1; i >= 0; i--)
         {
             Toast toast = toasts[i];
-            toast.Age += Time.unscaledDeltaTime;
+            toast.Age += Time.unscaledDeltaTime * (1f + Mathf.Min(waiting.Count, 4) * 0.35f);
             toast.Group.alpha = Mathf.Min(1f, toast.Age * 6f) * Mathf.Clamp01((4f - toast.Age) * 2f);
             RectTransform rect = (RectTransform)toast.Group.transform;
             Vector2 goal = new Vector2(0f, -112f - (toasts.Count - 1 - i) * 52f);

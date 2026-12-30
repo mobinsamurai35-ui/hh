@@ -26,7 +26,10 @@ public class Shader{public static int PropertyToID(string s)=>0;}public class Te
 public enum TextureFormat{RGBA32}public enum TextureWrapMode{Clamp,Repeat}
 public class Texture2D:Texture{public Texture2D(int a,int b,TextureFormat f,bool m,bool d){w=a;h=b;}public Texture2D(){} public int w,h;public Color32[] px;public TextureWrapMode wrapMode;public int anisoLevel;public Texture2D(int a,int b,TextureFormat f,bool m){w=a;h=b;}public void SetPixels32(Color32[] p)=>px=p;public void Apply(bool a,bool b){}}
 public enum MeshTopology{Triangles}
-public class Mesh:Object{public int[] triangles=>tris[0].ToArray();public Color[] colors=Array.Empty<Color>();public void SetColors(List<Color> c)=>colors=c.ToArray();public Rendering.IndexFormat indexFormat;public Vector3[] vertices=Array.Empty<Vector3>(),normals=Array.Empty<Vector3>();public Vector2[] uv=Array.Empty<Vector2>();public List<int[]> tris=new(){Array.Empty<int>()};public Bounds bounds;public bool isReadable=true;
+public class Mesh:Object{
+        public int lodCount => 1;
+        public void UploadMeshData(bool last) { }
+public int[] triangles=>tris[0].ToArray();public Color[] colors=Array.Empty<Color>();public void SetColors(List<Color> c)=>colors=c.ToArray();public Rendering.IndexFormat indexFormat;public Vector3[] vertices=Array.Empty<Vector3>(),normals=Array.Empty<Vector3>();public Vector2[] uv=Array.Empty<Vector2>();public List<int[]> tris=new(){Array.Empty<int>()};public Bounds bounds;public bool isReadable=true;
  public int subMeshCount{get=>tris.Count;set{while(tris.Count<value)tris.Add(Array.Empty<int>());}}
  public void SetVertices(List<Vector3> v)=>vertices=v.ToArray();public void SetNormals(List<Vector3> v)=>normals=v.ToArray();public void SetUVs(int c,List<Vector2> v)=>uv=v.ToArray();public void SetTriangles(List<int> t,int s)=>tris[s]=t.ToArray();public int[] GetTriangles(int s)=>tris[s];public MeshTopology GetTopology(int s)=>default;public uint GetIndexCount(int s)=>(uint)tris[s].Length;
  public void RecalculateNormals(){}public void RecalculateTangents(){}public void RecalculateBounds(){if(vertices.Length==0)return;var a=new Vector3(vertices.Min(v=>v.x),vertices.Min(v=>v.y),vertices.Min(v=>v.z));var b=new Vector3(vertices.Max(v=>v.x),vertices.Max(v=>v.y),vertices.Max(v=>v.z));bounds=new Bounds{min=a,size=b-a,center=(a+b)*.5f};}}

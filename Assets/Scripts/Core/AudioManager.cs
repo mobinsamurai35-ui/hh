@@ -87,6 +87,13 @@ public sealed class AudioManager : MonoBehaviour
         if (string.IsNullOrEmpty(key)) return null;
         if (lookup.TryGetValue(key, out NamedClip entry)) return entry;
 
+        UnityEngine.Profiling.Profiler.BeginSample("Sound read too late: " + key);
+        try { return Fetch(key); }
+        finally { UnityEngine.Profiling.Profiler.EndSample(); }
+    }
+
+    private NamedClip Fetch(string key)
+    {
         // Cache misses too, so a missing file is only searched once. A recording under the plain name wins over the takes made for the game.
         AudioClip clip = Resources.Load<AudioClip>("Audio/" + key);
         if (clip == null && Foley.ContainsKey(key.Split('#')[0])) clip = Resources.Load<AudioClip>("Audio/Sfx/" + (key.Contains('#') ? key.Replace('#', '_') : key + "_0"));
@@ -97,7 +104,7 @@ public sealed class AudioManager : MonoBehaviour
         }
 
         if (clip == null) clip = SoundForge.Clip(key);
-        entry = clip != null ? new NamedClip { key = key, clip = clip } : null;
+        NamedClip entry = clip != null ? new NamedClip { key = key, clip = clip } : null;
         lookup[key] = entry;
         return entry;
     }
@@ -163,17 +170,24 @@ public sealed class AudioManager : MonoBehaviour
     private async void Rehearse()
     {
         List<string> names = new List<string>();
-        foreach (KeyValuePair<string, int> ready in Foley)          // Ready before the first blow needs them.
+        // Ready before the first blow needs them, and read beside the game: on a slow disk one sound read at the moment it is heard stops
+        // the picture for three frames.
+        List<(string key, ResourceRequest file)> reading = new List<(string, ResourceRequest)>();
+        foreach (KeyValuePair<string, int> ready in Foley)
         {
-            for (int i = 0; i < ready.Value; i++) Find(i == 0 ? ready.Key : ready.Key + "#" + i);
-            await System.Threading.Tasks.Task.Yield();
+            for (int i = 0; i < ready.Value; i++) reading.Add((i == 0 ? ready.Key : ready.Key + "#" + i, Resources.LoadAsync<AudioClip>("Audio/Sfx/" + ready.Key + "_" + i)));
+            if (reading.Count < 24) continue;
+            await Shelve(reading);
             if (this == null) return;
         }
+
+        await Shelve(reading);
+        if (this == null) return;
 
         foreach (string key in SoundForge.Names)
         {
             if (Foley.ContainsKey(key)) continue;
-            for (int i = 0; i < SoundForge.Takes(key) && SoundForge.Takes(key) > 1; i++) names.Add(i == 0 ? key : key + "#" + i);
+            for (int i = 0; i < SoundForge.Takes(key) && !SoundForge.IsMusic(key); i++) names.Add(i == 0 ? key : key + "#" + i);
         }
 
         foreach (string name in names)
@@ -185,6 +199,21 @@ public sealed class AudioManager : MonoBehaviour
             if (this == null) return;
             if (!lookup.ContainsKey(name)) lookup[name] = new NamedClip { key = name, clip = SoundForge.Clip(name, sound) };
         }
+    }
+
+    private async System.Threading.Tasks.Task Shelve(List<(string key, ResourceRequest file)> reading)
+    {
+        foreach ((string key, ResourceRequest file) in reading)
+        {
+            while (!file.isDone) await System.Threading.Tasks.Task.Yield();
+            if (this == null) return;
+            if (!(file.asset is AudioClip clip)) continue;
+
+            clip.LoadAudioData();
+            if (!lookup.TryGetValue(key, out NamedClip there) || there == null) lookup[key] = new NamedClip { key = key, clip = clip };
+        }
+
+        reading.Clear();
     }
 
     public void PlaySfx(string key, float volume = 1f)

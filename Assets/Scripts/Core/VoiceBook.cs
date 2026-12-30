@@ -96,6 +96,7 @@ public sealed class VoiceBook : MonoBehaviour
     private void Awake()
     {
         Instance = this;
+        StartCoroutine(ReadAhead());
         his = Mouth("Kian");
         theirs = Mouth("Others");
         muffle = theirs.gameObject.AddComponent<AudioLowPassFilter>();
@@ -144,20 +145,35 @@ public sealed class VoiceBook : MonoBehaviour
     public static readonly List<string> Spoken = new List<string>();
 #endif
 
+    /// <summary>The recordings are read beside the game while it starts. One read at the moment it is spoken would stop the picture.</summary>
+    private System.Collections.IEnumerator ReadAhead()
+    {
+        yield return new WaitForSeconds(2f);
+        if (lines == null) Read();
+        foreach (Line line in new List<Line>(lines))
+        {
+            List<AudioClip> found = new List<AudioClip>();
+            for (int i = 1; i <= 8; i++)
+            {
+                ResourceRequest file = Resources.LoadAsync<AudioClip>("Voice/fa/" + line.Id + "_" + i);
+                yield return file;
+                if (!(file.asset is AudioClip clip)) break;
+
+                clip.LoadAudioData();
+                found.Add(clip);
+            }
+
+            takes[line.Id] = found.ToArray();       // Nothing recorded is an answer too: nobody asks the disk again.
+        }
+    }
+
     private AudioClip[] Recorded(Line line)
     {
 #if UNITY_EDITOR
         if (Pretend != null) return new[] { Pretend, Pretend };
 #endif
-        if (takes.TryGetValue(line.Id, out AudioClip[] known)) return known;
-        List<AudioClip> found = new List<AudioClip>();
-        for (int i = 1; i <= 8; i++)
-        {
-            AudioClip clip = Resources.Load<AudioClip>("Voice/fa/" + line.Id + "_" + i);
-            if (clip != null) found.Add(clip);
-        }
-
-        return takes[line.Id] = found.ToArray();
+        // Never read from the disk here. Asking for a line that nobody has recorded cost up to 26 ms, in the middle of a fight.
+        return takes.TryGetValue(line.Id, out AudioClip[] known) ? known : Array.Empty<AudioClip>();
     }
 
     /// <summary>'rest' keeps the same line from coming again for so many seconds.</summary>

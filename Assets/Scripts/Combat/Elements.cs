@@ -6,10 +6,11 @@ using UnityEngine.Rendering;
 /// What every being's power is made of: soot and flame, sailcloth thread, reef, burnt pages, metal that has not cooled, clear splinters,
 /// falling moons, the dark itself, and the arc lamp's spark. Each has its own thing that flies, line, mark on the ground, pieces that
 /// come off it and weight in the air. LampElement.shader draws them; here they are placed, moved and let go.
+/// All of it is show. Reach, damage and cost belong to the abilities: nothing here may change who is hit or how hard.
 /// </summary>
 public sealed class Elements : MonoBehaviour
 {
-    private enum Shape { Flying, Line, Ground, Shell, Lens }
+    private enum Shape { Flying, Line, Ground, Shell, Lens, Tall }
 
     /// <summary>The pieces that come off: how many, how they fall, how long they stay.</summary>
     private struct Matter
@@ -49,6 +50,8 @@ public sealed class Elements : MonoBehaviour
         public Transform Rides;
         public Light Lamp;                        // What flies lights up what it passes.
         public Vector3 Offset;
+        public Vector3 Home;                      // Solid things come up out of the ground to here...
+        public float High, Floats;                // ...from this far below, and some never stop rising.
         public bool Free = true;
     }
 
@@ -62,6 +65,21 @@ public sealed class Elements : MonoBehaviour
     private int nextLamp;
     private Shader shader;
     private Mesh quad, flat, ball;
+    private Shader solid;
+    private readonly List<Piece> spires = new List<Piece>();
+    private readonly Mesh[][] stones = new Mesh[3][];          // Crystal, horn, slab; four of each.
+    private ParticleSystem rubble;
+
+    /// <summary>What comes a moment later, so that a power runs outward instead of being there all at once.</summary>
+    private struct Due
+    {
+        public float At, Half, Tall, Seconds;
+        public FxStyle Style;
+        public Vector3 Spot, Out;
+        public bool Solid;
+    }
+
+    private readonly List<Due> due = new List<Due>();
 
     private static Elements Kit
     {
@@ -92,7 +110,15 @@ public sealed class Elements : MonoBehaviour
         soot = Bits("Soot", Picture(5), false);
         ParticleSystem.SizeOverLifetimeModule grow = soot.sizeOverLifetime;
         grow.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.EaseInOut(0f, 0.3f, 1f, 1f));
-        lamps = new Light[4];
+        solid = Resources.Load<Shader>("LampSpire");
+        for (int kind = 0; kind < 3; kind++)
+        {
+            stones[kind] = new Mesh[4];
+            for (int i = 0; i < 4; i++) stones[kind][i] = SpireMeshes.Make(kind, i, owned);
+        }
+
+        rubble = Rubble();
+        lamps = new Light[8];
         lampPower = new float[lamps.Length];
         for (int i = 0; i < lamps.Length; i++)
         {
@@ -117,9 +143,16 @@ public sealed class Elements : MonoBehaviour
         foreach (Piece piece in rehearsal) piece.Root.transform.SetPositionAndRotation(eye.position + eye.forward * 3f, eye.rotation);
         if (rehearsal.Count == 0)
         {
-            for (int i = 0; i < 5; i++)
+            // The loose pieces too: the card builds each way of drawing at first sight, and that once stopped a fight for a fifth of a second.
+            ParticleSystem.EmitParams speck = new ParticleSystem.EmitParams { position = eye.position + eye.forward * 3f, startSize = 0.002f, startLifetime = 0.4f, velocity = Vector3.zero };
+            foreach (ParticleSystem bits in litBits) bits.Emit(speck, 1);
+            foreach (ParticleSystem bits in darkBits) bits.Emit(speck, 1);
+            soot.Emit(speck, 1);
+            rubble.Emit(speck, 1);
+            CombatVfxKit.Rehearse(speck);
+            for (int i = 0; i < 7; i++)
             {
-                Piece piece = Take(UIFormStyles.For("flicker"), (Shape)i, i == 3 ? ball : quad);
+                Piece piece = i == 6 ? Solid(UIFormStyles.For("flicker"), 0) : Take(UIFormStyles.For("flicker"), (Shape)i, i == 3 ? ball : quad);
                 if (piece == null) return;
                 piece.Long = float.PositiveInfinity;
                 piece.Root.transform.localScale = Vector3.one * 0.002f;
@@ -142,6 +175,8 @@ public sealed class Elements : MonoBehaviour
             if (piece.Own != null) Destroy(piece.Own);
             Destroy(piece.Paint);
         }
+
+        foreach (Piece piece in spires) Destroy(piece.Paint);
     }
 
     // ---------------------------------------------------------------- What the abilities call
@@ -150,9 +185,25 @@ public sealed class Elements : MonoBehaviour
     public static void Throw(FxStyle style, Vector3 from, Vector3 way, float size)
     {
         Elements kit = Kit;
-        kit.Scatter(style, from, way * 3f, 0.25f * size, Mathf.RoundToInt(8 * size), 0.5f);
-        kit.Smoke(style, from, 0.4f * size, 2);
-        kit.Shine(style, from, 1.3f * size, 5f);
+        kit.Scatter(style, from, way * 7f, 0.3f * size, Mathf.RoundToInt(26 * size), 0.9f);
+        kit.Smoke(style, from, 0.7f * size, 5);
+        kit.Shine(style, from, 3.2f * size, 9f);
+        kit.Bend(style, from + way * 0.4f, 1.5f * size, 0.22f);
+        if (size < 0.8f || !kit.Ground(from, 2.6f, out Vector3 floor, out Vector3 normal)) return;
+
+        // The road feels it too: it opens behind him and to both sides, never between him and what he aims at.
+        kit.Mark(style, floor, normal, 1.7f * size, 1.6f);
+        float back = Mathf.Atan2(-way.x, -way.z);
+        for (int i = -2; i <= 2; i++)
+        {
+            float angle = back + i * 0.62f + Random.Range(-0.15f, 0.15f);
+            Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            kit.Later(style, floor + out_ * (1.15f * size), out_, Random.Range(1.3f, 2.1f) * size, 0.6f, Mathf.Abs(i) * 0.03f, false);
+            if (i % 2 != 0) kit.Later(style, floor + out_ * (1.35f * size), out_, Random.Range(0.7f, 1.2f) * size, 1.1f, 0.04f, true);
+        }
+
+        kit.Break(floor, 1.2f * size, 7);
+        Kick(from, 0.05f * size, 0.18f);
     }
 
     /// <summary>Dresses something that flies. It lies along the forward of what it rides on. Call Drop when it is over.</summary>
@@ -160,6 +211,7 @@ public sealed class Elements : MonoBehaviour
     {
         Piece piece = Kit.Take(style, Shape.Flying, Kit.quad);
         if (piece == null) return null;
+        if (rides != null) size *= 2.5f;          // Seen larger than it strikes. A letter in the air keeps its size.
         piece.Rides = rides;
         piece.Long = float.PositiveInfinity;
         piece.Size = size;
@@ -175,8 +227,8 @@ public sealed class Elements : MonoBehaviour
 
         piece.Lamp.enabled = true;
         piece.Lamp.color = Color.Lerp(style.Bright, style.Accent, 0.25f);
-        piece.Lamp.range = 3.5f + size * 3f;
-        piece.Lamp.intensity = style.Element == ForgeElement.Night ? 0.5f : 1.5f;
+        piece.Lamp.range = 5f + size * 3.5f;
+        piece.Lamp.intensity = style.Element == ForgeElement.Night ? 0.8f : 2.6f;
         return piece;
     }
 
@@ -185,15 +237,27 @@ public sealed class Elements : MonoBehaviour
         if (flying is Piece piece) piece.Free = Hide(piece);
     }
 
-    /// <summary>What a flying thing sheds behind it, called every frame.</summary>
+    /// <summary>What a flying thing sheds behind it, called every frame. The ground it passes over breaks open after it.</summary>
     public static void Shed(FxStyle style, Vector3 at, Vector3 speed, float size, float delta, ref float owed)
     {
-        owed += delta * 46f;
+        const float Stride = 1.5f;
+        Vector3 along = speed.normalized;
+        float here = Vector3.Dot(at, along) / Stride, step = Mathf.Floor(here);
+        if (speed.sqrMagnitude > 9f && step != Mathf.Floor(here - speed.magnitude * delta / Stride) && Kit.Ground(at, 3.2f, out Vector3 floor, out Vector3 _))
+        {
+            float side = (int)step % 2 == 0 ? 1f : -1f;
+            Vector3 out_ = Vector3.Cross(Vector3.up, along).normalized * side;
+            Kit.Later(style, floor + out_ * Random.Range(0.25f, 0.8f), out_, Random.Range(1.2f, 2.3f), 0.75f, 0.05f, false);
+            Kit.Later(style, floor - out_ * Random.Range(0.4f, 0.9f), -out_, Random.Range(0.5f, 1.1f), 1.2f, 0.07f, true);
+            if (side > 0f) Kit.Break(floor, 0.6f, 3);
+        }
+
+        owed += delta * 95f;
         for (; owed >= 1f; owed -= 1f)
         {
-            Vector3 spot = at - speed * (delta * Random.value) + Random.insideUnitSphere * (0.35f * size);
-            if (Random.value < 0.55f * Of[(int)style.Element].Soot) Kit.Smoke(style, spot, 0.45f * size, 1);
-            else Kit.Scatter(style, spot, speed * 0.12f, 0.1f * size, 1, 0.35f);
+            Vector3 spot = at - speed * (delta * Random.value) + Random.insideUnitSphere * (0.5f * size);
+            if (Random.value < 0.55f * Of[(int)style.Element].Soot) Kit.Smoke(style, spot, 0.8f * size, 1);
+            else Kit.Scatter(style, spot, speed * 0.12f, 0.1f * size, 1, 0.5f);
         }
     }
 
@@ -203,11 +267,28 @@ public sealed class Elements : MonoBehaviour
         Elements kit = Kit;
         Matter matter = Of[(int)style.Element];
         float size = Mathf.Clamp(radius, 0.35f, 9f), force = Mathf.Sqrt(size);
-        kit.Scatter(style, point, way * 1.5f, 0.3f * size, Mathf.RoundToInt(Mathf.Lerp(16f, 70f, size / 8f)), force);
-        kit.Smoke(style, point, 0.8f * size, Mathf.RoundToInt(3 + 3 * size));
-        kit.Shine(style, point + Vector3.up * 0.4f, 1.6f + 0.9f * force, 3.5f + size);
-        if (size > 1.2f) kit.Bend(style, point, size * 1.15f, 0.34f);
-        if (kit.Ground(point, 2.4f, out Vector3 floor, out Vector3 normal)) kit.Mark(style, floor, normal, size * 1.15f, 1.6f + 0.5f * size);
+        kit.Scatter(style, point, way * 2.5f + Vector3.up * 2f, 0.3f * size, Mathf.RoundToInt(Mathf.Lerp(46f, 150f, size / 8f)), force * 1.35f);
+        kit.Smoke(style, point, 1.2f * size, Mathf.RoundToInt(5 + 4 * size));
+        kit.Shine(style, point + Vector3.up * 0.6f, 3.4f + 1.6f * force, 7f + 2f * size);
+        kit.Bend(style, point, 1.2f + size * 1.3f, 0.34f);
+        if (kit.Ground(point, 2.4f, out Vector3 floor, out Vector3 normal))
+        {
+            kit.Mark(style, floor, normal, size * 1.35f, 1.8f + 0.5f * size);
+            float tall = 1.7f + 1.4f * size;
+            kit.Later(style, floor, Vector3.zero, tall, 0.75f + 0.12f * size, 0f, false);
+            int round = size < 0.8f ? 2 : Mathf.RoundToInt(3 + size * 1.6f);
+            for (int i = 0; i < round; i++)
+            {
+                float angle = (i + Random.value * 0.6f) / round * Mathf.PI * 2f, reach = size * Random.Range(0.45f, 1f);
+                Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                kit.Later(style, floor + out_ * reach, out_, tall * Random.Range(0.4f, 0.75f), 0.7f, 0.03f + 0.05f * reach, false);
+                kit.Later(style, floor + out_ * (reach * 0.8f), out_, tall * Random.Range(0.28f, 0.5f), 1.3f, 0.02f + 0.04f * reach, true);
+            }
+
+            kit.Break(floor, size, Mathf.RoundToInt(5 + 6 * size));
+        }
+
+        Kick(point, 0.05f + 0.045f * size, 0.22f + 0.03f * size);
         if (!quiet) WorldSound.At("burst_" + matter.Sound, point, Mathf.Clamp(0.45f + 0.12f * size, 0.4f, 1f), Mathf.Clamp(1.12f - 0.05f * size, 0.75f, 1.1f));
     }
 
@@ -218,32 +299,67 @@ public sealed class Elements : MonoBehaviour
         Piece piece = kit.Take(style, Shape.Line, null);
         if (piece == null) return;
         bool slack = style.Element == ForgeElement.Silk || style.Element == ForgeElement.Slag;
-        width *= 1.35f;
+        width *= 2.3f;
         float wide = width * (style.Element == ForgeElement.Night ? 1.7f : style.Element == ForgeElement.Lamp ? 2.6f : 1.9f);
         kit.Weave(piece, from, to, wide, slack ? Vector3.Distance(from, to) * 0.05f : 0f);
         piece.Long = seconds * 1.8f;
         float far = Vector3.Distance(from, to);
         for (float at = 0f; at < far; at += 0.7f) kit.Scatter(style, Vector3.Lerp(from, to, at / far), Vector3.zero, width, 1, 0.4f);
-        kit.Shine(style, to, 1.8f, 5f);
-        kit.Shine(style, Vector3.Lerp(from, to, 0.3f), 1.2f, 6f);
-        kit.Scatter(style, to, (from - to).normalized * 2f, 0.2f, 14, 0.8f);
+        kit.Shine(style, to, 4f, 10f);
+        kit.Shine(style, Vector3.Lerp(from, to, 0.3f), 2.8f, 11f);
+        kit.Scatter(style, to, (from - to).normalized * 3f, 0.3f, 40, 1.2f);
+        kit.Smoke(style, to, 1.1f, 5);
+        if (width < 0.38f || far < 3f) return;
+
+        // The ground under it does not stay whole.
+        Vector3 along = (to - from).normalized, across = Vector3.Cross(Vector3.up, along).normalized;
+        int side = 1;
+        for (float at = 1.8f; at < far; at += Mathf.Max(1.7f, far / 11f))
+        {
+            side = -side;
+            if (!kit.Ground(Vector3.Lerp(from, to, at / far), 3f, out Vector3 floor, out Vector3 _)) continue;
+
+            Vector3 out_ = across * (side * Random.Range(0.35f, 1.1f));
+            kit.Later(style, floor + out_, out_, Random.Range(1.5f, 2.9f), 0.75f, at / 55f, false);
+            kit.Later(style, floor - out_ * 0.8f, -out_, Random.Range(0.7f, 1.4f), 1.2f, at / 55f, true);
+            if (side > 0) kit.Break(floor, 0.8f, 3);
+        }
+
+        // Where a thread or a splinter ends, it opens.
+        if ((style.Element == ForgeElement.Silk || style.Element == ForgeElement.Ice) && kit.Ground(to, 3f, out Vector3 end, out Vector3 up))
+        {
+            kit.Mark(style, end, up, 1.9f, 1.6f);
+            for (int i = 0; i < 4; i++)
+            {
+                float angle = (i + Random.value * 0.5f) * Mathf.PI * 0.5f;
+                Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                kit.Later(style, end + out_ * 0.9f, out_, Random.Range(2.2f, 3.3f), 0.9f, far / 55f + i * 0.02f, false);
+                kit.Later(style, end + out_ * 1.1f, out_, Random.Range(1f, 1.9f), 1.4f, far / 55f + i * 0.02f, true);
+            }
+
+            kit.Break(end, 1.2f, 8);
+        }
+
+        Kick(from, 0.13f, 0.3f);
     }
 
     /// <summary>Out from him over the ground, in every direction or only ahead.</summary>
     public static void Wave(FxStyle style, Vector3 centre, float radius, Vector3 ahead = default, float halfAngle = 180f)
     {
         Elements kit = Kit;
-        int count = Mathf.Clamp(Mathf.RoundToInt(radius * 9f * halfAngle / 180f), 14, 110);
+        int count = Mathf.Clamp(Mathf.RoundToInt(radius * 20f * halfAngle / 180f), 30, 220);
         float first = ahead.sqrMagnitude > 0.01f ? Mathf.Atan2(ahead.x, ahead.z) : 0f;
         for (int i = 0; i < count; i++)
         {
             float angle = first + ((i + Random.value) / count * 2f - 1f) * halfAngle * Mathf.Deg2Rad;
             Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
             float reach = Random.Range(0.15f, 1f) * radius;
-            kit.Scatter(style, centre + out_ * (reach * 0.4f) + Vector3.up * 0.15f, out_ * (reach * 1.3f) + Vector3.up * Random.Range(0.5f, 3.2f), 0.2f, 1, 0.5f);
-            if (i % 3 == 0) kit.Smoke(style, centre + out_ * (reach * 0.7f), 0.9f, 1);
+            kit.Scatter(style, centre + out_ * (reach * 0.4f) + Vector3.up * 0.15f, out_ * (reach * 1.3f) + Vector3.up * Random.Range(1.5f, 8f), 0.2f, 1, 0.7f);
+            if (i % 3 == 0) kit.Smoke(style, centre + out_ * (reach * 0.7f) + Vector3.up * Random.value, 1.5f, 1);
         }
 
+        kit.Eruption(style, centre, radius, first, halfAngle);
+        Kick(centre, Mathf.Clamp(0.10f + 0.022f * radius, 0.12f, 0.34f), 0.45f);
         if (halfAngle < 180f)
         {
             // Ahead: a fan of lines that open as they go.
@@ -256,9 +372,9 @@ public sealed class Elements : MonoBehaviour
             return;
         }
 
-        kit.Shine(style, centre + Vector3.up, 3f + 0.3f * radius, radius * 1.4f);
-        kit.Bend(style, centre + Vector3.up * 0.8f, radius * 1.1f, 0.42f);
-        if (kit.Ground(centre + Vector3.up * 0.5f, 3f, out Vector3 floor, out Vector3 normal)) kit.Mark(style, floor, normal, radius * 1.05f, 2.6f + 0.15f * radius);
+        kit.Shine(style, centre + Vector3.up * 1.6f, 6f + 0.6f * radius, 6f + radius * 1.9f);
+        kit.Bend(style, centre + Vector3.up * 0.8f, radius * 1.35f, 0.5f);
+        if (kit.Ground(centre + Vector3.up * 0.5f, 3f, out Vector3 floor, out Vector3 normal)) kit.Mark(style, floor, normal, radius * 1.15f, 2.8f + 0.15f * radius);
     }
 
     /// <summary>What keeps moving inside a shell while it stands.</summary>
@@ -284,6 +400,20 @@ public sealed class Elements : MonoBehaviour
         piece.Long = seconds;
         piece.Size = radius * 2f;
         piece.Grow = 0.22f;
+        if (rides == null || !kit.Ground(rides.position + offset, radius + 2f, out Vector3 floor, out Vector3 _)) return piece.Root;
+
+        bool worn = radius < 2f;                  // Round a body the ring stands wider and higher than the shell.
+        float ring = worn ? radius * 1.45f : radius * 0.98f;
+        int round = worn ? 9 : Mathf.Clamp(Mathf.RoundToInt(radius * 2.6f), 5, 16);
+        for (int i = 0; i < round; i++)
+        {
+            float angle = (i + Random.value * 0.5f) / round * Mathf.PI * 2f;
+            Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+            kit.Later(style, floor + out_ * ring, out_, worn ? Random.Range(1.7f, 2.9f) : Mathf.Clamp(radius * Random.Range(0.6f, 0.95f), 1f, 5f), 1.1f, i * 0.018f, false);
+            if (worn || i % 2 == 0) kit.Later(style, floor + out_ * (ring * 1.06f), out_, worn ? Random.Range(0.8f, 1.7f) : Mathf.Clamp(radius * 0.35f, 0.5f, 2.2f), Mathf.Min(seconds, 6f), i * 0.018f, true);
+        }
+
+        if (worn) kit.Break(floor, ring, 12);
         return piece.Root;
     }
 
@@ -308,14 +438,8 @@ public sealed class Elements : MonoBehaviour
         Piece piece = pieces.Find(p => p.Free);
         if (piece == null)
         {
-            if (pieces.Count > 90) return null;
-            GameObject root = new GameObject("Element", typeof(MeshFilter), typeof(MeshRenderer));
-            root.transform.SetParent(transform, false);
-            piece = new Piece { Root = root, Filter = root.GetComponent<MeshFilter>(), View = root.GetComponent<MeshRenderer>(), Paint = new Material(shader) { hideFlags = HideFlags.HideAndDontSave } };
-            piece.View.sharedMaterial = piece.Paint;
-            piece.View.shadowCastingMode = ShadowCastingMode.Off;
-            piece.View.receiveShadows = false;
-            pieces.Add(piece);
+            if (pieces.Count > 240) return null;
+            piece = Blank("Element", shader, pieces);
         }
 
         piece.Free = false;
@@ -332,13 +456,32 @@ public sealed class Elements : MonoBehaviour
         paint.SetFloat(ShapeId, (int)shape);
         paint.SetFloat(Life, 0f);
         paint.SetFloat(Seed, Random.Range(0f, 40f));
-        paint.SetFloat(Power, shape == Shape.Ground ? 2.1f : shape == Shape.Shell ? 1.4f : 2.6f);
+        paint.SetFloat(Power, shape == Shape.Ground ? 2.1f : shape == Shape.Shell ? 1.9f : shape == Shape.Tall ? (style.Element == ForgeElement.Flame ? 1.55f : 2.1f) : 2.6f);
         paint.SetColor(Deep, style.Deep);
         paint.SetColor(Bright, style.Bright);
         paint.SetColor(Accent, style.Accent);
         paint.renderQueue = (int)RenderQueue.Transparent + (shape == Shape.Ground ? 5 : shape == Shape.Lens ? 40 : 20);
         piece.Root.SetActive(true);
         return piece;
+    }
+
+    private Piece Blank(string title, Shader look, List<Piece> shelf)
+    {
+        GameObject root = new GameObject(title, typeof(MeshFilter), typeof(MeshRenderer));
+        root.transform.SetParent(transform, false);
+        Piece piece = new Piece { Root = root, Filter = root.GetComponent<MeshFilter>(), View = root.GetComponent<MeshRenderer>(), Paint = new Material(look) { hideFlags = HideFlags.HideAndDontSave } };
+        piece.View.sharedMaterial = piece.Paint;
+        piece.View.shadowCastingMode = ShadowCastingMode.Off;
+        piece.View.receiveShadows = false;
+        shelf.Add(piece);
+        return piece;
+    }
+
+    /// <summary>One a frame while nothing happens, so that a great power never waits for a hundred of them.</summary>
+    private void Stock()
+    {
+        if (shader != null && pieces.Count < 130) Blank("Element", shader, pieces).Root.SetActive(false);
+        else if (solid != null && spires.Count < 60) Blank("Spire", solid, spires).Root.SetActive(false);
     }
 
     private static bool Hide(Piece piece)
@@ -352,6 +495,7 @@ public sealed class Elements : MonoBehaviour
     private void LateUpdate()
     {
         float delta = Time.deltaTime;
+        Stock();
         Rehearse();
         foreach (Piece piece in pieces)
         {
@@ -369,12 +513,205 @@ public sealed class Elements : MonoBehaviour
             if (piece.Grow > 0f) piece.Root.transform.localScale = Vector3.one * (piece.Size * (1f - Mathf.Pow(1f - Mathf.Clamp01(piece.Age / piece.Grow), 3f)));
         }
 
+        Erupt(delta);
         for (int i = 0; i < lamps.Length; i++)
         {
-            lampPower[i] = Mathf.MoveTowards(lampPower[i], 0f, delta * (3f + lampPower[i] * 7f));
+            lampPower[i] = Mathf.MoveTowards(lampPower[i], 0f, delta * (2f + lampPower[i] * 3.6f));
             lamps[i].enabled = lampPower[i] > 0.03f;
             lamps[i].intensity = lampPower[i] * (0.85f + 0.3f * Mathf.PerlinNoise(Time.time * 21f, i));
         }
+    }
+
+    // ---------------------------------------------------------------- What stands up out of the ground
+
+    private static void Kick(Vector3 at, float strength, float seconds)
+    {
+        if (Camera.main == null) return;
+        float near = Mathf.Clamp01(1.25f - Vector3.Distance(Camera.main.transform.position, at) / 28f);
+        if (near > 0.05f) CombatUtility.Shake(strength * near, seconds);
+    }
+
+    /// <summary>Ring after ring, each a moment later and a little further out, highest near the middle. Where the camera stands it stays low.</summary>
+    private void Eruption(FxStyle style, Vector3 centre, float radius, float first, float halfAngle)
+    {
+        if (!Ground(centre + Vector3.up * 0.5f, 3f, out Vector3 floor, out Vector3 _)) return;
+
+        Vector3 toEye = Camera.main != null ? Camera.main.transform.position - centre : Vector3.back;
+        toEye.y = 0f;
+        toEye.Normalize();
+        float part = halfAngle / 180f, high = Mathf.Clamp(1.6f + radius * 0.55f, 2.2f, 6.5f);
+        for (int ring = 0; ring < 3; ring++)
+        {
+            float reach = radius * (ring == 0 ? 0.36f : ring == 1 ? 0.66f : 0.95f), delay = reach / 24f;
+            int count = Mathf.Max(part < 1f ? 2 : 4, Mathf.RoundToInt(Mathf.Lerp(4f, 6f + 4.5f * ring, Mathf.InverseLerp(2f, 9f, radius)) * Mathf.Max(part, 0.3f)));
+            for (int i = 0; i < count; i++)
+            {
+                float angle = first + (part < 1f ? ((i + 0.5f) / count * 2f - 1f) * halfAngle * Mathf.Deg2Rad : (i + ring * 0.5f + Random.Range(-0.25f, 0.25f)) / count * Mathf.PI * 2f);
+                Vector3 out_ = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle));
+                float open = Mathf.Lerp(1f, 0.34f, Mathf.InverseLerp(0.1f, 0.8f, Vector3.Dot(out_, toEye)));
+                if (style.Element == ForgeElement.Silk && (i + ring) % 2 == 1) continue;       // Sails are large. Half as many say more.
+                float tall = high * (ring == 0 ? 0.95f : ring == 1 ? 1.1f : 0.8f) * Random.Range(0.75f, 1.2f) * open;
+                Later(style, floor + out_ * (reach * Random.Range(0.93f, 1.07f)), out_, tall, Random.Range(0.95f, 1.35f), delay + Random.value * 0.05f, false);
+                if ((i + ring) % 2 == 0) Later(style, floor + out_ * (reach * 1.08f), out_, tall * Random.Range(0.35f, 0.62f), Random.Range(1.6f, 2.3f), delay, true);
+            }
+        }
+
+        Break(floor, radius * 0.6f, Mathf.RoundToInt(14 + radius * 5f));
+    }
+
+    private void Later(FxStyle style, Vector3 spot, Vector3 out_, float tall, float seconds, float delay, bool stone)
+    {
+        if (stone && Of[(int)style.Element].Piece == 1 || stone && (style.Element == ForgeElement.Silk || style.Element == ForgeElement.Lamp)) return;       // Paper, cloth and sparks break nothing.
+        due.Add(new Due { At = Time.time + delay, Style = style, Spot = spot, Out = out_, Tall = tall, Seconds = seconds, Solid = stone });
+    }
+
+    private void Erupt(float delta)
+    {
+        for (int i = due.Count - 1; i >= 0; i--)
+        {
+            Due next = due[i];
+            if (Time.time < next.At) continue;
+
+            due.RemoveAt(i);
+            if (next.Solid) Raise(next);
+            else Stand(next);
+        }
+
+        foreach (Piece spire in spires)
+        {
+            if (spire.Free || float.IsInfinity(spire.Long)) continue;
+
+            spire.Age += delta;
+            float t = spire.Age / spire.Long;
+            if (t >= 1f)
+            {
+                spire.Free = Hide(spire);
+                continue;
+            }
+
+            // Out in a tenth of a second, a little too far, and back.
+            float u = Mathf.Clamp01(spire.Age / 0.15f) - 1f, risen = 1f + 2.1f * u * u * u + 1.1f * u * u;
+            spire.Root.transform.position = spire.Home + Vector3.up * ((risen - 1f) * spire.High + spire.Floats * spire.Age * spire.Age);
+            if (spire.Floats > 0f) spire.Root.transform.Rotate(spire.Offset * delta, Space.World);
+            spire.Paint.SetFloat(Life, t);
+        }
+    }
+
+    private void Stand(Due it)
+    {
+        Piece piece = Take(it.Style, Shape.Tall, quad);
+        if (piece == null) return;
+
+        ForgeElement of = it.Style.Element;
+        // How broad for its height: fire is a wall, a bolt is a line.
+        float slim = of == ForgeElement.Flame ? 2.7f : of == ForgeElement.Night ? 2.9f : of == ForgeElement.Pull || of == ForgeElement.Silk || of == ForgeElement.Paper ? 3.6f : of == ForgeElement.Lamp ? 6f : 4.4f;
+        float tall = of == ForgeElement.Lamp ? it.Tall * 2.2f : of == ForgeElement.Flame ? Mathf.Max(1.6f, it.Tall * 1.6f) : it.Tall;
+        piece.Root.transform.position = it.Spot - Vector3.up * 0.06f;
+        piece.Root.transform.localScale = Vector3.one * (tall / slim);
+        piece.Paint.SetFloat(Stretch, slim);
+        piece.Long = it.Seconds * (of == ForgeElement.Lamp ? 0.5f : of == ForgeElement.Night || of == ForgeElement.Pull || of == ForgeElement.Flame ? 1.35f : 1f);
+        Scatter(it.Style, it.Spot + Vector3.up * 0.2f, Vector3.up * (tall * 1.5f), 0.35f, 5, 0.7f);
+        if (it.Tall > 2f) Smoke(it.Style, it.Spot + Vector3.up * (tall * 0.75f), tall * 0.42f, 2);
+        if (it.Tall > 2.4f && Random.value < 0.4f) Shine(it.Style, it.Spot + Vector3.up * (tall * 0.4f), 3.2f, 4f + tall * 1.6f);
+    }
+
+    /// <summary>A real thing with a shape: crystal, horn or a plate of the road, driven up out of the ground.</summary>
+    private void Raise(Due it)
+    {
+        ForgeElement of = it.Style.Element;
+        Piece spire = Solid(it.Style, of == ForgeElement.Ice ? 0 : of == ForgeElement.Coral || of == ForgeElement.Night ? 1 : 2);
+        if (spire == null) return;
+
+        bool slab = of == ForgeElement.Flame || of == ForgeElement.Slag || of == ForgeElement.Pull;
+        float tall = Mathf.Max(0.35f, it.Tall * (slab ? 0.55f : of == ForgeElement.Night ? 1.25f : 1.45f));
+        // Horns of the night close inward, like a hand. Everything else is thrown outward.
+        Vector3 out_ = it.Out.sqrMagnitude > 0.01f ? it.Out.normalized : Random.insideUnitSphere;
+        Quaternion facing = Quaternion.LookRotation(of == ForgeElement.Night ? -out_ : out_, Vector3.up);
+        spire.Root.transform.rotation = facing * Quaternion.Euler(Random.Range(8f, slab ? 38f : 24f), Random.Range(-25f, 25f), Random.Range(-10f, 10f));
+        spire.Root.transform.localScale = new Vector3(Random.Range(0.8f, 1.2f), 1f, Random.Range(0.8f, 1.2f)) * tall;
+        spire.Home = it.Spot - Vector3.up * (tall * 0.06f);
+        spire.High = tall * 1.1f;
+        spire.Floats = of == ForgeElement.Pull ? Random.Range(1.2f, 3.4f) : 0f;
+        spire.Offset = Random.insideUnitSphere * 90f;
+        spire.Long = it.Seconds;
+        spire.Root.transform.position = spire.Home - Vector3.up * spire.High;
+        CombatVfxKit.Dust(it.Spot + Vector3.up * 0.1f, 0.5f + tall * 0.3f, 3);
+    }
+
+    private Piece Solid(FxStyle style, int shape)
+    {
+        if (solid == null) return null;
+
+        Piece spire = spires.Find(p => p.Free);
+        if (spire == null)
+        {
+            if (spires.Count > 90) return null;
+            spire = Blank("Spire", solid, spires);
+        }
+
+        spire.Free = false;
+        spire.Age = 0f;
+        spire.Filter.sharedMesh = stones[shape][Random.Range(0, 4)];
+        spire.Paint.SetFloat(Kind, (int)style.Element);
+        spire.Paint.SetFloat(Seed, Random.Range(0f, 40f));
+        spire.Paint.SetFloat(Life, 0f);
+        spire.Paint.SetColor(Deep, style.Deep);
+        spire.Paint.SetColor(Bright, style.Bright);
+        spire.Paint.SetColor(Accent, style.Accent);
+        spire.Root.SetActive(true);
+        return spire;
+    }
+
+    /// <summary>Pieces of the road, thrown up. They fall, bounce and lie for a moment.</summary>
+    private void Break(Vector3 at, float reach, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 spot = Random.insideUnitCircle * reach;
+            Vector3 out_ = new Vector3(spot.x, 0f, spot.y).normalized;
+            float small = Random.value;
+            rubble.Emit(new ParticleSystem.EmitParams
+            {
+                position = at + new Vector3(spot.x, 0.1f, spot.y), velocity = out_ * Random.Range(0.5f, 3.6f) + Vector3.up * Random.Range(3f, 9.5f), startSize = Mathf.Lerp(0.06f, 0.36f, small * small),
+                startLifetime = Random.Range(1.2f, 2.4f), startColor = Color.white * Random.Range(0.6f, 1f) + Color.black, rotation3D = Random.insideUnitSphere * 360f, angularVelocity3D = Random.insideUnitSphere * 520f
+            }, 1);
+        }
+    }
+
+    private ParticleSystem Rubble()
+    {
+        GameObject root = new GameObject("Rubble");
+        root.transform.SetParent(transform, false);
+        ParticleSystem system = root.AddComponent<ParticleSystem>();
+        system.Stop();
+        ParticleSystem.MainModule main = system.main;
+        main.simulationSpace = ParticleSystemSimulationSpace.World;
+        main.maxParticles = 260;
+        main.playOnAwake = false;
+        main.startRotation3D = true;
+        main.gravityModifier = 1.9f;
+        ParticleSystem.EmissionModule emission = system.emission;
+        emission.enabled = false;
+        ParticleSystem.ShapeModule shape = system.shape;
+        shape.enabled = false;
+        ParticleSystem.SizeOverLifetimeModule size = system.sizeOverLifetime;
+        size.enabled = true;
+        size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 1f), new Keyframe(0.8f, 1f), new Keyframe(1f, 0f)));
+        ParticleSystem.CollisionModule bounce = system.collision;
+        bounce.enabled = true;
+        bounce.type = ParticleSystemCollisionType.World;
+        bounce.quality = ParticleSystemCollisionQuality.Low;
+        bounce.collidesWith = 1;
+        bounce.bounce = 0.32f;
+        bounce.dampen = 0.4f;
+        ParticleSystemRenderer view = root.GetComponent<ParticleSystemRenderer>();
+        view.renderMode = ParticleSystemRenderMode.Mesh;
+        view.mesh = SpireMeshes.Chunk(owned);
+        Material stone = Prims.NewLit("Rubble", new Color(0.075f, 0.072f, 0.072f), 0f, 0.18f);
+        owned.Add(stone);
+        view.sharedMaterial = stone;
+        view.shadowCastingMode = ShadowCastingMode.Off;
+        return system;
     }
 
     private void Shine(FxStyle style, Vector3 at, float power, float range)
@@ -522,7 +859,7 @@ public sealed class Elements : MonoBehaviour
         Matter matter = System.Array.Find(Of, m => root.name.EndsWith(m.Piece.ToString()));
         ParticleSystem.MainModule main = system.main;
         main.simulationSpace = ParticleSystemSimulationSpace.World;
-        main.maxParticles = 700;
+        main.maxParticles = 1500;
         main.playOnAwake = false;
         main.gravityModifier = bitName == "Soot" ? -0.03f : matter.Gravity;
         ParticleSystem.EmissionModule emission = system.emission;
@@ -594,5 +931,155 @@ public sealed class Elements : MonoBehaviour
         texture.Apply();
         owned.Add(texture);
         return texture;
+    }
+}
+
+/// <summary>The solid shapes: all about one metre high with the foot at zero, scaled when they are used.</summary>
+public static class SpireMeshes
+{
+    public static Mesh Make(int kind, int variant, List<Object> owned)
+    {
+        System.Random dice = new System.Random(kind * 31 + variant * 7 + 5);
+        float Range(float low, float high) => low + (high - low) * (float)dice.NextDouble();
+        List<Vector3> spots = new List<Vector3>(), normals = new List<Vector3>();
+        List<Vector2> uv = new List<Vector2>();
+        List<int> faces = new List<int>();
+        int many = kind == 0 ? 5 : kind == 1 ? 3 : 1;
+        for (int i = 0; i < many; i++)
+        {
+            float turn = Range(0f, 360f), size = i == 0 ? 1f : Range(0.35f, 0.72f);
+            Quaternion tilt = Quaternion.Euler(0f, turn, 0f) * Quaternion.Euler(i == 0 ? 0f : Range(16f, 44f), 0f, 0f);
+            Vector3 foot = i == 0 ? Vector3.zero : Quaternion.Euler(0f, turn, 0f) * Vector3.forward * Range(0.04f, 0.13f);
+            if (kind == 0) Crystal(Range(0.075f, 0.12f) * (0.6f + 0.4f * size), size, Range(0.55f, 0.8f), Range(-0.05f, 0.05f));
+            else if (kind == 1) Horn(Range(0.10f, 0.14f) * (0.55f + 0.45f * size), size, Range(24f, 62f), i == 0 ? 0f : Range(0f, 360f));
+            else Slab();
+
+            void Point(Vector3 at, Vector3 normal, float across, float up)
+            {
+                spots.Add(foot + tilt * at);
+                normals.Add(tilt * normal);
+                uv.Add(new Vector2(across, up));
+            }
+
+            void Flat(Vector3 a, Vector3 b, Vector3 c, float ua, float ub, float high)
+            {
+                Vector3 normal = Vector3.Cross(b - a, c - a).normalized;
+                faces.Add(spots.Count); faces.Add(spots.Count + 1); faces.Add(spots.Count + 2);
+                Point(a, normal, ua, a.y / high); Point(b, normal, ub, b.y / high); Point(c, normal, (ua + ub) * 0.5f, c.y / high);
+            }
+
+            void Crystal(float wide, float high, float shoulder, float lean)
+            {
+                Vector3 P(int k, float y, float r) { float a = k * Mathf.PI / 3f + 0.3f; return new Vector3(Mathf.Sin(a) * r * (k % 2 == 0 ? 1f : 0.78f) + lean * y, y, Mathf.Cos(a) * r); }
+                Vector3 tip = new Vector3(lean * high + wide * 0.25f, high, 0f);
+                for (int k = 0; k < 6; k++)
+                {
+                    Vector3 a = P(k, -0.15f, wide * 0.8f), b = P(k + 1, -0.15f, wide * 0.8f), c = P(k, high * shoulder, wide), d = P(k + 1, high * shoulder, wide);
+                    float u = k / 6f, v = (k + 1) / 6f;
+                    Flat(a, b, c, u, v, high);
+                    Flat(b, d, c, v, v, high);
+                    Flat(c, d, tip, u, v, high);
+                }
+            }
+
+            void Horn(float wide, float high, float curl, float around)
+            {
+                const int Rings = 12, Sides = 8;
+                Vector3 at = new Vector3(0f, -0.12f, 0f);
+                int first = spots.Count;
+                Quaternion spin = Quaternion.Euler(0f, around, 0f);
+                for (int r = 0; r <= Rings; r++)
+                {
+                    float t = r / (float)Rings;
+                    Quaternion way = spin * Quaternion.Euler(curl * t * t, 0f, 0f);
+                    float thick = wide * Mathf.Pow(1f - t, 0.8f) * (1f + 0.10f * Mathf.Sin(r * 2.4f)) + 0.002f;
+                    for (int k = 0; k <= Sides; k++)
+                    {
+                        float a = k * Mathf.PI * 2f / Sides;
+                        Vector3 round = way * new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                        Point(at + round * (thick * (1f + 0.16f * Mathf.Sin(a * 3f + r))), round, k / (float)Sides, t);
+                    }
+
+                    at += way * Vector3.up * ((high + 0.12f) / Rings);
+                }
+
+                for (int r = 0; r < Rings; r++)
+                {
+                    for (int k = 0; k < Sides; k++)
+                    {
+                        int v = first + r * (Sides + 1) + k, w = v + Sides + 1;
+                        faces.Add(v); faces.Add(w); faces.Add(v + 1); faces.Add(v + 1); faces.Add(w); faces.Add(w + 1);
+                    }
+                }
+            }
+
+            void Slab()
+            {
+                // A broken plate standing on its edge.
+                int corners = 7;
+                float thick = Range(0.07f, 0.12f);
+                Vector3[] face = new Vector3[corners];
+                for (int k = 0; k < corners; k++)
+                {
+                    float a = (k + Range(-0.3f, 0.3f)) / corners * Mathf.PI * 2f, r = Range(0.40f, 0.62f);
+                    face[k] = new Vector3(Mathf.Sin(a) * r * 1.1f, 0.40f + Mathf.Cos(a) * r, 0f);
+                }
+
+                Vector3 mid = new Vector3(0f, 0.4f, 0f), back = Vector3.forward * thick;
+                for (int k = 0; k < corners; k++)
+                {
+                    Vector3 a = face[k], b = face[(k + 1) % corners];
+                    float u = k / (float)corners, v = (k + 1) / (float)corners;
+                    Flat(mid - back, b - back, a - back, u, v, 1f);
+                    Flat(mid + back, a + back, b + back, u, v, 1f);
+                    Flat(a - back, b - back, a + back, u, v, 1f);
+                    Flat(b - back, b + back, a + back, v, v, 1f);
+                }
+            }
+        }
+
+        return Finish("Spire " + kind + variant, spots, normals, uv, faces, owned);
+    }
+
+    /// <summary>One lump of broken road.</summary>
+    public static Mesh Chunk(List<Object> owned)
+    {
+        List<Vector3> spots = new List<Vector3>(), normals = new List<Vector3>();
+        List<Vector2> uv = new List<Vector2>();
+        List<int> faces = new List<int>();
+        Vector3[] p =
+        {
+            new Vector3(-0.5f, -0.28f, -0.42f), new Vector3(0.46f, -0.32f, -0.36f), new Vector3(0.52f, -0.24f, 0.44f), new Vector3(-0.38f, -0.3f, 0.5f),
+            new Vector3(-0.40f, 0.24f, -0.30f), new Vector3(0.34f, 0.34f, -0.42f), new Vector3(0.40f, 0.18f, 0.30f), new Vector3(-0.46f, 0.32f, 0.34f)
+        };
+        int[] sides = { 0, 4, 5, 1, 1, 5, 6, 2, 2, 6, 7, 3, 3, 7, 4, 0, 4, 7, 6, 5, 0, 1, 2, 3 };
+        for (int i = 0; i < sides.Length; i += 4)
+        {
+            for (int half = 0; half < 2; half++)
+            {
+                Vector3 a = p[sides[i]], b = p[sides[i + 1 + half]], c = p[sides[i + 2 + half]], normal = Vector3.Cross(b - a, c - a).normalized;
+                foreach (Vector3 at in new[] { a, b, c })
+                {
+                    faces.Add(spots.Count);
+                    spots.Add(at);
+                    normals.Add(normal);
+                    uv.Add(new Vector2(at.x, at.z));
+                }
+            }
+        }
+
+        return Finish("Rubble", spots, normals, uv, faces, owned);
+    }
+
+    private static Mesh Finish(string name, List<Vector3> spots, List<Vector3> normals, List<Vector2> uv, List<int> faces, List<Object> owned)
+    {
+        Mesh mesh = new Mesh { name = name };
+        mesh.SetVertices(spots);
+        mesh.SetNormals(normals);
+        mesh.SetUVs(0, uv);
+        mesh.SetTriangles(faces, 0);
+        mesh.RecalculateBounds();
+        owned.Add(mesh);
+        return mesh;
     }
 }

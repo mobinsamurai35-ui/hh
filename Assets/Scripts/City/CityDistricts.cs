@@ -800,6 +800,7 @@ public sealed partial class CityDistricts
         foreach (KeyValuePair<Material, MeshSink> part in layer)
         {
             Mesh mesh = part.Value.ToMesh(part.Key.name);
+            mesh.UploadMeshData(true);
             owned.Add(mesh);
             GameObject go = new GameObject(part.Key.name, typeof(MeshFilter), typeof(MeshRenderer));
             go.transform.SetParent(parent, false);

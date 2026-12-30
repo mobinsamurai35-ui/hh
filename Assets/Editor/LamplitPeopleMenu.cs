@@ -9,7 +9,7 @@ public static class LamplitPeopleMenu
 {
     private const string LibraryPath = "Assets/Resources/CharacterModels.asset";
     private const float HitMoment = 0.42f;   // Every attack clip lands here.
-    private static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Guard", "Cower", "Talk", "Stance", "WalkArmed", "RunArmed" };
+    private static readonly string[] Looping = { "Idle", "Walk", "Run", "Sprint", "Guard", "Cower", "Talk", "Stance", "WalkArmed", "RunArmed", "Grieve", "Slumped", "Rock", "Beg", "Lying", "OnBack", "Lean", "Shiver", "Proud", "Courtly", "Bow", "Sip", "Laugh", "Greet", "Bask", "Dance" };       // Idle2 to 4 end where they began and are played once.
 
     private sealed class Figure
     {
@@ -35,7 +35,9 @@ public static class LamplitPeopleMenu
         new Figure { Id = "citizen_man", Folder = "People", File = "Citizen_Man", Skin = "Citizen Man", NormalType = "jpg", Run = 4f },
         new Figure { Id = "citizen_woman", Folder = "People", File = "Citizen_Woman", Skin = "Citizen Woman", NormalType = "jpg", Run = 4f },
         new Figure { Id = "citizen_elder", Folder = "People", File = "Citizen_Elder", Skin = "Citizen Elder", NormalType = "jpg", Run = 4f },
-        new Figure { Id = "citizen_worker", Folder = "People", File = "Citizen_Worker", Skin = "Citizen Worker", NormalType = "jpg", Run = 4f }
+        new Figure { Id = "citizen_worker", Folder = "People", File = "Citizen_Worker", Skin = "Citizen Worker", NormalType = "jpg", Run = 4f },
+        new Figure { Id = "court_lord", Folder = "People", File = "Citizen_Lord", Skin = "Citizen Lord", NormalType = "jpg", Run = 4f },
+        new Figure { Id = "court_lady", Folder = "People", File = "Citizen_Lady", Skin = "Citizen Lady", NormalType = "jpg", Run = 4f }
     };
 
     [MenuItem("Lamplit/Set Up People")]
@@ -82,7 +84,12 @@ public static class LamplitPeopleMenu
 
         model.animationType = ModelImporterAnimationType.Generic;
         model.importAnimation = true;
-        model.animationCompression = ModelImporterAnimationCompression.Off;
+        // Keys that say nothing new are left out: a twentieth of a degree cannot be seen, and the moves take a fraction of the memory.
+        model.animationCompression = ModelImporterAnimationCompression.Optimal;
+        model.animationRotationError = 0.05f;
+        model.animationPositionError = 0.05f;
+        model.animationScaleError = 0.2f;
+        if (figure.Id != "human") model.generateMeshLods = true;      // A crowd at the end of the street needs few triangles. The hero is always near.
         ModelImporterClipAnimation[] clips = model.defaultClipAnimations;
         foreach (ModelImporterClipAnimation clip in clips)
         {

@@ -113,6 +113,7 @@ public sealed class CombatMotion : MonoBehaviour
             return;
         }
 
+        aside = 0;
         gestureAt = own ? CastFrom : BlowFrom;
         gestureSeconds = own ? CastSeconds : BlowSeconds;
         if (playing == gesture) blend.Begin(0.07f);          // Thrown twice in a row: back to the start without a jump.
@@ -172,6 +173,89 @@ public sealed class CombatMotion : MonoBehaviour
         return false;
     }
 
+    // ---------------- Small things nobody asked him for
+
+    private static readonly int Sheathe = Animator.StringToHash("Sheathe"), Notice = Animator.StringToHash("Notice");
+    private static readonly int[] Asides = { Animator.StringToHash("Idle2"), Animator.StringToHash("Idle3"), Animator.StringToHash("Idle4") };
+    private const float SheatheTouch = 0.52f;             // Into the clip, when the hand reaches the shoulder.
+    private static readonly Dictionary<RuntimeAnimatorController, Dictionary<int, float>> Lengths = new Dictionary<RuntimeAnimatorController, Dictionary<int, float>>();
+    private Dictionary<int, float> lengths = new Dictionary<int, float>();
+    private readonly List<int> known = new List<int>();   // Which asides this body has.
+    private int aside, lastAside;
+    private float asideUntil, nextAside;
+
+    private void Learn()
+    {
+        known.Clear();
+        aside = 0;
+        nextAside = Time.time + Random.Range(5f, 12f);
+        RuntimeAnimatorController moves = animator.runtimeAnimatorController;
+        if (!Lengths.TryGetValue(moves, out lengths))      // Read once for all bodies of a kind.
+        {
+            lengths = new Dictionary<int, float>();
+            foreach (AnimationClip clip in moves.animationClips) lengths[Animator.StringToHash(clip.name)] = clip.length;
+            Lengths[moves] = lengths;
+        }
+
+        foreach (int state in Asides) if (animator.HasState(0, state)) known.Add(state);
+    }
+
+    /// <summary>It has seen him. The scream costs it a moment, and that is how long it lasts: 0 for a body without one.</summary>
+    public float Scream()
+    {
+        if (animator == null && source != null && source.MotionRoot != null) Bind();      // It may see him in its very first frame.
+        if (animator == null || !lengths.TryGetValue(Notice, out float seconds) || !animator.HasState(0, Notice)) return 0f;
+
+        aside = Notice;
+        asideUntil = Time.time + seconds - 0.2f;
+        Fade(Notice, 0.10f);
+        return seconds - 0.25f;
+    }
+
+    /// <summary>Standing with nothing to do: a look over the shoulder, a glove, the lantern. And the weapon goes home with a hand on it.</summary>
+    private bool PlayAside(bool moving)
+    {
+        if (moving)
+        {
+            aside = 0;
+            nextAside = Time.time + Random.Range(6f, 14f);
+            return false;
+        }
+
+        if (aside != 0)
+        {
+            if (Time.time < asideUntil) return true;
+
+            aside = 0;
+            nextAside = Time.time + Random.Range(6f, 14f);
+            return false;
+        }
+
+        float left = armedUntil - Time.time;
+        if (hero != null && left > 0f && left < SheatheTouch && lengths.TryGetValue(Sheathe, out float home) && KianArms.Style != StyleId.Brawler)
+        {
+            armedUntil = Time.time + SheatheTouch;
+            return Begin(Sheathe, home, 0.12f);
+        }
+
+        if (left > 0f || known.Count == 0 || Time.time < nextAside) return false;
+
+        int pick = known[Random.Range(0, known.Count)];
+        if (pick == lastAside && known.Count > 1) pick = known[(known.IndexOf(pick) + 1) % known.Count];
+        lastAside = pick;
+        return Begin(pick, lengths.TryGetValue(pick, out float seconds) ? seconds : 4f, 0.35f);
+    }
+
+    private bool Begin(int state, float seconds, float blendIn)
+    {
+        aside = state;
+        asideUntil = Time.time + seconds - 0.3f;
+        walking = false;
+        animator.speed = 1f;
+        Fade(state, blendIn);
+        return true;
+    }
+
     public bool Armed => Time.time < armedUntil;
     /// <summary>Going the way his back is turned, eyes on the enemy.</summary>
     public bool Backwards { get; private set; }
@@ -221,6 +305,25 @@ public sealed class CombatMotion : MonoBehaviour
         if (source == null) enabled = false;
     }
 
+    private void Bind()
+    {
+        if (Time.time < nextLook || (animator != null && animator.isActiveAndEnabled)) return;
+
+        nextLook = Time.time + 0.25f;       // A new form brings a new model.
+        animator = source.MotionRoot.GetComponentInChildren<Animator>();
+        if (animator == null) return;
+
+        animator.applyRootMotion = false;   // The CharacterController moves the fighter.
+        if (animator.runtimeAnimatorController == null) animator = null;
+        strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
+        blend.Watch(animator);
+        manners.Clear();
+        if (animator != null) Learn();
+        gesture = 0;
+        upper = 0f;
+        LivingBody.On(gameObject, animator);
+    }
+
     private void LateUpdate()
     {
         float delta = Time.deltaTime;
@@ -242,23 +345,7 @@ public sealed class CombatMotion : MonoBehaviour
             RaiseEffects();
         }
 
-        if (Time.time >= nextLook && (animator == null || !animator.isActiveAndEnabled))
-        {
-            nextLook = Time.time + 0.25f;   // A new form brings a new model.
-            animator = source.MotionRoot.GetComponentInChildren<Animator>();
-            if (animator != null)
-            {
-                animator.applyRootMotion = false;   // The CharacterController moves the fighter.
-                if (animator.runtimeAnimatorController == null) animator = null;
-                strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
-                blend.Watch(animator);
-                manners.Clear();
-                gesture = 0;
-                upper = 0f;
-                LivingBody.On(gameObject, animator);
-            }
-        }
-
+        Bind();
         if (phase == MotionPhase.Windup)
         {
             float size = Mathf.Max(0.6f, source.MotionRoot.lossyScale.y);
@@ -303,6 +390,8 @@ public sealed class CombatMotion : MonoBehaviour
         if (phase != MotionPhase.Move)
         {
             gesture = 0;                 // A blow, a dodge or a hit cuts it short.
+            aside = 0;
+            nextAside = Time.time + 8f;
             if (upper > 0f && animator.layerCount > 1)
             {
                 upper = Mathf.MoveTowards(upper, 0f, Time.deltaTime * 12f);
@@ -348,6 +437,8 @@ public sealed class CombatMotion : MonoBehaviour
                     ? running ? ways.Run : moving ? ways.Walk : ways.Stance
                     : running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
                 walking = moving;
+                if (PlayAside(moving)) break;
+
                 if (moving && Backwards && !running)
                 {
                     StepBack(gait, speed);

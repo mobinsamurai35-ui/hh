@@ -44,7 +44,6 @@ public sealed class InteractableScanner : MonoBehaviour
     private string message = string.Empty;
     private float messageUntil;
     private Camera view;
-    private GUIStyle style;
     private WorldUI worldUI;
 
     /// <summary>Forces one target (e.g. the car being driven), even while input is blocked.</summary>
@@ -77,6 +76,8 @@ public sealed class InteractableScanner : MonoBehaviour
         {
             formManager = player.GetComponent<GuestManager>();
         }
+
+        if (drawFallbackHud) gameObject.AddComponent<PlainPrompt>().Scanner = this;
     }
 
     private void OnEnable()
@@ -195,30 +196,8 @@ public sealed class InteractableScanner : MonoBehaviour
         return best;
     }
 
-    private void SetPrompt(string value)
+    internal void DrawPlain(ref GUIStyle style)
     {
-        if (value == prompt)
-        {
-            return;
-        }
-
-        prompt = value;
-        PromptChanged?.Invoke(prompt);
-    }
-
-    private void ShowMessage(string text)
-    {
-        message = text;
-        messageUntil = Time.unscaledTime + 3f;
-    }
-
-    private void OnGUI()
-    {
-        if (!drawFallbackHud)
-        {
-            return;
-        }
-
         if (style == null)
         {
             style = new GUIStyle(GUI.skin.box) { alignment = TextAnchor.MiddleCenter };
@@ -239,6 +218,35 @@ public sealed class InteractableScanner : MonoBehaviour
         {
             GUI.Box(new Rect(x, Screen.height * 0.14f, width, height), message, style);
         }
+    }
+
+    private void SetPrompt(string value)
+    {
+        if (value == prompt)
+        {
+            return;
+        }
+
+        prompt = value;
+        PromptChanged?.Invoke(prompt);
+    }
+
+    private void ShowMessage(string text)
+    {
+        message = text;
+        messageUntil = Time.unscaledTime + 3f;
+    }
+}
+
+/// <summary>Plain text on screen for a scene without the real interface. A component of its own: one that is not there costs nothing.</summary>
+public sealed class PlainPrompt : MonoBehaviour
+{
+    public InteractableScanner Scanner;
+    private GUIStyle style;
+
+    private void OnGUI()
+    {
+        if (Scanner != null) Scanner.DrawPlain(ref style);
     }
 }
 
@@ -338,7 +346,8 @@ public static class GameBridge
 public static class CityClock
 {
     public static float Hour { get; private set; } = 17.5f;
-    public static bool IsNight => Hour >= 18.5f || Hour < 6f;
+    /// <summary>Lamps are lit while the sun is going down, not half an hour after: it is under the horizon at 18.</summary>
+    public static bool IsNight => Hour >= 17.8f || Hour < 6.2f;
 
     /// <summary>True while another component (AtmosphereAndWeather) advances time.</summary>
     public static bool DrivenExternally { get; set; }

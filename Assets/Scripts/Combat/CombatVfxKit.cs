@@ -52,6 +52,10 @@ public sealed class CombatVfxKit : MonoBehaviour
         }
     }
 
+    /// <summary>Made while the city loads, not in the middle of the first blow.</summary>
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Warm() => _ = Kit;
+
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics() => instance = null;
 
@@ -125,6 +129,12 @@ public sealed class CombatVfxKit : MonoBehaviour
     }
 
     // ---------------------------------------------------------------- Public effects
+
+    /// <summary>One of everything, too small to see, so that the card has met it before the first blow.</summary>
+    public static void Rehearse(ParticleSystem.EmitParams speck)
+    {
+        foreach (ParticleSystem system in new[] { Kit.sparks, Kit.dust, Kit.flare, Kit.embers }) system.Emit(speck, 1);
+    }
 
     /// <summary>A hit landing: sparks along the blow, a flash of light, and stone dust on heavy hits.</summary>
     public static void Impact(Vector3 point, Vector3 direction, bool heavy, Color color)

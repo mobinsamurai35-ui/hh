@@ -364,3 +364,9 @@ public static class CityMap
         wide = null;
     }
 }
+
+public static class CityMapPoints
+{
+    /// <summary>A point of the plan, on the ground.</summary>
+    public static Vector3 ToGround(this Vector2 plan) => new Vector3(plan.x, 0f, plan.y);
+}

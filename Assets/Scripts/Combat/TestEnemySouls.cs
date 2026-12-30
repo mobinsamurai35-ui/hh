@@ -268,6 +268,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
                     break;
                 }
                 Face(toPlayer, dt);
+                if (Time.time < staresUntil) break;            // It screams first.
                 if (distance > attackRange * 0.9f) velocity = transform.forward * moveSpeed;
                 else if (Time.time >= readyAt && Vector3.Angle(transform.forward, toPlayer) < 35f) StartAttack();
                 break;
@@ -331,8 +332,18 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         stateTime = 0f;
     }
 
+    private float staresUntil;
+
     private void Aggro()
     {
+        // Seen from afar it announces itself. Struck, or with him already in reach, it has no time for that.
+        if (state == EnemyState.Idle && player != null && (player.transform.position - transform.position).sqrMagnitude > 36f)
+        {
+            float seconds = motion.Scream();
+            staresUntil = Time.time + seconds;
+            if (seconds > 0f) WorldSound.At("tell", transform.position + Vector3.up * 1.6f, 0.8f, UnityEngine.Random.Range(0.72f, 0.9f));
+        }
+
         Enter(EnemyState.Chase);
         SetBossBar(true);
     }
@@ -422,6 +433,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         poise -= info.PoiseDamage;
         poiseHitAt = Time.time;
 
+        staresUntil = 0f;
         if (state == EnemyState.Idle) Aggro();
         if (state != EnemyState.Stagger && (poise <= 0f || (info.IsHeavy && heavyAlwaysStaggers)))
             Stagger(staggerDuration);

@@ -133,7 +133,7 @@ public static class PropLod
         foreach (MeshRenderer view in prop.GetComponentsInChildren<MeshRenderer>())
         {
             Mesh mesh = view.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
-            if (mesh == null) continue;
+            if (mesh == null || mesh.lodCount > 1) continue;     // Meshes with levels of their own need no group.
 
             full.Add(view);
             for (int part = 0; part < mesh.subMeshCount; part++) triangles += mesh.GetIndexCount(part) / 3;
@@ -185,6 +185,7 @@ public static class PropLod
 
     private static Mesh[] Lighter(Mesh source)
     {
+        if (source.lodCount > 1) return null;                    // It has its own.
         if (Cache.TryGetValue(source, out Mesh[] ready) && (ready == null || ready[0] != null)) return ready;
 
         if (!source.isReadable)

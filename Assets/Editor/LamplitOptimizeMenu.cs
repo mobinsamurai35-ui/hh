@@ -17,6 +17,75 @@ public static class LamplitOptimizeMenu
         "exterior_aircon_unit"
     };
 
+    private const string LightFile = "Assets/Generated/LightMeshes.asset", LightBook = "Assets/Resources/LightMeshes.asset";
+    private const int WorthIt = 1500;
+
+    /// <summary>A copy of every dense model with Unity's own detail levels inside. The models themselves are only read.</summary>
+    [MenuItem("Lamplit/Make Light Meshes")]
+    private static void MakeLight()
+    {
+        Directory.CreateDirectory("Assets/Generated");
+        AssetDatabase.Refresh();
+        LightMeshes book = AssetDatabase.LoadAssetAtPath<LightMeshes>(LightBook);
+        if (book == null) AssetDatabase.CreateAsset(book = ScriptableObject.CreateInstance<LightMeshes>(), LightBook);
+        AssetDatabase.DeleteAsset(LightFile);
+        Mesh holder = new Mesh { name = "LightMeshes" };
+        AssetDatabase.CreateAsset(holder, LightFile);
+        book.pairs.Clear();
+        HashSet<Mesh> done = new HashSet<Mesh>();
+        string note = Path.Combine(Application.dataPath, "../TestPictures/used_meshes.txt");       // Written while the game runs.
+        HashSet<string> used = File.Exists(note) ? new HashSet<string>(File.ReadAllLines(note)) : null;
+        long before = 0, after = 0;
+        System.Text.StringBuilder said = new System.Text.StringBuilder();
+        try
+        {
+            CityArtCatalog art = Resources.Load<CityArtCatalog>("Generated/CityArtCatalog");
+            List<GameObject> models = new List<GameObject>();
+            if (art != null && art.prefabs != null) models.AddRange(art.prefabs);
+            for (int i = 0; i < models.Count; i++)
+            {
+                if (models[i] == null) continue;
+
+                EditorUtility.DisplayProgressBar("Light meshes", models[i].name, i / (float)models.Count);
+                foreach (MeshFilter part in models[i].GetComponentsInChildren<MeshFilter>(true))
+                {
+                    Mesh heavy = part.sharedMesh;
+                    if (heavy == null || !done.Add(heavy) || heavy.lodCount > 1) continue;
+                    if (used != null && !used.Contains(heavy.name) && !used.Contains(heavy.name + " light")) continue;
+
+                    long triangles = 0;
+                    for (int k = 0; k < heavy.subMeshCount; k++) triangles += heavy.GetIndexCount(k) / 3;
+                    if (triangles < WorthIt) continue;
+
+                    Mesh light = Object.Instantiate(heavy);
+                    light.name = heavy.name + " light";
+                    MeshLodUtility.GenerateMeshLods(light);
+                    if (light.lodCount < 2)
+                    {
+                        Object.DestroyImmediate(light);
+                        continue;
+                    }
+
+                    AssetDatabase.AddObjectToAsset(light, holder);
+                    book.pairs.Add(new LightMeshes.Pair { Heavy = heavy, Light = light });
+                    before += triangles;
+                    long last = 0;
+                    for (int k = 0; k < light.subMeshCount; k++) last += light.GetLod(k, light.lodCount - 1).indexCount / 3;
+                    after += last;
+                    said.Append(heavy.name).Append(' ').Append(triangles).Append(" to ").Append(last).Append(" in ").Append(light.lodCount).Append(" steps; ");
+                }
+            }
+        }
+        finally
+        {
+            EditorUtility.ClearProgressBar();
+            EditorUtility.SetDirty(book);
+            AssetDatabase.SaveAssets();
+        }
+
+        Debug.Log("Light meshes: " + book.pairs.Count + ", " + before / 1000 + "k triangles near, " + after / 1000 + "k far away. " + said);
+    }
+
     /// <summary>Writes "_LOD" prefabs to their own folder. The original prefabs stay as they are.</summary>
     [MenuItem("Lamplit/Bake Prop LODs")]
     private static void BakeProps()

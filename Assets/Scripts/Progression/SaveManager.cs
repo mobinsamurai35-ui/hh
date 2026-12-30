@@ -43,7 +43,13 @@ public sealed class SaveManager : MonoBehaviour
     /// <summary>False until loading has finished, and after Delete.</summary>
     public bool IsReady => ready;
 
+#if UNITY_EDITOR
+    /// <summary>While the self test plays, it writes to a file of its own. The player's progress is none of its business.</summary>
+    public const string TestFlag = "LamplitSelfTestSave";
+    public static string SavePath => Application.persistentDataPath + (UnityEditor.SessionState.GetBool(TestFlag, false) ? "/lamplit_selftest.json" : "/lamplit_save.json");
+#else
     public static string SavePath => Application.persistentDataPath + "/lamplit_save.json";
+#endif
     private static string TempPath => SavePath + ".tmp";
     private static string BackupPath => SavePath + ".bak";
 
@@ -69,45 +75,58 @@ public sealed class SaveManager : MonoBehaviour
 
     private void OnApplicationPause(bool paused)
     {
-        if (paused && ready) Save();
+        if (paused && ready) Save(true);
     }
 
     private void OnApplicationQuit()
     {
-        if (ready) Save();
+        if (ready) Save(true);
     }
 
     [ContextMenu("Save Now")]
-    public bool Save()
+    public bool Save() => Save(false);
+
+    private static readonly object Pen = new object();
+
+    /// <summary>What is saved is gathered now. The disk is written beside the game, unless it is about to end: it cost up to 14 ms in a fight.</summary>
+    private bool Save(bool waitForIt)
     {
         Gather();
-        try
-        {
-            File.WriteAllText(TempPath, JsonUtility.ToJson(data, true));
-            if (File.Exists(SavePath))
-            {
-                File.Replace(TempPath, SavePath, BackupPath);
-            }
-            else
-            {
-                File.Move(TempPath, SavePath);
-            }
-        }
-        catch (Exception exception)
-        {
-            Debug.LogWarning("Save failed: " + exception.Message, this);
-            return false;
-        }
-
+        string text = JsonUtility.ToJson(data, true), path = SavePath, temp = TempPath, backup = BackupPath;
         ready = true;
+        if (waitForIt)
+        {
+            if (!Write(text, path, temp, backup)) return false;
+        }
+        else System.Threading.Tasks.Task.Run(() => Write(text, path, temp, backup));
+
         Saved?.Invoke();
         return true;
+    }
+
+    private static bool Write(string text, string path, string temp, string backup)
+    {
+        lock (Pen)       // One at a time, or an older state could land on top of a newer one.
+        {
+            try
+            {
+                File.WriteAllText(temp, text);
+                if (File.Exists(path)) File.Replace(temp, path, backup);
+                else File.Move(temp, path);
+                return true;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("Save failed: " + exception.Message);
+                return false;
+            }
+        }
     }
 
     [ContextMenu("Load Now")]
     public void Load()
     {
-        data = Read(SavePath);
+        lock (Pen) data = Read(SavePath);
         if (data == null)
         {
             Quarantine();
@@ -122,6 +141,7 @@ public sealed class SaveManager : MonoBehaviour
     public void Delete()
     {
         ready = false;   // Stops autosave from writing the old progress straight back.
+        lock (Pen)       // Whatever is still being written ends first.
         foreach (string path in new[] { SavePath, TempPath, BackupPath })
         {
             try

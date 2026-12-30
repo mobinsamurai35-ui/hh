@@ -1,6 +1,6 @@
 """Clips for every human-sized body, with a coat that swings and a pole that is really held.
 
-  python Tools/people/animate_human.py GAME.blend OUT_FOLDER SET [--sheet] [only=Idle,Walk]      SET: keeper, husk, brute, needle, citizen
+  python Tools/people/animate_human.py GAME.blend OUT_FOLDER SET [--sheet] [only=Idle,Walk]      SET: keeper, husk, brute, needle, citizen, court
 
 Character space: +X is his left, -Y is forward, Z is up. Pitch + leans forward, yaw + turns left, roll + leans left.
 Blows: the coil peaks at 0.30, the hit is at 0.42 (CombatMotion's hit moment), the body settles from 0.54.
@@ -26,7 +26,7 @@ SPEED = {"Walk": 1.45, "Run": 5.0, "Sprint": 7.4}
 READY = dict(px=0, py=0, pz=-.030, pp=3, pw=-4, pr=0, sp=2, sw=1, sr=0, cp=2, cw=2, cr=0, hp=-4, hw=1, hr=0,
              lfx=.015, lfy=-.10, lfz=0, lfp=0, lfw=6, rfx=.02, rfy=.11, rfz=0, rfp=0, rfw=16,
              lx=.20, ly=-.16, lz=-.93, le=.55, lc=0, lt=0, rx=.20, ry=-.10, rz=-.94, re=.55, rc=0, rt=0,
-             g=0, ga=0, ge=60, gs=.55, b=0, bs=-.30)
+             g=0, ga=0, ge=60, gs=.55, b=0, bs=-.30, ku=0)
 # g: 1 when the pole is in the right hand. ga, ge: where its hook points (turn to the left, height). gs: where the right hand
 # holds it, metres from the foot of the pole. b: 1 when the left hand holds it too, bs metres further up.
 LAG = dict(p=.026, s=.014, c=0, h=-.026)
@@ -258,6 +258,33 @@ KEEPER = {
 }
 
 
+# What he does when nobody needs him. Each begins and ends in the plain Idle.
+_I = idle(0)
+KEEPER.update({
+    # He heard something. A look over one shoulder, the weight goes with it, then slowly over the other.
+    "Idle2": keyed(5.2, (0, _I), (.14, pose(px=-.02, pz=-.034, pw=-10, sw=-9, cw=-16, hw=-46, hp=-6, hr=-4, rfw=22, lx=.18, ly=-.24, lz=-.90, rx=.22, ry=.02, rz=-.93)),
+                   (.34, pose(px=-.022, pz=-.036, pw=-11, sw=-10, cw=-17, hw=-50, hp=-3, hr=-4, rfw=22, lx=.18, ly=-.24, lz=-.90, rx=.22, ry=.02, rz=-.93)),
+                   (.52, pose(px=.018, pz=-.032, pw=5, sw=6, cw=11, hw=34, hp=-7, hr=3, lx=.21, ly=-.08, lz=-.93, rx=.19, ry=-.20, rz=-.92)),
+                   (.72, pose(px=.020, pz=-.032, pw=6, sw=6, cw=12, hw=38, hp=-10, hr=3, lx=.21, ly=-.08, lz=-.93, rx=.19, ry=-.20, rz=-.92)), (1, _I)),
+    # The left glove pulled tight, the fingers worked once.
+    "Idle3": keyed(4.6, (0, _I), (.20, pose(pz=-.032, cp=6, cw=5, hp=14, hw=8, lx=-.02, ly=-.50, lz=-.36, le=.7, lc=-10, lt=10, rx=-.12, ry=-.46, rz=-.40, re=.8, rc=16)),
+                   (.32, pose(pz=-.034, cp=8, cw=2, hp=17, hw=8, lx=.02, ly=-.56, lz=-.30, le=.7, lc=-22, lt=30, rx=-.04, ry=-.40, rz=-.46, re=.8, rc=24)),
+                   (.44, pose(pz=-.032, cp=6, cw=5, hp=16, hw=7, lx=-.02, ly=-.50, lz=-.35, le=.7, lc=-10, lt=4, rx=-.12, ry=-.46, rz=-.40, re=.8, rc=16)),
+                   (.56, pose(pz=-.034, cp=8, cw=2, hp=17, hw=8, lx=.02, ly=-.57, lz=-.29, le=.7, lc=-24, lt=34, rx=-.03, ry=-.39, rz=-.47, re=.8, rc=24)),
+                   (.72, pose(pz=-.030, cp=3, cw=8, hp=4, hw=2, lx=.10, ly=-.50, lz=-.52, le=.6, lc=4, lt=20, rx=.18, ry=-.16, rz=-.92)), (1, _I)),
+    # He bends to the lantern on his belt and looks whether it still burns.
+    "Idle4": keyed(5.0, (0, _I), (.22, pose(pz=-.050, pp=9, pw=-6, sp=8, cp=12, cw=-10, hp=24, hw=-16, hr=-6, rfw=20, lx=-.10, ly=-.34, lz=-.62, le=.7, lc=20, rx=.02, ry=-.36, rz=-.66, re=.7, rc=10)),
+                   (.40, pose(pz=-.056, pp=10, pw=-6, sp=9, cp=14, cw=-11, hp=28, hw=-18, hr=-7, rfw=20, lx=-.14, ly=-.37, lz=-.58, le=.7, lc=26, rx=-.02, ry=-.40, rz=-.60, re=.7, rc=14)),
+                   (.58, pose(pz=-.054, pp=10, pw=-5, sp=8, cp=13, cw=-10, hp=26, hw=-16, hr=-5, rfw=20, lx=-.10, ly=-.36, lz=-.60, le=.7, lc=20, rx=.0, ry=-.38, rz=-.62, re=.7, rc=12)),
+                   (.78, pose(pz=-.028, pp=2, sp=0, cp=-5, hp=-12, hw=4, lx=.16, ly=-.20, lz=-.90, rx=.20, ry=-.10, rz=-.93)), (1, _I)),
+    # Over the shoulder and home. The eyes stay in front.
+    "Sheathe": keyed(1.15, (0, pose(pz=-.06, cp=4)), (.24, pose(pz=-.055, pp=1, pw=9, sp=-3, sw=7, cp=-7, cw=14, hp=3, hw=-24, lx=.24, ly=-.12, lz=-.90, rx=.22, ry=-.10, rz=.74, re=1.1, rc=-20)),
+                     (.44, pose(pz=-.050, pp=4, pw=6, sp=1, sw=5, cp=1, cw=8, hp=1, hw=-16, hr=-6, lx=.24, ly=-.14, lz=-.90, rx=.02, ry=.34, rz=.34, re=1.35, rc=-46)),
+                     (.54, pose(pz=-.052, pp=5, pw=5, sp=2, sw=4, cp=3, cw=6, hp=0, hw=-12, hr=-4, lx=.24, ly=-.14, lz=-.90, rx=.02, ry=.36, rz=.28, re=1.35, rc=-46)),
+                     (.72, pose(pz=-.040, pw=0, cp=1, cw=0, hw=-4, lx=.21, ly=-.15, lz=-.92, rx=.34, ry=-.12, rz=-.10, re=1.0)), (1, _I)),
+})
+
+
 KEEPER["DodgeArmed"] = armed(KEEPER["Dodge"], dict(ga=186, ge=4, x=.36, y=.22, z=-.62))
 
 
@@ -307,6 +334,15 @@ def husk_set(heavy=1.0, reach=.90, pace=1.0, low=0.0):
         "Idle": (5.0, husk_idle, True),
         "Walk": stoop(gait(1.15, 1.30, .66, .05, 8, 24, .10, .016, 12, .20, (.28, -.30, -.90, .04, -14), 11, .9), hp=2, pr=0),
         "Run": stoop(gait(4.4, .60, .36, .22, 2, 46, .15, .034, 24, .46, (.26, -.38, -.68, .20, -18), 16, 1.0), hp=4),
+        # It has found him: a jerk of the head, the arms thrown wide, the whole ribcage opens, and a scream that shakes it.
+        "Notice": keyed(1.35, (0, rest), (.10, loose(pz=-.14, cp=24, hp=-30, hw=18, hr=12)), (.20, loose(pz=-.20, pp=20, sp=18, cp=26, hp=-16, lx=.10, ly=-.40, lz=-.60, rx=.10, ry=-.40, rz=-.60)),
+                        (.36, loose(pz=-.05, py=.05, pp=-6, sp=-14, cp=-24, hp=-30, hr=-8, lx=.86, ly=.18, lz=.12, rx=.86, ry=.18, rz=.14, le=.6, re=.6, lfy=-.16, rfy=.16)),
+                        (.46, loose(pz=-.06, py=.05, pp=-5, sp=-13, cp=-22, hp=-26, hr=9, lx=.88, ly=.14, lz=.20, rx=.84, ry=.20, rz=.06, le=.6, re=.6, lfy=-.16, rfy=.16)),
+                        (.56, loose(pz=-.05, py=.05, pp=-6, sp=-14, cp=-25, hp=-31, hr=-9, lx=.84, ly=.20, lz=.08, rx=.88, ry=.14, rz=.20, le=.6, re=.6, lfy=-.16, rfy=.16)),
+                        (.68, loose(pz=-.07, py=.04, pp=-3, sp=-10, cp=-18, hp=-24, hr=6, lx=.80, ly=.10, lz=.0, rx=.80, ry=.10, rz=.0, le=.7, re=.7, lfy=-.16, rfy=.16)), (1, rest)),
+        # Alone it listens to something in the ground.
+        "Idle2": keyed(4.4, (0, rest), (.22, loose(pz=-.30, pp=26, sp=20, cp=22, hp=-8, hw=-30, hr=-26, lx=.26, ly=-.52, lz=-.70, rx=.34, ry=-.40, rz=-.72)), (.34, loose(pz=-.305, pp=26, sp=20, cp=23, hp=-8, hw=-34, hr=-34, lx=.26, ly=-.52, lz=-.70, rx=.34, ry=-.40, rz=-.72)),
+                       (.50, loose(pz=-.30, pp=25, sp=20, cp=22, hp=-10, hw=26, hr=22, lx=.30, ly=-.48, lz=-.72, rx=.30, ry=-.46, rz=-.72)), (.66, loose(pz=-.30, pp=25, sp=20, cp=23, hp=-10, hw=30, hr=30, lx=.30, ly=-.48, lz=-.72, rx=.30, ry=-.46, rz=-.72)), (1, rest)),
         "Guard": (2.0, lambda t: loose(pz=-.16 - .004 * wave(t), lx=-.06, ly=-.52, lz=.06, rx=-.02, ry=-.62, rz=-.12, le=1, re=1, lc=20, rc=20, pw=-10, hw=10), True),
         "Attack1": blow(1.3 * pace, rest, *a, rest), "Attack2": blow(1.3 * pace, a[3], *b, rest, right=False),
         "Attack3": blow(1.4 * pace, b[3], *[{**x, **dict(pz=x["pz"] - .05)} for x in a], rest),
@@ -326,6 +362,147 @@ def cower(t):
     return pose(pz=-.34 - .004 * wave(t, 6), pp=24, sp=20, cp=24, hp=14, lfy=-.12, rfy=.16, rfp=40, lx=-.10, ly=-.34, lz=.26, rx=-.10, ry=-.34, rz=.26, le=1.0, re=1.0, lc=-6, rc=-6)
 
 
+# ---------------------------------------------------------------- People under the King, people at his court, people who are free
+
+# Sat down on the ground, knees up. The hips are a hand above the stone. Under these the breath is all that moves.
+SEAT = dict(ku=1, pz=-.80, py=.10, pp=-14, sp=16, cp=20, lfy=-.44, rfy=-.40, lfx=.03, rfx=.05, lfw=10, rfw=14)
+# On one side, curled up. The whole body turns about the hips; the legs are folded in front of it.
+SIDE = dict(ku=.22, pz=-.845, py=.0, pr=86, pp=8, sp=10, cp=12, lfw=0, rfw=0)
+
+
+def grieve(t):
+    """On the ground, forehead on the knees, arms round them. Now and then a breath catches."""
+    b, sob = wave(t, 2), max(0, wave(t, 1, .1)) ** 6 * wave(t, 14)
+    return pose(**{**SEAT, **dict(cp=27 - 1.6 * b + 1.2 * sob, sp=22, hp=20 - 1.2 * b + 1.6 * sob, hw=5, hr=3, lx=-.18, ly=-.60, lz=-.38 + .01 * b, le=.75, lc=36, rx=-.22, ry=-.56, rz=-.34 + .01 * b, re=.75, rc=36, pz=-.80 + .003 * b)})
+
+
+def slumped(t):
+    """Sat against whatever is behind, legs out, hands open in the lap, looking at nothing."""
+    b, slow = wave(t, 2), wave(t, 1)
+    return pose(ku=1, pz=-.81, py=.05, pp=-24, sp=12 - .8 * b, cp=15 - 1.6 * b, hp=9 + 3 * slow, hw=13 + 5 * wave(t, 1, .3), hr=8 + 1.2 * slow, lfy=-.78, rfy=-.62, lfx=.05, rfx=.10, lfp=-8, rfp=0, lfw=24, rfw=20,
+                lx=.06, ly=-.36, lz=-.66, le=.5, lc=30, lt=60, rx=.16, ry=-.30, rz=-.68, re=.6, rc=24, rt=60)
+
+
+def rock(t):
+    """Sat with the head held in both hands, rocking a little."""
+    r = wave(t, 2)
+    return pose(**{**SEAT, **dict(pp=-10 + 2.4 * r, sp=20 + 1.4 * r, cp=25 + 1.6 * r, hp=15, hr=2 * wave(t, 1), lx=-.16, ly=-.36, lz=.20, le=.55, lc=-30, lt=-30, rx=-.16, ry=-.36, rz=.20, re=.55, rc=-30, rt=-30, py=.10 + .006 * r)})
+
+
+def begging(t):
+    """On both knees, one hand held out. The head stays down."""
+    b, up = wave(t, 2), max(0, wave(t, 1))
+    return pose(pz=-.548 + .003 * b, py=.06, pp=8, sp=12, cp=16 - 1.4 * b, hp=14 - 20 * up ** 2, hw=6 * wave(t, 1, .2), lfy=.26, rfy=.30, lfp=64, rfp=64, lx=.08, ly=-.60 - .05 * up, lz=-.34 + .05 * up, le=.5, lc=10, lt=70, rx=-.12, ry=-.38, rz=-.50, re=.7, rc=30)
+
+
+def lying(t):
+    """On the side on the stones, knees drawn up, one arm under the head. Asleep, or not caring to get up."""
+    b = wave(t, 3)
+    return pose(**{**SIDE, **dict(cp=14 - 1.5 * b, hp=16 - .8 * b, lfy=-.40, lfz=.22, lfx=-.10, rfy=-.52, rfz=.06, rfx=.12, lfp=0, rfp=0, lx=-.22, ly=-.46, lz=-.18, le=.6, lc=20, rx=-.10, ry=-.40, rz=.34, re=.8, rc=0)})
+
+
+def on_back(t):
+    """Fallen on the back, one knee up, an arm thrown over the eyes."""
+    b = wave(t, 2)
+    return pose(ku=1, pz=-.855, py=.05, pp=-86, sp=-2, cp=-2 - 1.2 * b, hp=-6, hw=9, hr=0, lfy=-.72, lfz=.0, lfx=.05, lfw=8, rfy=-.44, rfz=.0, rfx=.06, rfw=10, lx=.46, ly=.02, lz=-.70, le=.5, lc=10, rx=.12, ry=-.22, rz=-.60, re=.9, rc=20)
+
+
+def lean_(t):
+    """Standing, but only just: weight on one leg, arms wrapped round himself, chin on the chest."""
+    b, s = wave(t, 2), wave(t, 1)
+    return pose(px=.045 + .008 * s, pz=-.050, pp=7, pr=5, sp=9, sr=-3, cp=15 - 1.2 * b, cr=-3, hp=17 + 2 * s, hw=-7 + 4 * wave(t, 1, .2), hr=4, lfy=-.05, rfy=.07, lfw=10, rfw=24, rfp=5, lx=-.26, ly=-.38, lz=-.52, le=.8, lc=44, rx=-.30, ry=-.40, rz=-.46, re=.8, rc=44)
+
+
+def shiver(t):
+    """Cold, rubbing the arms, looking over the shoulder."""
+    r, q = wave(t, 5), wave(t, 26) * .5
+    look = max(0, wave(t, 1, .1)) ** 2
+    return pose(pz=-.055 + .001 * q, pp=6, sp=8, cp=12 + .5 * q, hp=9 - 9 * look, hw=30 * look - 4, lfy=-.06, rfy=.05, lx=-.24, ly=-.40, lz=-.42 + .05 * r, le=.8, lc=50, rx=-.24, ry=-.40, rz=-.42 - .05 * r, re=.8, rc=50)
+
+
+def burdened(clip):
+    """A walk with nothing left in it: the feet hardly leave the ground, the arms only hang."""
+    seconds, at, looped = clip
+
+    def go(t):
+        p = at(t)
+        return {**p, "sp": p["sp"] + 9, "cp": p["cp"] + 17, "hp": 19 + 1.5 * wave(t, 2, .1), "hr": 2.5 * wave(t, 1), "pz": p["pz"] - .035, "lx": .13, "rx": .13, "lz": -.93, "rz": -.93, "ly": p["ly"] - .06, "ry": p["ry"] - .06}
+    return seconds, go, looped
+
+
+# The court. Straight backs, slow hands. They have what was taken from everyone else.
+def proud(t):
+    """Hands folded behind the back, chin up, weight going slowly from one foot to the other."""
+    b, s = wave(t, 2), wave(t, 1)
+    return pose(px=.020 * s, pz=-.018, pp=-1, pr=1.8 * s, sp=-2, sr=-1.4 * s, cp=-7 - 1.0 * b, cr=-.6 * s, hp=3, hw=16 * wave(t, 1, -.2), hr=-1.5 * s, lfy=-.06, rfy=.05, lfw=14, rfw=20, lx=.10, ly=.40, lz=-.80, le=.9, lc=-30, rx=.04, ry=.42, rz=-.76, re=.9, rc=-30)
+
+
+def courtly(t):
+    """Talking with one turned hand; the other rests on the sash."""
+    k, n, s = max(0, wave(t, 1)) ** 1.4, max(0, wave(t, 2, .2)) ** 2, wave(t, 1, .1)
+    return pose(px=.014 * s, pz=-.018, pp=0, sp=-1, cp=-5 + 2 * n, cw=5 * s, hp=1 + 5 * n, hw=-8 + 9 * s, hr=3 * wave(t, 1, .3), lfy=-.05, rfy=.06, lfw=16, rfw=14, lx=.02, ly=-.36, lz=-.42, le=.9, lc=30, rx=.22 - .16 * k, ry=-.30 - .26 * k, rz=-.62 + .40 * k, re=.7, rc=-10 - 16 * k, rt=40 * k)
+
+
+def bow(t):
+    """A deep, slow bow with a hand on the heart, held, and up again."""
+    k = max(0, math.sin(math.pi * min(1, max(0, (t - .12) / .62)))) ** .7 if .12 < t < .74 else 0
+    b = wave(t, 2)
+    return pose(py=.10 * k, pz=-.020 - .03 * k, pp=26 * k, sp=16 * k - 1, cp=14 * k - 5 - b, hp=12 * k + 2, lfy=-.08 - .10 * k, rfy=.06, rfw=20, lx=.20 + .24 * k, ly=.05, lz=-.90 + .2 * k, le=.6, rx=-.16, ry=-.36, rz=-.24 - .30 * (1 - k), re=.8, rc=30)
+
+
+def sip(t):
+    """A cup in the hand: held at the chest, sometimes to the lips."""
+    k, s = max(0, wave(t, 1, .05)) ** 3, wave(t, 1, .3)
+    return pose(px=.016 * s, pz=-.020, pp=-1, sp=-1, cp=-6 - 3 * k, hp=1 - 8 * k, hw=11 * s, lfy=-.05, rfy=.05, lfw=16, rfw=18, lx=.08, ly=.36, lz=-.82, le=.9, lc=-30, rx=.02 - .08 * k, ry=-.42, rz=-.36 + .52 * k, re=.8, rc=10 - 26 * k)
+
+
+# Free. The arms leave the body again.
+def laugh(t):
+    h, s = wave(t, 8) * max(0, wave(t, 1)) ** .6, max(0, wave(t, 1)) ** .6
+    return pose(pz=-.030 - .006 * h, pp=2 - 5 * s, sp=2 - 5 * s, cp=3 - 11 * s + 2.4 * h, hp=-4 - 11 * s + 2 * h, hw=9 * wave(t, 1, .3), lfy=-.09, rfy=.06, lx=-.06, ly=-.40, lz=-.48 + .02 * h, le=.8, lc=20, rx=.28 + .08 * s, ry=-.24, rz=-.78 + .2 * s, re=.6, rc=-10)
+
+
+def greet(t):
+    """An arm right up over the head, waving to someone across the street."""
+    w, b = wave(t, 5), wave(t, 1)
+    return pose(px=.012 * b, pz=-.022, pp=0, sp=-2, sr=-3, cp=-5, cr=-4, hp=-9, hw=6 * b, lfy=-.10, rfy=.08, rfp=6, lx=.22, ly=-.14, lz=-.92, rx=.30 + .13 * w, ry=-.12, rz=.86, re=.5, rc=0)
+
+
+def bask(t):
+    """Face to the sky, eyes shut, arms a little open: it is warm again."""
+    b = wave(t, 2)
+    return pose(pz=-.022 - .003 * b, pp=-4, sp=-6, cp=-11 - 2.2 * b, hp=-25 - 1.5 * b, hw=5 * wave(t, 1), lfy=-.05, rfy=.04, lfw=12, rfw=14, lx=.42 + .02 * b, ly=-.06, lz=-.82, le=.5, lc=-10, lt=70, rx=.42 + .02 * b, ry=-.06, rz=-.82, re=.5, rc=-10, rt=70)
+
+
+def dance(t):
+    """Two beats to the left, two to the right, and the shoulders in it: how people dance at a street wedding."""
+    s, d = wave(t, 1), wave(t, 4)
+    q = wave(t, 1, .25)
+    return pose(px=.075 * s, pz=-.055 - .028 * abs(d), pp=3, pr=4 * s, pw=12 * q, sp=1, sr=-5 * s, cp=-4, cw=-10 * q, cr=-5 * s, hp=-7, hw=10 * q, hr=6 * s, lfx=.05, rfx=.05, lfy=-.06, rfy=.05, lfz=.055 * max(0, -s) * abs(d), rfz=.055 * max(0, s) * abs(d), lfw=12, rfw=14,
+                lx=.52, ly=-.26, lz=.44 + .12 * s, le=.6, lc=0, lt=40 * d, rx=.52, ry=-.26, rz=.44 - .12 * s, re=.6, rc=0, rt=-40 * d)
+
+
+def brisk(clip):
+    seconds, at, looped = clip
+
+    def go(t):
+        p = at(t)
+        return {**p, "cp": p["cp"] - 5, "hp": p["hp"] - 4, "hw": p["hw"] + 11 * wave(t, 1, .1)}
+    return seconds, go, looped
+
+
+PEOPLE = {
+    "SadWalk": burdened(gait(.62, 1.62, .70, .028, 6, 20, .055, .008, 7, .10, (.13, -.06, -.95, .01, 2), 6, .3)),
+    "Grieve": (7.0, grieve, True), "Slumped": (8.0, slumped, True), "Rock": (6.0, rock, True), "Beg": (7.0, begging, True),
+    "Lying": (6.0, lying, True), "OnBack": (7.0, on_back, True), "Lean": (7.0, lean_, True), "Shiver": (5.0, shiver, True),
+    "ProudWalk": brisk(gait(1.00, 1.24, .65, .060, 14, 26, .046, .010, -2, .12, (.16, .02, -.95, .01, 0), 8, .4)),
+    "Proud": (8.0, proud, True), "Courtly": (6.0, courtly, True), "Bow": (4.6, bow, True), "Sip": (7.0, sip, True),
+    "HappyWalk": brisk(gait(1.45, 1.00, .61, .085, 18, 34, .056, .018, 1, .36, (.18, -.08, -.93, .06, 4), 12)),
+    "Laugh": (4.0, laugh, True), "Greet": (3.0, greet, True), "Bask": (6.0, bask, True), "Dance": (2.4, dance, True),
+}
+COURT = ("ProudWalk", "Proud", "Courtly", "Bow", "Sip")
+
+
 import style_moves                                                          # noqa: E402
 KEEPER.update(style_moves.make(sys.modules[__name__]))
 
@@ -333,8 +510,9 @@ SETS = {
     "keeper": KEEPER,
     "husk": husk_set(), "brute": husk_set(1.3, .92, 1.15, .18), "needle": husk_set(.8, .96, .9, .1),
     "citizen": {"Idle": (4.0, idle, True), "Walk": gait(1.35, 1.10, .63, .075, 18, 30, .035, .012, 2, .26, (.17, -.08, -.95, .04, 4)),
-                "Run": gait(4.2, .66, .35, .22, 4, 46, .075, .030, 9, .46, (.12, -.12, -.70, .20, 14), 12, .5), "Talk": (4.4, talk, True), "Cower": (3.0, cower, True), "Hit": HURT, "Death": FALL},
+                "Run": gait(4.2, .66, .35, .22, 4, 46, .075, .030, 9, .46, (.12, -.12, -.70, .20, 14), 12, .5), "Talk": (4.4, talk, True), "Cower": (3.0, cower, True), "Hit": HURT, "Death": FALL, **{k: v for k, v in PEOPLE.items() if k not in COURT}},
 }
+SETS["court"] = {**{k: SETS["citizen"][k] for k in ("Idle", "Walk", "Run", "Talk", "Cower", "Hit", "Death")}, **{k: PEOPLE[k] for k in COURT}}
 
 
 # ---------------------------------------------------------------- Solving
@@ -434,6 +612,7 @@ class Human:
             facing.z = 0
             if (ankle - hip).normalized().z > -.75:      # Kneeling or a very long step: the knee points where the shin allows.
                 facing.z = -.2
+            facing.z += (1.5 - facing.z) * p["ku"]          # Sitting or lying: the knees are above the ground, not in it.
             D["Thigh" + tag], D["Shin" + tag], end = self.limb("Thigh" + tag, "Shin" + tag, hip, ankle, facing, Vector((0, -1, 0)))
             D["Foot" + tag] = Matrix.Translation(end - ankle) @ foot
             D["Toes" + tag] = D["Foot" + tag] @ about(h["Toes" + tag], turn(-max(0, pitch)))
@@ -588,6 +767,27 @@ class Human:
                         st[h] = st[h].normalized() * .80
                     base = base + Vector((st[h].x, st[h].y, -math.sqrt(max(.1, 1 - st[h].length_squared)))) * length
                 w1, w2 = (Vector((q.x, q.y, -math.sqrt(max(.1, 1 - q.length_squared)))) for q in (st["h1"], st["h2"]))
+                if hips.to_translation().z < -.35 or (D["Hips"] @ self.head["Hips"]).z < .42:
+                    # Sitting or lying: nothing hangs. The front goes with the thighs, the rest is spread on the ground.
+                    def fall(at, way, length):
+                        """The same way, but not through the ground: what is left of the length goes along it."""
+                        flat = Vector((way.x, way.y, 0))
+                        flat = flat.normalized() if flat.length > .05 else out.copy()
+                        drop = max(-.97, min(.97, (.018 - at.z) / length))
+                        return flat * math.sqrt(1 - drop * drop) + Vector((0, 0, drop))
+                    hip, knee, foot = legs[0 if tag == "_L" else 2][0], legs[0 if tag == "_L" else 2][1], legs[1 if tag == "_L" else 3][1]
+                    spine = (D["Hips"] @ self.head["Hips"]) - (D["Chest"] @ self.tail["Chest"])
+                    if Vector((spine.x, spine.y)).length > abs(spine.z):          # Lying: the coat goes on down the body.
+                        down = Vector((spine.x, spine.y, 0)).normalized()
+                        w1 = fall(top, down + out * .30, l1)
+                        w2 = fall(top + w1 * l1, down + out * .45, l2)
+                    elif k == "F":
+                        thigh = (knee - hip).normalized()
+                        w1 = Vector((thigh.x + out.x * .75, thigh.y + out.y * .75, thigh.z * .42)).normalized()
+                        w2 = fall(top + w1 * l1, out * .8 + thigh * .5, l2)
+                    else:
+                        w1 = fall(top, out, l1)
+                        w2 = fall(top + w1 * l1, out, l2)
                 m = first.rotation_difference(w1).to_matrix() @ spin
                 D[one] = Matrix.Translation(top) @ m.to_4x4() @ Matrix.Translation(-self.head[one])
                 second = (m @ (self.tail[two] - self.head[two])).normalized()
@@ -965,7 +1165,7 @@ def sheet(rig, clips, out, only=None, height=1.0, yaw=35, far=5.6):
     o.save(out / "sheet.png")
 
 
-def export(rig, out, name):
+def export(rig, out, name, simple=0):
     for o in list(bpy.data.objects):
         if o.type in ("LIGHT", "CAMERA") or o.name == "Studio":
             bpy.data.objects.remove(o, do_unlink=True)
@@ -973,7 +1173,7 @@ def export(rig, out, name):
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(filepath=str(out / f"{name}.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False, bake_anim=True,
-                             bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, bake_anim_step=1,
+                             bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=simple, bake_anim_step=1,
                              apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y", path_mode="STRIP", mesh_smooth_type="FACE")
     print("EXPORTED", flush=True)
 
@@ -996,7 +1196,7 @@ def main():
     if walks:
         (out / "travel.json").write_text(json.dumps(walks))
     bpy.ops.wm.save_as_mainfile(filepath=str(out / f"{name.lower().replace(' ', '_')}_moves.blend"))
-    export(rig, out, name)
+    export(rig, out, name, 1.0 if kind in ("citizen", "court") else 0)      # A crowd: keys that lie on a straight line between their neighbours are left out.
 
 
 if __name__ == "__main__":

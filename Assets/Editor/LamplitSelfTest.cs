@@ -39,12 +39,16 @@ public static class LamplitSelfTest
             return;
         }
 
+        SessionState.SetBool(SaveManager.TestFlag, true);
+        foreach (string old in new[] { SaveManager.SavePath, SaveManager.SavePath + ".bak" }) File.Delete(old);        // Its own file only; every test starts from nothing.
         SessionState.SetBool(Flag, true);
+        SessionState.SetFloat(Flag + "Began", (float)EditorApplication.timeSinceStartup);
         EditorApplication.EnterPlaymode();
     }
 
     private static void Changed(PlayModeStateChange change)
     {
+        if (change == PlayModeStateChange.EnteredEditMode) SessionState.SetBool(SaveManager.TestFlag, false);
         if (change != PlayModeStateChange.EnteredPlayMode || !SessionState.GetBool(Flag, false)) return;
 
         SessionState.SetBool(Flag, false);
@@ -167,12 +171,15 @@ public static class LamplitSelfTest
 
         Vector3 at = player.transform.position;
         Vector3 ahead = player.VisualRoot.forward;
+        if (Wants("speed")) yield return Speed(at, ahead);
         if (Wants("hero")) yield return Hero(at, ahead);
         if (Wants("enemies")) yield return Enemies(at, ahead);
         if (Wants("music")) yield return MusicTest(at, ahead);
         if (Wants("voices")) yield return Voices(at, ahead);
+        if (Wants("folk")) yield return Folk(at, ahead);
         if (Wants("elements")) yield return ElementsTest(at, ahead);
         if (Wants("casting")) yield return Casting(at, ahead);
+        if (Wants("asides")) yield return Asides(at, ahead);
         if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
@@ -258,6 +265,73 @@ public static class LamplitSelfTest
         VoiceBook.Pretend = null;
     }
 
+    /// <summary>The people of each kind of place, looked at from close by: held, freed, and at the court.</summary>
+    private static IEnumerator Folk(Vector3 at, Vector3 ahead)
+    {
+        CityClock.SetHour(16.6f);
+        foreach ((string name, Vector3 place) in new[] { ("held", CityMap.OldTownCourt + new Vector3(35f, 0.3f, 0f)), ("held2", CityMap.CivicSquare + new Vector3(0f, 0.3f, -36f)) })
+        {
+            player.Respawn(place, Quaternion.identity);
+            player.GrantInvulnerability(9999f);
+            yield return 7f;
+            yield return Portraits(name, 7);
+        }
+
+        MassProgression growth = MassProgression.Instance;
+        if (growth != null)
+        {
+            System.Reflection.MethodInfo free = typeof(MassProgression).GetMethod("Free", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+            // First those who sit there see it happen; then the crowd of a street that is free.
+            player.Respawn(CityMap.CivicSquare + new Vector3(0f, 0.3f, -36f), Quaternion.identity);
+            yield return 5f;
+            free?.Invoke(growth, new object[] { CityDistrict.Uptown.ToString() });
+            yield return 9f;
+            yield return Portraits("waking", 4);
+            player.Respawn(CityMap.CivicSquare + new Vector3(40f, 0.3f, -36f), Quaternion.Euler(0f, -60f, 0f));
+            yield return 9f;
+            yield return Shot("folk_free_street");
+            yield return Portraits("free", 9);
+        }
+
+        player.Respawn(new Vector3(-2f, 0.4f, CityMap.Extent - 12f), Quaternion.identity);
+        player.GrantInvulnerability(9999f);
+        yield return 5f;
+        yield return Shot("folk_court_way");
+        Free(true);
+        foreach ((string name, Vector3 from, Vector3 to) in new[]
+        {
+            ("three", new Vector3(8.4f, 1.9f, CityMap.Extent + 9.4f), new Vector3(5.6f, 1.2f, CityMap.Extent + 13.4f)), ("bow", new Vector3(-3.4f, 1.8f, CityMap.Extent + 18.6f), new Vector3(-6.1f, 1.1f, CityMap.Extent + 22f)),
+            ("beg", new Vector3(0.6f, 1.5f, CityMap.Extent + 35.5f), new Vector3(3.6f, 0.9f, CityMap.Extent + 31f)), ("pool", new Vector3(1.4f, 2f, CityMap.Extent + 100.5f), new Vector3(5.2f, 1.2f, CityMap.Extent + 104.4f)),
+            ("square", new Vector3(-11f, 4.6f, CityMap.Extent + 2f), new Vector3(4f, 0.8f, CityMap.Extent + 22f))
+        })
+        {
+            if (name == "pool") player.Respawn(new Vector3(0f, 0.4f, CityMap.Extent + 96f), Quaternion.identity);
+            yield return 1f;
+            Look(from, to);
+            yield return 0.3f;
+            yield return Shot("folk_court_" + name);
+        }
+
+        Free(false);
+    }
+
+    private static IEnumerator Portraits(string name, int most)
+    {
+        Free(true);
+        int shot = 0;
+        CitizenWalker[] people = Object.FindObjectsByType<CitizenWalker>().Where(w => w.gameObject.activeInHierarchy && (w.transform.position - player.transform.position).sqrMagnitude < 130f * 130f).ToArray();
+        report.AppendLine("people, " + name + ": " + people.Length + " of whom down " + people.Count(p => p.Broken) + ", standing about " + people.Count(p => p.Standing));
+        foreach (CitizenWalker person in people.Take(most))
+        {
+            Transform t = person.transform;
+            Look(t.position + t.forward * 3.0f + t.right * 1.3f + Vector3.up * 1.6f, t.position + Vector3.up * 0.65f);
+            yield return 0.35f;
+            yield return Shot("folk_" + name + "_" + shot++);
+        }
+
+        Free(false);
+    }
+
     /// <summary>His body while he throws a power: standing, then on the run, then twice in a row.</summary>
     private static IEnumerator Casting(Vector3 at, Vector3 ahead)
     {
@@ -292,6 +366,66 @@ public static class LamplitSelfTest
         }
 
         report.AppendLine("casting done");
+    }
+
+    /// <summary>What nobody asked for: standing about, putting the weapon away, and the scream of a husk that has seen him.</summary>
+    private static IEnumerator Asides(Vector3 at, Vector3 ahead)
+    {
+        System.Reflection.BindingFlags hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+        System.Reflection.FieldInfo next = typeof(CombatMotion).GetField("nextAside", hidden), now = typeof(CombatMotion).GetField("aside", hidden);
+        CombatMotion motion = player.GetComponentInChildren<CombatMotion>();
+        Vector3 side = Vector3.Cross(Vector3.up, ahead), here = at + ahead * 6f;
+        player.Respawn(here + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+        player.GrantInvulnerability(9999f);
+        BodySystem.Instance.SetStyle(StyleId.Edge);          // Fists have nothing to put away.
+        yield return 6f;
+        Free(true);
+        Look(here + ahead * 2.9f + side * 1.0f + Vector3.up * 1.5f, here + Vector3.up * 1.0f);
+        for (int n = 0; n < 4; n++)
+        {
+            next.SetValue(motion, 0f);
+            yield return 0.1f;
+            int first = (int)now.GetValue(motion);
+            for (int i = 0; i < 5; i++)
+            {
+                yield return 0.75f;
+                yield return Shot("aside_" + n + "_" + i);
+            }
+
+            float waited = Time.time;
+            while ((int)now.GetValue(motion) != 0 && Time.time - waited < 8f) yield return null;
+            report.AppendLine("aside " + n + ": " + (first != 0 ? "played" : "NOT PLAYED") + ", " + ((int)now.GetValue(motion) == 0 ? "ended" : "NEVER ENDED"));
+            yield return 0.5f;
+        }
+
+        Click(true);
+        yield return 0.1f;
+        Click(false);
+        float struck = Time.time;
+        while (Time.time - struck < 1f || (motion.Armed && (int)now.GetValue(motion) == 0 && Time.time - struck < 12f)) yield return null;
+        report.AppendLine("weapon away " + (Time.time - struck).ToString("0.0") + " s after the blow, " + ((int)now.GetValue(motion) != 0 ? "with a hand on it" : "BY ITSELF"));
+        for (int i = 0; i < 8; i++)
+        {
+            yield return 0.12f;
+            yield return Shot("away_" + i);
+        }
+
+        foreach (string kind in new[] { "latch_raider" })
+        {
+            TestEnemySouls husk = EnemyRoster.Spawn(EnemyRoster.Find(kind), here + ahead * 9f).GetComponent<TestEnemySouls>();
+            Vector3 there = here + ahead * 9f;
+            Look(there - ahead * 3.4f + side * 1.6f + Vector3.up * 1.5f, there + Vector3.up * 1.1f);
+            for (int i = 0; i < 8; i++)
+            {
+                yield return 0.2f;
+                yield return Shot("scream_" + i);
+            }
+
+            report.AppendLine("after the scream it is " + Vector3.Distance(husk.transform.position, there).ToString("0.0") + " m on its way");
+            Object.Destroy(husk.gameObject);
+        }
+
+        Free(false);
     }
 
     /// <summary>Every power once, seen from the side, at three moments.</summary>
@@ -694,6 +828,90 @@ public static class LamplitSelfTest
             yield return 2.2f;
             yield return Shot("menu_talk");
         }
+    }
+
+    /// <summary>Every kind of place, a run through the streets and a fight, measured the same way each time.</summary>
+    private static IEnumerator Speed(Vector3 at, Vector3 ahead)
+    {
+        report.AppendLine("ready " + (EditorApplication.timeSinceStartup - SessionState.GetFloat(Flag + "Began", 0f)).ToString("0.0") + " s after Play (with 9 s of waiting)");
+        CityClock.SetHour(16.6f);          // The same light every time, or the shadows cannot be compared.
+        foreach ((string name, Vector3 place, float yaw) in new[]
+        {
+            ("start street", at, 0f), ("gardens", CityMap.ParkGreen + new Vector3(0f, 0.3f, -40f), 0f), ("old town", CityMap.OldTownCourt + new Vector3(35f, 0.3f, 0f), -90f),
+            ("civic square", CityMap.CivicSquare + new Vector3(0f, 0.3f, -36f), 0f), ("harbor", CityMap.HarborYard + new Vector3(-36f, 0.3f, 0f), 90f), ("heights", new Vector3(217f, 0.4f, -180f), 0f),
+            ("palace way", new Vector3(-2f, 0.4f, CityMap.Extent + 47f), 0f), ("palace seen from the city", new Vector3(0f, 0.4f, 217f), 0f), ("king's garden", new Vector3(-CityMap.Extent - 60f, 0.6f, 0f), -90f)
+        })
+        {
+            if (Wants("hitch")) break;       // Only the run and the fight.
+            CityClock.SetHour(16.6f);
+            player.Respawn(place, Quaternion.Euler(0f, yaw, 0f));
+            player.GrantInvulnerability(9999f);
+            yield return 2.5f;
+            yield return LamplitSpeed.At(name + " " + player.transform.position.ToString("0"), report);
+            yield return Shot("speed_" + name.Replace(' ', '_').Replace("'", ""));
+        }
+
+        // A sprint through three districts: the frames that stick out are the ones that are felt.
+        List<float> frames = new List<float>();
+        player.Respawn(new Vector3(-147f, 0.4f, -200f), Quaternion.identity);
+        yield return 2f;
+        int last = Time.frameCount;
+        if (Wants("hitch")) LamplitSpeed.Keep();
+        double until = EditorApplication.timeSinceStartup + 14.0;
+        while (EditorApplication.timeSinceStartup < until)
+        {
+            Hold(Key.W, Key.LeftShift);
+            if (Time.frameCount != last)
+            {
+                last = Time.frameCount;
+                frames.Add(Time.unscaledDeltaTime * 1000f);
+            }
+
+            yield return null;
+        }
+
+        Hold();
+        report.AppendLine();
+        report.AppendLine("=== sprint: " + LamplitSpeed.Spread(frames));
+        if (Wants("hitch")) LamplitSpeed.Slowest("sprint", report);
+
+        player.Respawn(at + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+        player.GrantInvulnerability(9999f);
+        List<GameObject> foes = new List<GameObject>();
+        for (int i = 0; i < 8; i++)
+        {
+            foes.Add(EnemyRoster.Spawn(EnemyRoster.Find(i % 4 == 3 ? "kiln_brute" : i % 4 == 2 ? "needle_warden" : "latch_raider").Scaled(60f),
+                at + Quaternion.Euler(0f, i * 45f, 0f) * ahead * 5f + Vector3.up * 0.1f));
+        }
+
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        string[] casts = { "flicker", "kitewright", "tollwarden", "stillheron", "orrery", "oldnight", "palimpsest" };
+        frames.Clear();
+        yield return 1f;
+        last = Time.frameCount;
+        int cast = 0;
+        if (Wants("hitch")) LamplitSpeed.Keep();
+        double began = EditorApplication.timeSinceStartup;
+        while (EditorApplication.timeSinceStartup < began + 12.0)
+        {
+            double t = EditorApplication.timeSinceStartup - began;
+            Click((int)(t * 8.0) % 2 == 0);
+            if (t > cast * 0.9) powers.TestCast(casts[cast % casts.Length], cast++ % 2 == 0);
+            if (Time.frameCount != last)
+            {
+                last = Time.frameCount;
+                frames.Add(Time.unscaledDeltaTime * 1000f);
+            }
+
+            yield return null;
+        }
+
+        Click(false);
+        report.AppendLine("=== fight with eight: " + LamplitSpeed.Spread(frames));
+        if (Wants("hitch")) LamplitSpeed.Slowest("fight", report, 10);
+        yield return LamplitSpeed.At("standing among eight", report);
+        foreach (GameObject foe in foes) Object.Destroy(foe);
+        LamplitSpeed.Memory(report);
     }
 
     private static IEnumerator Rate(string where)

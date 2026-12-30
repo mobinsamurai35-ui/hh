@@ -32,7 +32,8 @@ what the owner approves or rejects to the tables below.
 | Subject | Decision |
 |---|---|
 | Beings | All are shades of black with one light each. Tollwarden is approved: a giant, not a devil; heavy jaw, no teeth, no bells, no horns; empty eyes at first and living eyes later |
-| Effects | Embers and connected effects. **Coloured rings are ugly**: never draw them |
+| Effects | Embers and connected effects. **Coloured rings are ugly**: never draw them. Large, high, exaggerated: "more than a bit of animation on the asphalt" |
+| Effects and strength | The exaggeration is **only** in animation, effects, objects and show. No element may become stronger by it. The balance is to be tested by playing |
 | Interface | Dark, deep, rich. Emblem, bars and frames are one piece of metal that each being takes over |
 | Palace | Iranian: ziggurat, very wide stair, throne arch, columns, windcatchers, fire on top. Not Chinese or Japanese |
 | Palace, King alive | In between: still beautiful, clearly wrong. The all-black version with a cage of thorns was too much |
@@ -44,17 +45,18 @@ what the owner approves or rejects to the tables below.
 | Interface | The approved design is in the whole game: lozenges, portraits, small lamps for on and off, no slider switches. The frame changes smoothly from its crest downwards |
 | Effects, colours | No red or green flashes. Every light is an ember or a being's own light |
 | Beings and Magic | Magic 0: one being beside him, 3: two, 6: three, 8: he can become one, 10: awaken. Each one present holds 17% of his light |
-| Crowds | Few people, few cars; none moving in districts the King holds |
+| Crowds | Few people, few cars; no cars moving in districts the King holds |
+| People | Held districts: very few, lying on the ground, sitting in despair, or walking slowly and slumped. Freed districts: alive. Near the palace: courtiers who live well |
 | Way to the palace | Asphalt, square, bridge over black water, wall and great gate, court of broken columns, then the stair. The owner asked for it |
 | Animation | **First priority.** Smooth, complete, many frames: everything is made and exported at 60 keys a second |
 | Map | Wanted like GTA 5 or The Witcher: large living nature and four cities, each with its own character, no two houses alike |
 | Whole look | The palace and city were "a bit cartoonish" on 2026-12-30. Stone, windows and hero were redone since; not yet approved |
 | World | Living districts and weight-based hunters are approved. The large green area is the King's Garden, west of the city: it is alive because the Court pours the stolen life there |
-
 | Hero, eyes | Number 5, the wolf eyes. Built into `Tools/kian` and the game model |
 | Kitewright, Reefbound, Palimpsest | Redone after the owner's notes: Kitewright darker, busier, colder; Reefbound has eyes; Palimpsest is an ancient ibex of scrolls and clay. New pictures shown, not yet approved |
 
-**Waiting for the owner:** which free Asset Store packs he added, and a verdict on the way to the palace, the weapons and the beings.
+**Waiting for the owner:** "Add to My Assets" on the free packs below; a verdict on music, sounds, the way to the palace, weapons, beings, people and
+the new effects; his voice recordings; and whether to start his save afresh (see 30 December, evening).
 
 ## Where things are
 
@@ -84,31 +86,36 @@ file by file. `Lamplit > Connect Art From Old Project` brings the photo material
 | Weapons and styles | `Tools/people/arm_kian.py` (shapes, sizes in `Tools/assets_specs/kian_weapons_parts.json`), `Tools/people/style_moves.py` (moves), `Combat/KianArms.cs` |
 | Life on top of clips | `Combat/LivingBody.cs`: feet on real ground, leaning, looking, breath, cloth and wings that trail |
 | Way to the palace | `City/KingsGate.cs`, a third part of `CityDistricts`; the walkable stair is in `KingPalace.PalaceStairs` |
-| Self test | `Editor/LamplitSelfTest.cs`: `Lamplit > Play And Photograph` plays the game by itself. `TestPictures/plan.txt` picks parts: measure hero styles enemies bodies way citizens places hours beings menus |
+| Self test | `Editor/LamplitSelfTest.cs` and `Editor/LamplitSpeed.cs`: `Lamplit > Play And Photograph` plays the game by itself, with a save of its own. `README_QA.md` lists the parts |
+| Effects | `Resources/LampElement.hlsl` and `.shader`, `LampSpire.shader` (solid crystal, horn, slab), `Combat/Elements.cs` |
+| People | `World/CitizenAndNPCSpawner.cs` (who, how many, in what state), `World/CrowdBody.cs`, `World/RoyalCourt.cs`; bodies by `Tools/people/game_citizens.py` |
+| Speed | `City/LightMeshes.cs` with `Lamplit > Make Light Meshes`, `City/PropLod.cs` |
 | Big map | `World/Land.cs` makes the terrain. Not used by the game yet. `Tools/preview_land` draws it |
 | Old game | `_Old_Game/`: everything that came from the Ben 10 project, as text, outside the build |
-| Sound | `Core/SoundForge.cs` composes 34 sounds in code, `Core/WorldSound.cs` places them, `Core/AudioManager.cs` plays them |
+| Sound | Files made by `Tools/music`, in `Resources/Audio`. `Core/WorldSound.cs` places them, `Core/AudioManager.cs` plays them, `Core/VoiceBook.cs` speaks, `Core/SoundForge.cs` is the fallback in code |
 | King's Garden | `City/KingsGarden.cs`, a second half of `CityDistricts` |
 | Hero, picture model | `Tools/kian/`: `recipe.py` (face), `head.py` (skin, eyes, hair), `clothes.py` (cloth simulation), `kian.py` (outfit, light, camera), `eyes.py` (options) |
 | Other beings | `Tools/sculpt_beings.py NAME OUT` |
 | Web pages | `Web/interface` and `Web/feedback_board`. Published copies: https://claude.ai/artifact/VxunjbiQk8RWvcZS4Y4QMC and https://claude.ai/artifact/Fv13CXTyniGwA3j8zWaPb2 (private to the owner's account) |
 
-## State of each part
+## State of each part, 30 December 2026, evening
 
 | Part | State |
 |---|---|
-| Code | 80 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
-| Unity | Runs on the PC, 0 errors, 120 to 178 frames a second at 1920 x 886. Tested by the self test only; the owner has not played it for long |
-| Hero | Game body with final face and hair, five weapons, 58 clips. Hair does not move yet and he does not blink |
+| Code | 90 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
+| Unity | Runs on the PC, 0 errors. Numbers under "evening" below. Tested by the self test only; the owner has not played it for long. No build has been made |
+| Hero | Game body with final face and hair, five weapons, 62 clips. Hair does not move yet and he does not blink |
 | Seven beings | In the game: 16,000 to 29,000 triangles, own skeletons, 11 clips each, called and worn |
 | Tollwarden | Finished and animated |
 | Cars | Three, with wheels and three detail levels |
-| Enemies | Latch raider, kiln brute and needle warden: bodies, textures, 11 clips each |
-| Citizens | Four adults (man, woman, elder, worker) with 7 clips each. Good for a crowd, not for a close-up. Named characters still use these bodies |
+| Enemies | Latch raider, kiln brute and needle warden: bodies, textures, 13 clips each |
+| People | Man, woman, elder, worker, lord and lady. Good for a crowd, not for a close-up. Named characters still use these bodies |
 | Human bosses | Stand-ins |
-| Sound | Everything above, made in code. Never heard inside Unity |
-| King's Garden | Built and wired, looked at in the browser renderer only |
-| Browser preview | Played from start to end by a test script, in software rendering. **Speed on a real graphics card was not measured** |
+| Effects | Every power has things that rise from the ground, solid pieces, rubble, light and a shaken camera |
+| Sound, music | In the game. Never judged by a person |
+| Voices | All lines written, booth ready, nothing recorded. A microphone was never tried |
+| Balance | Never tuned by playing |
+| Browser preview | Older moves of Kian. **Speed on a real graphics card was not measured** |
 
 ## How to check your work
 
@@ -154,9 +161,9 @@ Good to know:
 2. Hair that moves, blinking, faces for the named characters, bodies for the bosses.
 3. Bring over what the browser preview does better: the wave of returning life, real grass, leaf cards.
 4. Tune the fight with the owner playing it.
-5. Lighter detail levels for Kian and the husks.
+5. For the big map: try the GPU Resident Drawer (off now; the city makes 5,500 draw calls and the picture waits for the processor, not the card).
 
-The PC is reached through the desktop app: bundles go to `TestPictures/packN.tgz` and `unpack.py` there puts files in place, leaving alone what the owner edited.
+The PC is reached through the desktop app: bundles go to `TestPictures/packN.tgz` and `unpack.py` there puts files in place, leaving alone what the owner edited. `unpack2.py` also takes models as the difference to the file already there, which is half the internet traffic.
 
 ### Free Unity assets that fit (found, **not** downloaded, ask first)
 
@@ -209,3 +216,41 @@ download. The owner has been told about it and has not decided.
 - **LivingBody** looks at all meshes, not the first one, to know whether a body is on screen (the first may be a weapon that is put away).
 - **Casting.** The `Cast` clip existed but nothing played it. `CombatMotion.Gesture` plays it with every power: whole body when standing, a second layer from the spine up (`Kian Above.mask`) when moving. A being uses its own blow. Test part `casting`.
 - Feet on the final build: 0.0 to 0.6 cm for each metre while going, up to 10 cm in the first step off.
+
+## 30 December 2026, evening: speed, people, moves, tall effects
+- **The self test used to write into the owner's save.** Until about 16:30 on 30 December every test run saved into his file (rank 30, a large Mass, titles he never earned). It now has
+  its own, `lamplit_selftest.json`. His file was left alone; he may want to start afresh and has to say so.
+- **Speed**, in the editor at 1920 x 886, average frames a second, before and after:
+
+| Place | Before | After, first and last run | Million triangles before, after (hours differed) |
+|---|---|---|---|
+| Start street | 108 | 112, 106 | 14.2, 8.6 |
+| Gardens | 132 | 116, 112 | 2.3, 1.9 |
+| Old town | 117 | 118, 109 | 7.5, 4.3 |
+| Civic square | 129 | 131, 115 | 1.9, 4.0 (long shadows of a low sun) |
+| Harbor | 126 | 136, 120 | 1.8, 2.2 |
+| Heights | 120 | 120, 113 | 4.3, 2.7 |
+| Palace way, now with its court | 138 | 121, 111 | 2.1, 3.1 |
+| King's garden, nothing changed there | 133 | 131, 126 | 3.7, 3.8 |
+| Fight with eight | 85 | 94, 90 | |
+
+  So the average did not get better, and drifts down by a few frames the longer the editor has been open. Same hour, light meshes on or off: 8.6 against 13.1 million triangles in the
+  start street, card 2.39 against 2.73 ms, frames a second equal. Memory in use 2512, now about 2330 MB; moves 254, now 68 MB although there are 90 more.
+  The longest frame of a fight was 787 ms. In eight later runs it was 14 to 320 ms. The long ones are now `Idle` or `WaitForGPU`: the editor or the card waiting. What the game itself
+  still does late is 10 to 29 ms, once each, probably Mono compiling a method at first use; a build with IL2CPP would not. **Next step for speed: make a build and measure that.**
+  What was wrong: about ten sounds of each fight were read from disk while it ran (now `Resources.LoadAsync`, `AudioManager.Shelve`); effects were built in the middle of the first
+  blow (now while the city loads: `CombatVfxKit.Warm`, `Elements.Stock` and `Rehearse`); every line nobody has
+  recorded was looked for on the disk at the moment it should be said (`VoiceBook.Recorded`); the save was written while the picture waited (`SaveManager.Write`, now beside the game); moves were kept nearly uncompressed; heavy props were drawn in full from any distance. What did not change: the average outside of fights. There the processor's own work in the editor is the limit, the
+  card waits (2 to 3 ms of 8). `Lamplit > Make Light Meshes` must be run again after new props.
+- **People.** `CitizenAndNPCSpawner` decides by district: held (5 people: `Slumped Grieve Lying Rock Beg OnBack`, or `SadWalk`), the last living street (6, tired), freed (18).
+  Those who are down get up when their district is freed or Kian lights a lamp beside them; those who walked bent straighten up. `RoyalCourt` has 20 fixed places on the square and in
+  the court of columns; they are gone once the King has fallen.
+- **Cloth and hands.** In the rest pose a coat's skirt hangs beside the hand. Part of it was tied to the hand and flew up with it, and Kian drew a strip of leather after every raised
+  hand. `Tools/people/free_hem.py IN OUT` cuts these ties. Bodies now: Kian `game/kian_e/kian_game_v06.blend`, people `game/people_d/NAME_game_v02.blend` (work files, not in git).
+- **New moves.** Kian: `Idle2` to `Idle4` (looks round, glove, lantern), `Sheathe` (weapon goes home with a hand on it). Husks: `Notice` (a scream when they first see him from
+  more than 6 m; they stand still for about a second meanwhile), `Idle2`. `CombatMotion.PlayAside` and `Scream` play them. Test part `asides`.
+- **Effects** stand up out of the ground: `Elements.Eruption`, `Later`, `Stand` (drawn, `LampElement` shape 5) and `Raise` (solid, `LampSpire`). A throw opens the road behind him and
+  along its way. **Show only**: no damage, reach or cost was changed, and none may be.
+- **Interface.** Notices wait in line when there is no room, instead of covering the name of the place.
+- **Reflections** run at full resolution: at half, still water showed steps.
+- Open: named characters and bosses still wear crowd bodies; the lantern at Kian's hip lights his chest very strongly in dark streets; pairs of townspeople stand close together.

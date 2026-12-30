@@ -39,6 +39,15 @@ Read `HANDOFF.md` first: what the owner decided, what exists, how to check it an
 6. No untrusted third-party scripts. Work on copies and commit before large edits.
 7. One phase at a time. Stop for approval before the next.
 
+## Moves
+- Everything is made and exported at 60 keys a second. Animation is the owner's first priority.
+- After every change: `Tools/people/check_moves.py MOVES.blend`, then look at the sheet (`--sheet only=NAME,NAME`).
+- Cloth that hangs beside a hand must not follow it. `Tools/people/free_hem.py` shows how to find and cut such ties.
+
+## Effects
+- Large, high and spectacular, never a flat picture on the asphalt. No coloured rings.
+- **Show only.** An effect never changes damage, reach or cost, and no element may become stronger than another by it.
+
 ## Combat feel
 - Gameplay owns timing. `CombatMotion` stretches clips so the blow lands when the hitbox opens.
 - Every attack has a coil, a held beat, a snap and a recovery long enough to punish.

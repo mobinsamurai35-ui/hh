@@ -97,6 +97,7 @@ public sealed class CityBuilder : MonoBehaviour
         BuildLamps();
         BuildStreetProps();
         FlushBatches();
+        LightMeshes.Use(world);
         PropLod.OptimizeChildren(world);   // Before the districts, which bring their own LODGroups.
         if (buildWholeCity)
         {
@@ -132,6 +133,11 @@ public sealed class CityBuilder : MonoBehaviour
         {
             probe.RenderProbe();
         }
+
+        // The catalog knows every model and picture of the library; the city uses a third of them. The rest goes.
+        yield return null;
+        art = null;
+        yield return Resources.UnloadUnusedAssets();
     }
 
     private void OnDestroy()
@@ -482,6 +488,7 @@ public sealed class CityBuilder : MonoBehaviour
             Mesh mesh = new Mesh { name = "Batch_" + batch.Key.Item1.name + "_" + batch.Key.Item2, indexFormat = IndexFormat.UInt32 };
             mesh.CombineMeshes(batch.Value.ToArray(), true, true);
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(true);          // It lives on the graphics card. The copy in memory is not needed again.
             generated.Add(mesh);
 
             GameObject go = new GameObject("Batch_" + batch.Key.Item1.name + "_" + batch.Key.Item2, typeof(MeshFilter), typeof(MeshRenderer));
@@ -1409,6 +1416,7 @@ public sealed class CityBuilder : MonoBehaviour
         // Wet roads and glass only. Needs the renderer feature from Lamplit > Set Up URP For The City.
         ScreenSpaceReflectionVolumeSettings mirror = profile.Add<ScreenSpaceReflectionVolumeSettings>();
         mirror.mode.Override(ScreenSpaceReflectionVolumeSettings.ReflectionMode.OpaquesOnly);
+        mirror.resolution.Override(ScreenSpaceReflectionVolumeSettings.Resolution.Full);     // At half, still water showed steps.
         mirror.minimumSmoothness.Override(0.6f);
         mirror.smoothnessFadeStart.Override(0.72f);
 #endif

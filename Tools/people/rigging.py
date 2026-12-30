@@ -138,6 +138,20 @@ class Skin:
             w[:, order.index(bone)] = 1
         else:
             w = self.at(v)
+        if loose and not bone:
+            # In the rest pose the hands hang beside the hem. Cloth that is not sleeve must not follow them.
+            near = np.full(len(v), 9.)
+            for side in ("_L", "_R"):
+                for part in ("UpperArm", "Forearm", "Hand"):
+                    b = rig.data.bones[part + side]
+                    a, c = np.array(b.head_local), np.array(b.tail_local)
+                    t = np.clip(((v - a) @ (c - a)) / max(1e-9, (c - a) @ (c - a)), 0, 1)
+                    near = np.minimum(near, np.linalg.norm(v - a - t[:, None] * (c - a), axis=1))
+            body = np.clip((near - .062) / .020, 0, 1) * (v[:, 2] < rig.data.bones["Chest"].head_local.z)
+            for i, name in enumerate(order):
+                if name.startswith(("UpperArm", "Forearm", "Hand", "Fingers", "Tips", "Thumb")):
+                    w[:, i] *= 1 - body
+            w[:, order.index("Hips")] += np.maximum(0, 1 - w.sum(1)) * body
         extra = {}
         if loose and self.skirt:
             top, hem, _ = self.skirt

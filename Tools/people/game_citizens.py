@@ -1,6 +1,6 @@
-"""People of Vesper: four bodies in winter clothes, light enough for a crowd. All adults.
+"""People of Vesper: four bodies in winter clothes, and two of the King's court in long brocade. Light enough for a crowd. All adults.
 
-  python Tools/people/game_citizens.py man|woman|elder|worker OUT_FOLDER [picture size] [--look]
+  python Tools/people/game_citizens.py man|woman|elder|worker|lord|lady OUT_FOLDER [picture size] [--look]
 """
 import math
 import os
@@ -33,7 +33,97 @@ PEOPLE = {
               ((.042, .043, .046), (.090, .092, .096)), ((.028, .025, .022), (.052, .047, .042)), ((.026, .030, .044), (.060, .068, .092)), "cap", 1.3),
     "worker": ({F + "young": .7, F + "old": .3, UF + "young-averagemuscle-averageweight": .7, UF + "old-averagemuscle-averageweight": .3, "head/head-square": .2}, 1.70, .86,
                ((.062, .044, .020), (.130, .095, .048)), ((.022, .028, .040), (.048, .058, .080)), ((.12, .10, .075), (.24, .21, .16)), "shawl", 0),
+    # The court wears what the city has lost: whole cloth, colour, gold.
+    "lord": ({M + "young": .35, M + "old": .65, UM + "young-averagemuscle-averageweight": .35, UM + "old-averagemuscle-averageweight": .65, "head/head-oval": .4, "nose/nose-volume-incr": .35}, 1.82, .115,
+             ((.034, .005, .011), (.092, .016, .030)), ((.014, .013, .016), (.030, .028, .034)), ((.014, .012, .013), (.034, .029, .031)), "kolah", .95),
+    "lady": ({F + "young": 1.0, UF + "young-averagemuscle-averageweight": 1.0, "head/head-oval": .7, "cheek/@-cheek-bones-incr": .4}, 1.71, .085,
+             ((.006, .010, .034), (.020, .032, .092)), ((.014, .013, .016), (.030, .028, .034)), ((.030, .008, .022), (.080, .026, .056)), "veil", 0),
 }
+GOLD = (.46, .29, .095)
+
+
+def borders(o, hem, wide=.017):
+    """How near a point is to the edge of the cloth: the gold goes there, and a broad band with a running pattern along the hem."""
+    import bmesh
+    from mathutils.kdtree import KDTree
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    edge = [v.co.copy() for v in bm.verts if v.is_boundary]
+    bm.free()
+    tree = KDTree(len(edge))
+    for i, c in enumerate(edge):
+        tree.insert(c, i)
+    tree.balance()
+    c = G.points(o)
+    near = np.array([tree.find(v)[2] for v in c])
+    around = np.arctan2(c[:, 0], -c[:, 1])
+    low = c[:, 2] - hem
+    vine = np.exp(-((low - .075 - .020 * np.sin(around * 26)) / .0075) ** 2) + np.exp(-((low - .125) / .0050) ** 2)
+    gold = np.maximum(np.clip((wide - near) / .004, 0, 1), np.clip(vine, 0, 1) * (low < .16))
+    o.data.attributes.new("gold", "FLOAT", "POINT").data.foreach_set("value", gold.astype(np.float32))
+
+
+def gilded(mat):
+    """The same cloth with gold thread where the attribute says so."""
+    n, link = mat.node_tree.nodes, mat.node_tree.links.new
+    b = next(x for x in n if x.type == "BSDF_PRINCIPLED")
+    a = n.new("ShaderNodeAttribute")
+    a.attribute_name = "gold"
+    for socket, value, kind in (("Base Color", (*GOLD, 1), "RGBA"), ("Roughness", .36, "FLOAT")):
+        mix = n.new("ShaderNodeMix")
+        mix.data_type = kind
+        slots = (6, 7, 2) if kind == "RGBA" else (2, 3, 0)
+        old = b.inputs[socket].links[0].from_socket
+        link(a.outputs["Fac"], mix.inputs[0])
+        link(old, mix.inputs[slots[0]])
+        mix.inputs[slots[1]].default_value = value
+        link(mix.outputs[slots[2]], b.inputs[socket])
+    return mat
+
+
+def sash(coat, mat):
+    """A broad silk sash, wound three times."""
+    c, z0 = G.points(coat), C.WAIST + .035
+    ring = c[(np.abs(c[:, 2] - z0) < .022) & (np.abs(c[:, 0]) < .185)]
+    mid = ring[:, 1].mean()
+    a = np.arctan2(ring[:, 0], -(ring[:, 1] - mid))
+    r = np.hypot(ring[:, 0], ring[:, 1] - mid)
+    angles = np.linspace(-math.pi, math.pi, 49)
+    reach = np.array([np.percentile(np.append(r[np.abs((a - x + math.pi) % (2 * math.pi) - math.pi) < .16], .10), 85) for x in angles])
+    reach = np.convolve(np.concatenate([reach[-4:-1], reach, reach[1:4]]), np.ones(7) / 7, 'valid')
+    reach[-1] = reach[0]
+    def f(u, w):
+        t = (u - .5) * 2 * math.pi
+        fold = .0045 * np.abs(np.sin(w * math.pi * 3 + .5 * np.sin(t * 2))) + .010 * np.sin(w * math.pi) ** .5
+        q = np.interp(t, angles, reach) + .006 + fold
+        return np.stack([np.sin(t) * q, mid - np.cos(t) * q, z0 + (w - .5) * .105 + .010 * np.sin(t + .6)], 1)
+    return sheet("Sash", f, 160, 34, mat, .003)
+
+
+def kolah(eye, mat, band):
+    """A tall felt hat, a little pushed back, with a gold band."""
+    head = eye + (0, .088, .046)
+    def f(u, w):
+        a = u * 2 * math.pi
+        up = np.minimum(w / .84, 1)
+        r = np.where(w < .84, 1.0 - .10 * up + .04 * np.sin(up * math.pi), (1 - ((w - .84) / .16) ** 2) ** .5 * .87)
+        z = .165 * up + .018 * np.clip((w - .84) / .16, 0, 1) - .020 * np.cos(a) * -1 * (1 - up)
+        return head + np.stack([np.sin(a) * .091 * r, -np.cos(a) * .116 * r + .035 * up, z], 1)
+    sheet("Kolah", f, 120, 60, mat, .004)
+    def g(u, w):
+        a, t = u * 2 * math.pi, w * 2 * math.pi
+        r = 1.03 + .035 * np.cos(t)
+        return head + np.stack([np.sin(a) * .091 * r, -np.cos(a) * .116 * r + .003, .020 + .017 * np.sin(t) + .020 * np.cos(a)], 1)
+    return sheet("Band", g, 120, 16, band, .001)
+
+
+def diadem(eye, band):
+    head = eye + (0, .075, .02)
+    def g(u, w):
+        a, t = (u - .5) * 2 * math.pi, w * 2 * math.pi
+        r, point = 1.055 + .020 * np.cos(t), .016 * np.exp(-((np.abs(a) - math.pi) / .20) ** 2)
+        return head + np.stack([np.sin(a) * .106 * r, np.cos(a) * .124 * r, .060 + (.007 + point) * np.sin(t) + point * .6], 1)
+    return sheet("Band", g, 160, 14, band, .001)
 
 
 def shaped(recipe):
@@ -109,16 +199,16 @@ def cap(p, g, eye, mat):
     return o
 
 
-def shawl(eye, mat, seed):
+def shawl(eye, mat, seed, brow=.155, mantle=0.):
     """One long cloth over the hair, round the neck and across the shoulders."""
     head = eye + (0, .075, .02)
     def f(u, w):
         a = (w - .5) * 2 * math.radians(180)
         fold = .006 * np.sin(a * 9 + u * 6 + seed) * u + .010 * noise(np.stack([a * .25, u * .7, u * 0], 1), .12, seed)
         crown = np.minimum(1, u / .20) ** .55
-        rx = np.interp(u, [0, .20, .45, .62, .80, 1], [.0, .104, .106, .090, .150, .205])
-        ry = np.interp(u, [0, .20, .45, .62, .80, 1], [.0, .121, .116, .102, .140, .172])
-        z = np.interp(u, [0, .10, .20, .45, .62, .80, 1], [.112, .100, .060, -.055, -.140, -.215, -.300])
+        rx = np.interp(u, [0, .20, .45, .62, .80, 1], [.0, .104, .106, .090, .150 + .035 * mantle, .205 + .050 * mantle])
+        ry = np.interp(u, [0, .20, .45, .62, .80, 1], [.0, .121, .116, .102, .140 + .010 * mantle, .172 + .012 * mantle])
+        z = np.interp(u, [0, .10, .20, .45, .62, .80, 1], [.112, .100, .060, -.055, -.140, -.215 - .035 * mantle, -.300 - .125 * mantle])
         opening = np.clip((math.radians(180) - np.abs(a)) / .5, 0, 1)       # The face looks out in front; the edges lie along the cheeks.
         front = np.exp(-((np.abs(a) - math.pi) / .55) ** 2)
         inner = front * np.exp(-((u - .30) / .16) ** 2)
@@ -126,7 +216,7 @@ def shawl(eye, mat, seed):
         q[:, 0] += np.sign(np.sin(a) + 1e-9) * inner * .062
         q[:, 1] += inner * .030
         return head + q
-    return sheet("Shawl", f, 110, 170, mat, .004, lambda u, w, p: (np.abs((w - .5) * 2) > .84 + .10 * np.clip((.24 - u) / .10, 0, 1)) & (u > .155) & (u < .555))
+    return sheet("Shawl", f, 110, 170, mat, .004, lambda u, w, p: (np.abs((w - .5) * 2) > .84 + .10 * np.clip((.24 - u) / .10, 0, 1)) & (u > brow) & (u < .555))
 
 
 def wrap(p, g, mat):
@@ -151,12 +241,19 @@ def main():
     p0, vt, g = shaped(recipe)
     p = C.pose(p0, C.relaxed())
     C.HEM = hem
-    if wears == "shawl":        # A closed coat.
+    court = who in ("lord", "lady")
+    if wears != "cap":          # A closed coat.
         C.vee = lambda z: np.interp(z, [C.V_LOW, 1.44, 1.52, 1.62], [.0, .003, .030, .060])
     coat, trousers, boots = C.coat(p, g), C.trousers(p, g), C.boots(p, g)
     for o in (coat, trousers):   # A crowd needs no cloth simulation: the pleats are cut into the pattern.
         o.modifiers.clear()
         o.vertex_groups.clear()
+    if court:
+        if who == "lord":
+            C.subdivide(coat, 1)
+        else:
+            C.smooth(coat, 10, .5, C.co(coat)[:, 2] > 1.16)
+        borders(coat, hem, .017 if who == "lord" else .022)
     vest = C.torso(p, g, "Waistcoat", 1.0, 1.545, False)
     C.subdivide(vest, 2)
     C.put(vest, C.co(vest) + C.nor(vest) * .006)
@@ -173,18 +270,27 @@ def main():
         hands.data.attributes.new(k, "FLOAT", "POINT")
     head, eye = face(p, vt, g, beard, recipe)
     hands.data.materials.append(head.data.materials[0])
-    wool = K.fabric("Coat wool", *cloth)
+    wool = gilded(K.fabric("Coat brocade", *cloth, 1500., .62, .6, .00045, dust=0.)) if court else K.fabric("Coat wool", *cloth)
+    if court:
+        silk = K.fabric("Sash silk", (.30, .185, .060), (.50, .32, .11), 1300, .46, .7, .0003, dust=0.)
+        sash(coat, silk)
     for o, m, t in ((coat, wool, .005), (trousers, K.fabric("Trouser cloth", *legs, 1100, .9, .1, .0004, dust=.2), .002), (vest, K.fabric("Vest cloth", (.020, .019, .019), (.045, .042, .041), 900, .82, .2, .0004, dust=0.), .002),
                     (boots, K.leather("Boot leather", (.016, .011, .008), (.040, .028, .020), .50, .6, 700, dust=.2), .003)):
         K.dress(o, m, t, -1.)
     for s in "LR":
         K.dress(bpy.data.objects["Sole " + s], K.leather("Sole " + s, (.010, .008, .006), (.022, .016, .012), .6, .5, dust=.2))
-    knit = K.fabric("Knit", *extra, 700, .92, .6, .0012, dust=.1)
+    knit = K.fabric("Knit", *extra, 1300, .70, .8, .0004, dust=0.) if court else K.fabric("Knit", *extra, 700, .92, .6, .0012, dust=.1)
     if wears == "cap":
         cap(p, g, eye, knit)
         wrap(p, g, knit)
+    elif wears == "kolah":
+        kolah(eye, knit, silk)
     else:
-        shawl(eye, knit, 3 if who == "woman" else 8)
+        cloth_ = shawl(eye, knit, 3 if who == "woman" else 5 if who == "lady" else 8, .205 if wears == "veil" else .155, 1. if wears == "veil" else 0.)
+        if wears == "veil":
+            borders(cloth_, -9, .012)
+            gilded(knit)
+            diadem(eye, silk)
     k = tall / Hd.TALL
     for o in bpy.data.objects:
         if o.type == "MESH":
@@ -204,8 +310,8 @@ def main():
         high, low = G.joined("High " + name, found), G.joined(label + " " + name, found, keep)
         G.slim(low, budget)
         return low, high
-    pairs = [group("Coat", ("Coat",), 5200), group("Trousers", ("Trousers",), 1400), group("Boots", ("Boots", "Sole"), 1500), group("Vest", ("Waistcoat",), 500),
-             group("Knit", ("Cap", "Scarf", "Shawl"), 2600), group("Hands", ("Hands",), 1500), group("Head", ("Head",), 4200), group("Eyes", ("EyeLball", "EyeRball"), 500)]
+    pairs = [group("Coat", ("Coat",), 6400 if court else 5200), group("Trousers", ("Trousers",), 1400), group("Boots", ("Boots", "Sole"), 1500), group("Vest", ("Waistcoat",), 500),
+             group("Knit", ("Cap", "Scarf", "Shawl", "Kolah", "Sash", "Band"), 3400 if court else 2600), group("Hands", ("Hands",), 1500), group("Head", ("Head",), 4200), group("Eyes", ("EyeLball", "EyeRball"), 500)]
     lows = [a for a, _ in pairs]
     G.unwrap(lows, .003)
     for low, times in ((pairs[6][0], 2.1), (pairs[7][0], 2.0), (pairs[5][0], 1.2)):      # Faces deserve more of the picture than their size.

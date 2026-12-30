@@ -8,7 +8,7 @@ Shader "Lamplit/Element"
         _Bright ("Bright", Color) = (1, 0.5, 0.2, 1)
         _Accent ("Accent", Color) = (1, 0.9, 0.7, 1)
         _Kind ("Kind", Float) = 0
-        _Shape ("Shape: 0 flies, 1 line, 2 ground, 3 shell, 4 lens", Float) = 0
+        _Shape ("Shape: 0 flies, 1 line, 2 ground, 3 shell, 4 lens, 5 stands", Float) = 0
         _Life ("Age", Range(0, 1)) = 0
         _Seed ("Seed", Float) = 0
         _Power ("Light", Float) = 2.6
@@ -46,7 +46,16 @@ Shader "Lamplit/Element"
             {
                 Varyings output;
                 float3 world;
-                if (_Shape < 0.5 || _Shape > 3.5)
+                if (_Shape > 4.5)
+                {
+                    // It stands on its spot and turns to the eye about its own height, leaning a little in the wind.
+                    float3 foot = TransformObjectToWorld(float3(0, 0, 0)), eye = _WorldSpaceCameraPos - foot;
+                    float size = length(TransformObjectToWorld(float3(1, 0, 0)) - foot);
+                    float3 side = normalize(cross(float3(0, 1, 0), float3(eye.x, 0.0001, eye.z)));
+                    float lean = sin(_Time.y * 1.7 + _Seed) * 0.10 * input.uv.y * input.uv.y * step(_Kind, 7.5);
+                    world = foot - side * ((input.uv.x * 2.0 - 1.0 + lean) * size) + float3(0, input.uv.y * size * _Stretch, 0);
+                }
+                else if (_Shape < 0.5 || _Shape > 3.5)
                 {
                     // It lies along its own path and always shows its broad side.
                     float3 middle = TransformObjectToWorld(float3(0, 0, 0)), ahead = TransformObjectToWorldDir(float3(0, 0, 1)), eye = normalize(_WorldSpaceCameraPos - middle);
@@ -88,6 +97,11 @@ Shader "Lamplit/Element"
                     float touch = exp(-abs(behind - here) * 2.2) * step(0.02, behind);
                     float life = smoothstep(0.0, 0.12, _Life) * smoothstep(1.0, 0.85, _Life);
                     what = float3(rim * 0.45 + skin.y * 0.25 * (0.3 + rim), rim * 0.32 + skin.y * (0.10 + 0.5 * rim) + touch * 0.55, 0) * life * (front ? 1.0 : 0.55);
+                }
+                else if (_Shape > 4.5)
+                {
+                    what = Risen(kind, float2(p.x, input.uv.y), t, _Seed, _Life, max(_Stretch, 1.0));
+                    soft = saturate((behind - here) * 1.6) * saturate((here - 1.3) * 0.45);       // Never a wall in front of the eye.
                 }
                 else
                 {

@@ -268,6 +268,136 @@ float3 Marked(int kind, float2 p, float seed, float age, float big)
     return float3(saturate(max(body, front * 0.5)) * smoothstep(1.0, 0.72, age) * smoothstep(1.0, 0.9, r), saturate(heat + front * 0.65) * smoothstep(1.0, 0.9, r), 0.0);
 }
 
+// ---------------------------------------------------------------- What stands up out of the ground. x from -1 to 1, y 0 at the foot to 1
+// at the top, tall how many times higher than half its width. It shoots up, stands, and is eaten away.
+
+float3 Risen(int kind, float2 p, float t, float seed, float age, float tall)
+{
+    float up = 1.0 - pow(1.0 - saturate(age * 5.5), 3.0), gone = smoothstep(0.42, 1.0, age), Y = p.y * tall, body = 0.0, heat = 0.0, through = 0.0;
+    float h = p.y / max(up, 0.02);
+    if (kind == 0)
+    {
+        // A tower of fire. The black is part of it: soot rolls up its sides and closes over the top.
+        Y = p.y * max(tall, 5.0); gone = smoothstep(0.55, 1.0, age);
+        float sway = (Fbm(float2(p.x * 0.8 + seed, Y * 0.42 - t * 1.5)) - 0.47) * (0.20 + 1.0 * p.y), x = p.x + sway + 0.10 * sin(Y * 1.1 - t * 3.6 + seed) * p.y, f = -9.0;
+        float lick = Fbm(float2(x * 2.0 - seed, Y * 0.95 - t * 3.0)), fine = Fbm(float2(x * 5.2 + seed, Y * 2.3 - t * 5.8));
+        for (int i = 0; i < 5; i++)
+        {
+            // Five tongues out of one root; each goes its own way and tears off at its own height.
+            float k = float(i), side = (k - 2.0) * 0.5, long_ = (1.0 - 0.17 * abs(side) * 2.0) * (0.80 + 0.20 * sin(t * (3.1 + k) + k * 2.0 + seed)), g = h / long_;
+            float at = side * (0.34 + 0.42 * p.y) + 0.13 * sin(Y * 1.6 - t * (4.2 + 0.5 * k) + k * 2.3) * (0.2 + p.y), wide = (0.46 - 0.07 * abs(side)) * pow(saturate(1.03 - g), 0.70) + 0.003;
+            f = max(f, 1.0 - abs(x - at) / wide - step(1.03, g) * 9.0);
+        }
+        f = max(f, 1.0 - abs(x) / 0.80 - p.y * 2.2) + (lick - 0.5) * 1.5 - gone * 1.7;
+        body = smoothstep(-0.05, 0.42, f);
+        float vein = saturate(1.0 - abs(fine - 0.47) * 8.5);
+        heat = saturate(f * 0.92 - 0.08 + (fine - 0.5) * 1.5) * lerp(1.15, 0.42, h) + vein * 0.42 * smoothstep(0.0, 0.5, f);
+        heat *= step(h, 1.08);
+        float spark = smoothstep(0.90, 0.985, Val(float2(p.x * 9.0 + seed, Y * 5.0 - t * 8.0))) * smoothstep(1.0, 0.55, abs(p.x)) * (1.0 - gone);
+        heat = max(heat, spark);
+    }
+    else if (kind == 1)
+    {
+        // Black sails, let go: each a strip of cloth with a lit hem.
+        for (int i = 0; i < 4; i++)
+        {
+            float k = float(i), a = t * (2.0 + 0.4 * k) + k * 1.7 + seed, w = sin(Y * 0.85 - a) * (0.16 + 0.34 * p.y) + (k - 1.5) * 0.24 * (0.5 + p.y);
+            float broad = (0.27 + 0.11 * sin(Y * 0.6 + a * 0.7)) * (0.72 + 0.28 * cos(Y * 0.5 + k * 2.0 - a * 0.5)) * smoothstep(1.02, 0.75, h) + 0.012;
+            float d = abs(p.x - w) - abs(broad), fold = 0.5 + 0.5 * sin((p.x - w) / max(abs(broad), 0.02) * 4.0 + Y * 1.1 + a);
+            float tear = step(0.30 + gone * 0.9, Val(float2((p.x - w) * 9.0 + k * 5.0, Y * 2.0)) + 0.25);
+            float here = smoothstep(0.02, -0.02, d) * step(h, 1.0) * tear;
+            body = max(body, here * 0.86);
+            heat = max(heat, step(h, 1.0) * (smoothstep(0.030, 0.0, abs(d)) * (0.5 + 0.5 * Val(float2(Y * 2.0 - t * 7.0, k))) + here * (pow(fold, 5.0) * 0.30 + 0.05)) * (1.0 - gone));
+        }
+    }
+    else if (kind == 3)
+    {
+        // A whole library going up: pages in a whirl, every edge alight.
+        for (int i = 0; i < 16; i++)
+        {
+            float k = float(i), u = frac(k * 0.0625 + t * 0.55 + seed), a = u * 9.0 + k * 2.4 + t * 2.2, r = (0.16 + 0.62 * u) * (0.7 + 0.3 * sin(k * 5.0));
+            float2 c = float2(cos(a) * r, u * up); float near_ = 0.75 + 0.35 * sin(a);
+            float2 q = Spin(float2(p.x - c.x, (p.y - c.y) * tall), a * 0.9 + k) / near_; q.x /= 0.30 + 0.70 * abs(cos(a * 1.7 + k));
+            float d = Slab(q, float2(0.11, 0.15)) + Val(q * 22.0 + k * 9.0) * 0.045 + gone * 0.16 * frac(k * 0.37 + 0.3);
+            float page = smoothstep(0.014, -0.010, d);
+            body = max(body, page); heat = max(heat, page * smoothstep(-0.045, 0.0, d) * (0.55 + 0.45 * near_));
+        }
+        float x = p.x + sin(Y * 1.4 - t * 5.0) * 0.22 * p.y, f = 1.0 - abs(x) / (0.12 + 0.34 * p.y) + (Fbm(float2(x * 3.0, Y * 1.3 - t * 3.6) + seed) - 0.5) * 1.9 - gone * 1.4;
+        heat = max(heat, saturate(f * 0.50) * smoothstep(1.0, 0.55, h) * 0.75); body = max(body, smoothstep(0.0, 0.7, f) * 0.45 * step(h, 1.0));
+    }
+    else if (kind == 4)
+    {
+        // The ground bleeds iron: a thick jet with a crust that breaks as it climbs, and gouts that fall away on both sides.
+        float x = p.x + (Fbm(float2(seed, Y * 0.8 - t * 2.0)) - 0.47) * 0.30, wide = 0.20 + 0.20 * pow(saturate(1.0 - p.y), 2.5) + 0.12 * smoothstep(0.72, 1.0, h);
+        float f = 1.0 - abs(x) / wide + (Fbm(float2(x * 3.0 + seed, Y * 1.2 - t * 4.6)) - 0.5) * 1.1 - gone * 1.5; f *= step(h, 1.0);
+        float3 c = Cells(float2(x * 4.0, Y * 1.25 - t * 3.8) + seed); float crust = smoothstep(0.03, 0.24, c.x) * step(0.35, c.y + 0.35 * h);
+        body = smoothstep(0.0, 0.18, f); heat = body * (1.0 - 0.80 * crust) * lerp(1.1, 0.7, h);
+        for (int i = 0; i < 9; i++)
+        {
+            float k = float(i), u = frac(t * (0.75 + 0.05 * k) + k * 0.37 + seed), side = (frac(k * 0.618) - 0.5) * 2.2, top = 0.62 + 0.38 * frac(k * 0.71);
+            float2 c2 = float2(side * u, (3.9 * u * (1.0 - u)) * top * up), v = float2(side, 3.9 * (1.0 - 2.0 * u) * top * tall);
+            float2 q = float2(p.x - c2.x, (p.y - c2.y) * tall); v = normalize(v); float l = dot(q, v), s = length(q - v * clamp(l, -0.20, 0.03));
+            float drop = smoothstep(0.060, 0.012, s) * (1.0 - gone); body = max(body, drop); heat = max(heat, drop * (1.15 - 0.5 * u));
+        }
+    }
+    else if (kind == 6)
+    {
+        // Everything loose is drawn up into a black moon.
+        float2 m = float2(p.x, (p.y - 0.78) * tall); float r = length(m), size = 0.42 * up * (1.0 - 0.75 * gone), a = atan2(m.y, m.x);
+        float corona = exp(-abs(r - size) / 0.045) + exp(-max(r - size, 0.0) / 0.22) * 0.34 * (0.45 + 0.75 * Fbm(float2(a * 2.2 + t * 0.8, r * 3.0 - t) + seed));
+        float moon = smoothstep(size + 0.012, size - 0.012, r);
+        for (int i = 0; i < 5; i++)
+        {
+            float k = float(i), w = sin(Y * 1.5 + t * 5.5 + k * 1.2566) * (0.62 * (1.0 - smoothstep(0.0, 0.8, p.y)) + 0.05), d = abs(p.x - w), front_ = 0.5 + 0.5 * cos(Y * 1.5 + t * 5.5 + k * 1.2566);
+            float line_ = smoothstep(0.055, 0.0, d) * step(p.y, 0.78) * smoothstep(0.35, 0.8, Val(float2(Y * 2.4 - t * 11.0, k * 3.0 + seed)));
+            heat = max(heat, line_ * (0.25 + 0.75 * front_)); body = max(body, smoothstep(0.12, 0.02, d) * step(p.y, 0.78) * 0.5);
+        }
+        body = max(max(body, moon), saturate(corona * 0.5)); heat = max(heat * (1.0 - moon), corona * (1.0 - moon)) * (1.0 - gone) * up;
+        through = (1.0 - moon) * smoothstep(0.75, 0.40, r) * 0.6;
+    }
+    else if (kind == 7)
+    {
+        // It stands up. It has too many eyes.
+        float n = Fbm(float2(p.x * 1.7 + seed, Y * 0.6 - t * 0.9)), arms = 0.0;
+        for (int i = 0; i < 6; i++)
+        {
+            float k = float(i), root = (k - 2.5) * 0.26, bend = sin(Y * 0.55 + k * 1.9 + t * 1.5 + seed) * 0.32 * p.y + root * (0.55 + 0.9 * p.y), long_ = 0.62 + 0.38 * frac(k * 0.618 + seed * 0.1);
+            float th = 0.17 * saturate(1.0 - h / long_) + 0.004, d = abs(p.x - bend + (n - 0.5) * 0.22) - th; arms = max(arms, smoothstep(0.05, -0.05, d) * step(h, long_));
+        }
+        float mass = 1.0 - abs(p.x) / 0.74 - h * 1.25 + (n - 0.5) * 1.6; body = saturate(max(arms, smoothstep(0.0, 0.35, mass)) - gone * 1.2);
+        heat = smoothstep(0.30, 0.0, abs(body - 0.45)) * 0.16 * n;
+        for (int j = 0; j < 5; j++)
+        {
+            float k = float(j); float2 c = float2(sin(k * 2.4 + seed) * 0.34, 0.16 + 0.115 * k), q = float2((p.x - c.x) / (0.17 - 0.014 * k), (p.y - c.y) * tall / (0.17 - 0.014 * k)); q = Spin(q, 0.35 * sin(k * 3.0 + seed));
+            float open_ = smoothstep(0.10 + 0.05 * k, 0.22 + 0.05 * k, age) * (1.0 - smoothstep(0.62, 0.78, age)) * step(0.12, abs(sin(t * 0.9 + k * 1.3)));
+            float lid = 0.62 * open_ * (1.0 - q.x * q.x), eye = smoothstep(0.09, -0.03, abs(q.y) - lid) * step(abs(q.x), 1.0) * open_;
+            float slit = smoothstep(0.17, 0.09, abs(q.x) + abs(q.y) * 0.10);
+            heat = max(heat, eye * (1.0 - slit) * (0.65 + 0.5 * smoothstep(0.8, 0.0, length(q)))); body = max(body, eye);
+        }
+    }
+    else if (kind == 8)
+    {
+        // It comes down, not up: the sky earths itself here.
+        for (int i = 0; i < 4; i++)
+        {
+            float k = float(i), beat = floor(t * 24.0 + k * 0.31), off = (Val(float2(Y * 0.9 + beat * 3.1, k * 7.0 + seed)) - 0.5) * 1.05 + (Val(float2(Y * 3.4 - beat * 1.7, k * 3.0)) - 0.5) * 0.30;
+            float w = off * smoothstep(0.0, 0.22, p.y) * (k < 0.5 ? 0.62 : 1.0) + (k - 1.5) * 0.30 * p.y * step(0.5, k), d = abs(p.x - w);
+            heat += (k < 0.5 ? 0.020 : 0.0065) / (d + 0.008) * step(0.22, Rnd(float2(beat, k + 1.0))) * (k < 0.5 ? 1.0 : smoothstep(0.02, 0.20, p.y));
+        }
+        float2 q = float2(p.x, p.y * tall); heat += exp(-dot(q, q) * 7.0) * 1.3;
+        heat = saturate(heat * smoothstep(1.0, 0.7, abs(p.x)) * smoothstep(1.0, 0.92, p.y)) * (1.0 - smoothstep(0.25, 0.9, age)); body = heat * 0.35;
+    }
+    else
+    {
+        // Coral and ice stand as real shapes (LampSpire.shader); this is the breath that goes up with them.
+        float x = p.x + (Fbm(float2(p.x * 1.4 + seed, Y * 0.7 - t * 1.6)) - 0.47) * 0.9 * (0.3 + p.y), f = 1.0 - abs(x) / (0.30 + 0.45 * p.y) + (Fbm(float2(x * 3.4 - seed, Y * 1.5 - t * 2.4)) - 0.5) * 1.6 - gone * 1.5;
+        body = smoothstep(0.1, 0.9, f) * 0.34 * smoothstep(1.0, 0.5, h); heat = body * 0.42 + smoothstep(0.86, 0.98, Val(float2(p.x * 11.0 + seed, Y * 6.0 - t * 3.5))) * smoothstep(1.0, 0.4, h) * smoothstep(1.0, 0.5, abs(p.x)) * (1.0 - gone);
+        through = 0.5;
+    }
+    float foot = smoothstep(0.0, 0.03, p.y), rim = smoothstep(1.0, 0.82, abs(p.x)) * smoothstep(1.0, 0.94, p.y);
+    return float3(saturate(body) * rim, saturate(heat) * rim * (0.6 + 0.4 * foot), saturate(through));
+}
+
 /// Deep to bright to almost white, and the colour of the dark around it.
 float3 Burn(float3 deep, float3 bright, float3 accent, float heat)
 {

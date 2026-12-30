@@ -9,27 +9,50 @@ Kian Daryan was born weighing nothing, which leaves room for the beings of the d
 
 1. Clone this branch and open the folder in Unity 7 as a project of its own. Project settings and packages are included.
    Do not mix it with the Ben 10 version: several class names are the same.
-   For the photo materials, copy `Assets/Art` (with every `.meta` file) from the older project into this one's `Assets`.
-   Without it the city falls back to plain colours.
-2. Run `Lamplit > Set Up URP For The City` once.
-3. Run `Lamplit > Build Vertical Slice Scene`, then press Play. The city is generated on Play.
+2. For the photo materials run `Lamplit > Connect Art From Old Project`, or copy `Assets/Art` (with every `.meta` file) from the
+   older project. Without it the city falls back to plain colours.
+3. Run these once, in this order:
 
-Tollwarden is the first finished being, with eleven clips: run `Lamplit > Set Up Tollwarden`. The three cars in `Assets/Resources/Cars` need no
-set-up. Kian, the three husks and four citizens are in `Assets/Models`: run `Lamplit > Set Up People`. Sound is made in code and needs nothing. Everything else falls back to generated stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
+| Menu | What it does |
+|---|---|
+| `Lamplit > Set Up URP For The City` | Light, sky, shadows and after-effects |
+| `Lamplit > Set Up Tollwarden` | The giant and his eleven clips |
+| `Lamplit > Set Up People` | Kian, three husks, seven beings, citizens and courtiers become prefabs. Again after a model changes |
+| `Lamplit > Make Light Meshes` | Lighter detail levels for the city's heavy props. Stays on the PC. Again after new props |
+| `Lamplit > Build Vertical Slice Scene` | The scene. Then press Play: the city is generated on Play |
 
-## Status
+Sound, music and voices need no set-up. `Lamplit > Voice Booth` records the Persian voices.
+To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
 
-- Type-checked against Unity 7000.0.0b2's public C# source: 0 errors, 0 warnings in 67 files.
-- Progression, the tree, vows, grafts, hunters' rewards and saving were tested outside Unity. So was the city's geometry.
-- **Not yet run in the Unity Editor.** The feel of the styles, the new menu page and the frame rate are untested.
+## Status, 30 December 2026
+
+- Runs in Unity 7000.0.0b2 on the owner's PC (RTX 5070), without errors.
+- 106 to 136 frames a second in the editor at 1920 x 886, 90 to 96 in a fight with eight enemies. No build has been made yet.
+- Played by the automatic test only. The balance and the feel of the fight have not been tuned by a person yet.
+- 90 script files. They type-check with 0 errors against Unity's public C# source.
 
 ## Documents
 
-- `HANDOFF.md`: start here to continue the work: decisions, state, checks and next steps.
-- `GAME_DESIGN_FA.md`: world, story, systems and open ideas, in Persian.
-- `README_QA.md`: controls and what to test first.
-- `CLAUDE.md`: pipeline rules.
-- `WHAT_IS_WHERE_FA.md`: which branch and folder holds what, in Persian.
-- Cars: `build_car.py`. The hero: `Tools/kian/clothes.py` drapes his clothes, then `Tools/kian/kian.py final` dresses and renders him. His body starts from the MakeHuman base mesh in `Tools/human_base` (public domain, CC0; only its data is used). `sculpt_kian.py` is his first sketch. The other seven beings: `sculpt_beings.py NAME OUT`.
-- The palace is built in code: `City/PalaceMesh.cs` (both states) and `City/KingPalace.cs`. Its weathered stone: `Resources/LampStone.hlsl`. The interface's metal: `Resources/LampForge.hlsl`.
-- Tollwarden's tools, in order: `sculpt_tollwarden.py`, `tollwarden_stages.py`, `game_tollwarden.py`, `animate_tollwarden.py`.
+| File | For |
+|---|---|
+| `HANDOFF.md` | **Start here to continue the work**: decisions, state, checks, next steps |
+| `GAME_DESIGN_FA.md` | World, story, systems and open ideas, in Persian |
+| `README_QA.md` | Controls, what to test first, and the automatic test |
+| `CLAUDE.md` | Rules for making models and moves |
+| `WHAT_IS_WHERE_FA.md` | Which branch and folder holds what, in Persian |
+| `Web/play/README.md` | The browser preview |
+| `Tools/human_base/LICENSE.md` | Licence of the base body the people were made from (CC0) |
+
+## Where the parts are made
+
+| Part | Tool |
+|---|---|
+| Kian, his face and clothes | `Tools/kian/` |
+| Game bodies, weapons and all moves | `Tools/people/` |
+| Beings | `Tools/sculpt_beings.py`, then `Tools/people/game_beings.py` |
+| Tollwarden | `sculpt_tollwarden.py`, `tollwarden_stages.py`, `game_tollwarden.py`, `animate_tollwarden.py` |
+| Cars | `Tools/build_car.py` |
+| Music and sound effects | `Tools/music/` |
+| City and palace | In code: `Assets/Scripts/City/` |
+| Effects of the powers | `Assets/Resources/LampElement.hlsl`, `LampSpire.shader`, `Assets/Scripts/Combat/Elements.cs` |
+| Interface | `Assets/Scripts/UI/`, `Assets/Resources/LampForge.hlsl` |

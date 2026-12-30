@@ -35,10 +35,11 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
     }
 
     [Header("Citizens")]
-    [SerializeField] private int citizenCount = 12;
-    [Tooltip("In a street the Court still holds. The few who must go out keep to the lamps.")]
-    [SerializeField] private int citizensInTheDark = 2;
-    [SerializeField] private int citizensOnTheLastStreet = 5;
+    [Tooltip("In a street that is free.")]
+    [SerializeField] private int citizenCount = 18;
+    [Tooltip("In a street the Court still holds. Most of these do not walk anywhere any more.")]
+    [SerializeField] private int citizensInTheDark = 5;
+    [SerializeField] private int citizensOnTheLastStreet = 6;
     [Tooltip("Citizens further away than this move to a pavement near the player.")]
     [SerializeField] private float citizenRadius = 95f;
     [SerializeField] private Walkway[] walkways =
@@ -102,7 +103,10 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
                 Random.Range(1f, 1.8f));
             walkers.Add(walker);
             if (i >= citizensOnTheLastStreet) go.SetActive(false);
+            else if (i % 3 == 2) walker.Rest(i % 2 == 0 ? "Lean" : "Shiver", go.transform.position, Quaternion.LookRotation(way.From.x > 0f ? Vector3.left : Vector3.right), false);
         }
+
+        new GameObject("RoyalCourt").AddComponent<RoyalCourt>().Initialise(this);
 
         foreach (Placement placement in npcs)
         {
@@ -135,7 +139,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         }
     }
 
-    /// <summary>The crowd follows the player across the city, always arriving out of sight.</summary>
+    /// <summary>The crowd follows the player across the city, always arriving out of sight, and always in the state the place has put it in.</summary>
     private void Update()
     {
         if (Player == null || Time.time < nextStream) return;
@@ -143,34 +147,97 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         nextStream = Time.time + 0.25f;
         Vector3 centre = Player.transform.position;
         CityDistrict district = CityMap.DistrictAt(centre);
-        int wanted = district == CityDistrict.Core ? citizensOnTheLastStreet : DistrictLife.IsAlive(district) ? citizenCount : citizensInTheDark;
+        bool alive = DistrictLife.IsAlive(district);
+        int wanted = district == CityDistrict.Core ? citizensOnTheLastStreet : alive ? citizenCount : citizensInTheDark;
         for (int i = 0; i < walkers.Count; i++)
         {
             CitizenWalker walker = walkers[i];
             bool present = walker.gameObject.activeSelf;
+            float away = (walker.transform.position - centre).sqrMagnitude;
+            if (present && (walker.Broken || walker.Weary) && DistrictLife.Instance != null && DistrictLife.IsAlive(CityMap.DistrictAt(walker.transform.position)) && DistrictLife.Instance.LampStrength(walker.transform.position) > 0.9f)
+            {
+                walker.Rise();        // The light has just come back to where he lay.
+            }
+
             if (i >= wanted)
             {
-                if (present && (walker.transform.position - centre).sqrMagnitude > 1600f) walker.gameObject.SetActive(false);
+                if (present && away > 1600f) walker.gameObject.SetActive(false);
                 continue;
             }
 
-            if (!present)
-            {
-                walker.gameObject.SetActive(true);
-                walker.transform.position = centre + Vector3.up * 500f;     // Far away: the next lines find it a pavement.
-            }
-
-            if ((walker.transform.position - centre).sqrMagnitude < citizenRadius * citizenRadius * 1.3f) continue;
+            if (present && away < citizenRadius * citizenRadius * 1.3f) continue;
 
             if (CityMap.TryFindSidewalk(centre, 30f, citizenRadius, out Vector3 from, out Vector3 to))
             {
                 Vector3 spot = Vector3.Lerp(from, to, Random.value);
-                if ((spot - centre).sqrMagnitude > 1200f) walker.MoveTo(from, to, spot);
+                if ((spot - centre).sqrMagnitude > 1200f)
+                {
+                    walker.gameObject.SetActive(true);
+                    Place(walker, i, from, to, spot);
+                }
             }
 
             return;   // One per tick keeps the cost flat.
         }
     }
+
+    // What is left of people where the Court has taken the light. Most have stopped going anywhere.
+    private static readonly string[] Broken = { "Slumped", "Grieve", "Lying", "Rock", "Slumped", "Beg", "OnBack", "Grieve" };
+    private static readonly string[] Lively = { "Bask", "Greet", "Laugh", "Dance", "Bask" };
+
+    private void Place(CitizenWalker walker, int index, Vector3 from, Vector3 to, Vector3 spot)
+    {
+        CityDistrict district = CityMap.DistrictAt(spot);
+        if (district == CityDistrict.Core)
+        {
+            // The last street: alive, but tired.
+            if (index % 3 == 2) walker.Rest(index % 2 == 0 ? "Lean" : "Shiver", spot, Quaternion.LookRotation(spot.x > 0f ? Vector3.left : Vector3.right), false);
+            else walker.MoveTo(from, to, spot, "Walk", 1.45f, Random.Range(1f, 1.4f));
+            return;
+        }
+
+        if (!DistrictLife.IsAlive(district))
+        {
+            if (index % 5 < 2)
+            {
+                walker.MoveTo(from, to, spot, "SadWalk", 0.62f, Random.Range(0.42f, 0.62f));
+                return;
+            }
+
+            string pose = Broken[Random.Range(0, Broken.Length)];
+            Vector3 inward = CityMap.Block(CityMap.CellIndex(spot.x), CityMap.CellIndex(spot.z)).center.ToGround() - spot;
+            inward.y = 0f;
+            Vector3 along = (to - from).normalized;
+            inward -= along * Vector3.Dot(inward, along);
+            inward.Normalize();
+            // Against a wall if there is one: a back needs something to lean on.
+            if (Physics.Raycast(spot + Vector3.up * 0.6f, inward, out RaycastHit wall, 9f, 1, QueryTriggerInteraction.Ignore) && wall.normal.y < 0.3f)
+            {
+                Vector3 back = wall.normal;
+                back.y = 0f;
+                back.Normalize();
+                walker.Rest(pose, Floor(wall.point + back * (pose == "Slumped" ? 0.42f : pose == "Lying" || pose == "OnBack" ? 1.1f : 0.62f)),
+                    Quaternion.LookRotation(back) * Quaternion.Euler(0f, pose == "Slumped" ? Random.Range(-8f, 8f) : pose == "Lying" || pose == "OnBack" ? Random.Range(50f, 130f) : Random.Range(-35f, 35f), 0f), true);
+            }
+            else walker.Rest(pose == "Slumped" ? "Grieve" : pose, Floor(spot), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), true);
+            return;
+        }
+
+        // Free: people stop to talk, wave to each other, turn their faces up. The rest have somewhere to go.
+        int part = index % 6;
+        if (part == 1 && index > 0 && walkers[index - 1].gameObject.activeSelf && walkers[index - 1].Standing && DistrictLife.IsAlive(CityMap.DistrictAt(walkers[index - 1].transform.position)))
+        {
+            Transform friend = walkers[index - 1].transform;
+            Vector3 beside = friend.position + friend.forward * 1.25f;
+            walker.Rest(Random.value < 0.5f ? "Laugh" : "Talk", Floor(beside), Quaternion.LookRotation(-friend.forward), false);
+        }
+        else if (part == 0) walker.Rest(Random.value < 0.6f ? "Talk" : "Laugh", Floor(spot), Quaternion.LookRotation(to - from), false);
+        else if (part == 2) walker.Rest(Lively[Random.Range(0, Lively.Length)], Floor(spot), Quaternion.Euler(0f, Random.Range(0f, 360f), 0f), false);
+        else walker.MoveTo(from, to, spot, "HappyWalk", 1.45f, Random.Range(1.2f, 1.7f));
+    }
+
+    internal static Vector3 Floor(Vector3 at) =>
+        Physics.Raycast(at + Vector3.up * 1.2f, Vector3.down, out RaycastHit hit, 3f, 1, QueryTriggerInteraction.Ignore) ? hit.point : at;
 
     /// <summary>The body turns to the hero, and Yun complains while his cart is still unpaid for.</summary>
     private void OnChatted(string id, string line)
@@ -237,13 +304,13 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
 
     private int dressed;
 
-    private GameObject CreatePerson(string personName, Vector3 localPosition, Color color, float size)
+    internal GameObject CreatePerson(string personName, Vector3 localPosition, Color color, float size, string bodyId = null)
     {
         GameObject go = new GameObject(personName);
         go.transform.SetParent(transform, false);
         go.transform.localPosition = localPosition;
 
-        if (size < 0.6f || CrowdBody.Dress(go, size, ++dressed) == null)   // Wick is a flame, not a man.
+        if (size < 0.6f || (bodyId != null ? CrowdBody.Dress(go, bodyId, size) : CrowdBody.Dress(go, size, ++dressed)) == null)   // Wick is a flame, not a man.
         {
             // Stand-in until Lamplit > Set Up People has been run.
             Prims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
@@ -310,19 +377,82 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         bubble = Prims.Label(transform, new Vector3(0f, 2.2f, 0f), string.Empty, Color.white);
     }
 
-    public void MoveTo(Vector3 start, Vector3 end, Vector3 at)
+    private bool resting, ground;
+    private string doing = string.Empty;
+    private float standUntil;
+
+    /// <summary>He has given up: he sits or lies there.</summary>
+    public bool Broken => resting && ground;
+    public bool Standing => resting && !ground;
+
+    /// <summary>He still walks, but only just.</summary>
+    public bool Weary { get; private set; }
+
+    public void MoveTo(Vector3 start, Vector3 end, Vector3 at, string walk = "Walk", float madeFor = 1.45f, float pace = 0f)
     {
         from = start;
         to = end;
         target = Random.value < 0.5f ? from : to;
         fleeUntil = 0f;
+        resting = false;
+        Weary = walk == "SadWalk";
+        if (pace > 0f) speed = pace;
         transform.position = at;
+        Face(target - at);
+        if (!TryGetComponent(out CrowdBody body)) return;
+
+        body.Settle(null);
+        body.Gait(walk, madeFor);
+    }
+
+    /// <summary>He stays where he is and does one thing.</summary>
+    public void Rest(string pose, Vector3 at, Quaternion facing, bool onTheGround)
+    {
+        resting = true;
+        Weary = false;
+        ground = onTheGround;
+        doing = pose;
+        standUntil = 0f;
+        transform.SetPositionAndRotation(at, facing);
+        if (TryGetComponent(out CrowdBody body)) body.Settle(pose, onTheGround);
+    }
+
+    /// <summary>Up from the ground, face to the light, and then back among people.</summary>
+    public void Rise()
+    {
+        if (Weary)
+        {
+            // He was on his feet. His back straightens and he goes on, faster.
+            Weary = false;
+            speed = Random.Range(1.25f, 1.6f);
+            if (TryGetComponent(out CrowdBody walks)) walks.Gait("HappyWalk", 1.45f);
+            return;
+        }
+
+        ground = false;
+        doing = "Bask";
+        standUntil = 0f;
+        if (TryGetComponent(out CrowdBody body)) body.Settle("Bask");
     }
 
     public void Interact(GameObject actor)
     {
-        Face(actor.transform.position - transform.position);
-        Say(spawner.TryKindle(transform.position) ? "Oh. It's warm. I forgot it was warm." : "Not yet. Rest your hands.");
+        bool lit = spawner.TryKindle(transform.position);
+        if (Broken)
+        {
+            if (lit)
+            {
+                // One small light, and for a while he can stand.
+                standUntil = Time.time + 14f;
+                if (TryGetComponent(out CrowdBody body)) body.Settle("Bask");
+            }
+
+            Say(lit ? "Oh. It's warm. I forgot it was warm." : "Leave me. Please.");
+            return;
+        }
+
+        if (!resting) Face(actor.transform.position - transform.position);
+        Say(lit ? "Oh. It's warm. I forgot it was warm." : "Not yet. Rest your hands.");
     }
 
     private void Update()
@@ -337,6 +467,17 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
             React(seenForm, player.transform.position);
         }
 
+        if (resting)
+        {
+            if (standUntil > 0f && Time.time > standUntil)
+            {
+                standUntil = 0f;
+                if (TryGetComponent(out CrowdBody body)) body.Settle(doing, ground);      // The warmth goes, and he with it.
+            }
+
+            return;
+        }
+
         bool fleeing = Time.time < fleeUntil;
         if (!fleeing && distance < 2.2f)
         {
@@ -345,8 +486,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
         }
 
         Face(target - transform.position);
-        transform.position = Vector3.MoveTowards(transform.position, target,
-            speed * (fleeing ? 2.5f : DistrictLife.IsAlive(CityMap.DistrictAt(transform.position)) ? 1f : 0.55f) * Time.deltaTime);
+        transform.position = Vector3.MoveTowards(transform.position, target, (fleeing ? Mathf.Max(2.8f, speed * 2.5f) : speed) * Time.deltaTime);
         if ((transform.position - target).sqrMagnitude < 0.04f)
         {
             target = (target - from).sqrMagnitude < 0.04f ? to : from;
@@ -356,8 +496,16 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     private void React(string form, Vector3 threat)
     {
         bool huge = form.Contains("Old Night") || form.Contains("Tollwarden") || form.Contains("Orrery");
-        if (huge)
+        if (huge && !Broken)          // Who has given up does not run, either.
         {
+            if (resting)
+            {
+                resting = false;
+                from = transform.position;
+                to = from + (from - threat).normalized * 14f;
+                if (TryGetComponent(out CrowdBody body)) body.Settle(null);
+            }
+
             fleeUntil = Time.time + 4f;
             target = (from - threat).sqrMagnitude > (to - threat).sqrMagnitude ? from : to;
         }
