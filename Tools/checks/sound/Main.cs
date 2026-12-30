@@ -1,7 +1,7 @@
 // Renders every sound to WAV and measures it: level, clipping, seam of the loops, time to make.
 using UnityEngine;
 var out_=args.Length>0?args[0]:"wav"; Directory.CreateDirectory(out_); bool ok=true;
-foreach(var name in SoundForge.Names){var w=System.Diagnostics.Stopwatch.StartNew(); var s=SoundForge.Make(name); w.Stop();
+foreach(var name in SoundForge.Names.SelectMany(k=>Enumerable.Range(0,SoundForge.Takes(k)).Select(i=>i==0?k:k+"#"+i))){var w=System.Diagnostics.Stopwatch.StartNew(); var s=SoundForge.Make(name); w.Stop();
  int n=s.Left.Length; double rms=0,top=0; bool bad=false; foreach(var v in s.Left){rms+=v*v; top=Math.Max(top,Math.Abs(v)); bad|=float.IsNaN(v)||float.IsInfinity(v);} rms=Math.Sqrt(rms/n);
  double seam=Math.Abs(s.Left[0]-s.Left[n-1]), dc=s.Left.Average(); if(bad||top>1||rms<.002) ok=false;
  Console.WriteLine($"{name,-14}{n/(double)SoundForge.Rate,6:0.00}s peak {top:0.00} level {20*Math.Log10(rms),6:0.0} dB  dc {dc,7:0.000}  seam {(s.Loops?seam:0):0.000}  made in {w.ElapsedMilliseconds,5} ms{(bad?"  BROKEN":"")}");

@@ -28,6 +28,13 @@ public sealed class LivingBody : MonoBehaviour
         public Vector3 Normal = Vector3.up;
         public Vector3 Place;
         public Quaternion Sole;
+        public Vector3 Pin, Slip;                // Where it was put down, and how far the clip has wandered from there.
+        public Transform Toes;
+        public Vector3 Ball, Was;
+        public bool Down;
+        public float Stepping, Takes = 0.3f, Lift, Rests;    // A small step that brings the foot back under him.
+        public Vector3 From;
+        public float Lowest = 9f;
     }
 
     private sealed class Loose
@@ -57,6 +64,8 @@ public sealed class LivingBody : MonoBehaviour
     private Vector3 lean, leanSpeed;             // x forward, y yaw, z sideways, degrees.
     private Vector2 look;
     private float lookWeight;
+    private float heading;                       // Degrees the legs are turned out of the way he faces.
+    private CombatMotion motion;
     private float effort, breath;
     private float drop;
     private Vector3 chestAhead = Vector3.forward;
@@ -74,6 +83,7 @@ public sealed class LivingBody : MonoBehaviour
         source = GetComponent<IMotionSource>();
         hero = GetComponent<ActionPlayerController>();
         mover = GetComponent<CharacterController>();
+        motion = GetComponent<CombatMotion>();
         floor = Physics.DefaultRaycastLayers;
         foreach (string layer in new[] { "Player", "Enemy" })
         {
@@ -118,6 +128,7 @@ public sealed class LivingBody : MonoBehaviour
         foreach (string name in new[] { "Thigh_L", "Thigh_R", "FThigh_L", "FThigh_R" })       // Two legs, or four.
         {
             Leg leg = new Leg { Thigh = Get(name), Shin = Get(name.Replace("Thigh", "Shin")), Foot = Get(name.Replace("Thigh", "Foot")) };
+            named.TryGetValue(name.Replace("Thigh", "Toes"), out leg.Toes);
             if (leg.Thigh != null && leg.Shin != null && leg.Foot != null) legs.Add(leg);
         }
 
@@ -161,6 +172,14 @@ public sealed class LivingBody : MonoBehaviour
         MotionPhase phase = source != null ? source.Phase : MotionPhase.Move;
         if (phase != MotionPhase.Dead)
         {
+            Steer(delta, phase);
+            foreach (Leg leg in legs)          // Where the step itself puts them. Leaning and breathing happen above the feet.
+            {
+                leg.Place = leg.Foot.At.position;
+                leg.Ball = leg.Toes != null ? leg.Toes.position : leg.Place;
+                leg.Sole = leg.Foot.At.rotation;
+            }
+
             Weight(delta);
             Breathe(delta, phase);
             Look(delta, phase);
@@ -173,7 +192,16 @@ public sealed class LivingBody : MonoBehaviour
             bone.Given = bone.At.localRotation;
             bone.GivenPlace = bone.At.localPosition;
         }
+
+#if UNITY_EDITOR
+        Watched?.Invoke(this);
+#endif
     }
+
+#if UNITY_EDITOR
+    /// <summary>For the self test: called with the finished pose of every frame.</summary>
+    public static System.Action<LivingBody> Watched;
+#endif
 
     /// <summary>Back to what the clip says, whether or not the Animator has written this frame (it does not while paused).</summary>
     private void Restore()
@@ -224,6 +252,29 @@ public sealed class LivingBody : MonoBehaviour
     private static void Turn(Bone bone, Vector3 axis, float degrees)
     {
         if (bone != null) bone.At.rotation = Quaternion.AngleAxis(degrees, axis) * bone.At.rotation;
+    }
+
+    /// <summary>
+    /// With his eyes on an enemy he moves every way at once, but legs only step forwards. So the hips turn to where he is going and
+    /// the waist turns back, as anyone does who walks sideways while watching something.
+    /// </summary>
+    private void Steer(float delta, MotionPhase phase)
+    {
+        float goal = 0f;
+        Vector3 going = transform.InverseTransformDirection(pace);
+        going.y = 0f;
+        if ((phase == MotionPhase.Move || phase == MotionPhase.Guard) && going.sqrMagnitude > 0.36f && legs.Count == 2)
+        {
+            goal = Mathf.Atan2(going.x, going.z) * Mathf.Rad2Deg;
+            if (motion != null && motion.Backwards) goal = Mathf.DeltaAngle(180f, goal);
+            goal = Mathf.Clamp(goal, -94f, 94f);
+        }
+
+        heading = Mathf.LerpAngle(heading, goal, 1f - Mathf.Exp(-11f * delta));
+        if (Mathf.Abs(heading) < 0.2f) return;
+        Turn(hips, Vector3.up, heading);
+        Turn(spine, Vector3.up, -heading * 0.45f);
+        Turn(chest, Vector3.up, -heading * 0.55f);
     }
 
     /// <summary>A start pulls the chest forward, a stop throws it back a little past straight, a turn is leaned into.</summary>
@@ -386,7 +437,7 @@ public sealed class LivingBody : MonoBehaviour
         {
             float goal = 0f;
             Vector3 normal = Vector3.up;
-            if (standing && Under(leg.Foot.At.position, own, reach, out RaycastHit hit))
+            if (standing && Under(phase == MotionPhase.Dead ? leg.Foot.At.position : leg.Place, own, reach, out RaycastHit hit))
             {
                 goal = Mathf.Clamp(hit.point.y - own, -reach, reach);
                 normal = hit.normal.y > 0.6f ? hit.normal : Vector3.up;
@@ -394,8 +445,14 @@ public sealed class LivingBody : MonoBehaviour
 
             leg.Ground = Mathf.Lerp(leg.Ground, goal, ease);
             leg.Normal = Vector3.Slerp(leg.Normal, normal, ease);
-            leg.Place = leg.Foot.At.position;
-            leg.Sole = leg.Foot.At.rotation;
+            if (phase == MotionPhase.Dead)
+            {
+                leg.Place = leg.Foot.At.position;
+                leg.Sole = leg.Foot.At.rotation;
+                leg.Ball = leg.Place;
+            }
+
+            most = Mathf.Max(most, Hold(leg, own, size, delta, phase, standing));
             lowest = Mathf.Min(lowest, leg.Ground);
             most = Mathf.Max(most, Mathf.Abs(leg.Ground));
         }
@@ -405,7 +462,69 @@ public sealed class LivingBody : MonoBehaviour
         if (Mathf.Abs(drop) < 0.002f && most < 0.002f) return;
 
         hips.At.position += Vector3.up * drop;
-        foreach (Leg leg in legs) Plant(leg, leg.Place + Vector3.up * leg.Ground, leg.Sole, leg.Place.y - own, size);
+        foreach (Leg leg in legs) Plant(leg, leg.Place + Vector3.up * (leg.Ground + leg.Lift) + leg.Slip, leg.Sole, leg.Place.y - own, size);
+    }
+
+    /// <summary>
+    /// A foot that is down stays down exactly where the ball of it touched, whatever the clip or the speed says; the heel may still come
+    /// up over it. It lets go when the step lifts it. If the leg would have to stretch, or he stands with a foot left somewhere odd, he
+    /// takes a small step instead of dragging it. Returns how far it is being held away from the clip.
+    /// </summary>
+    private float Hold(Leg leg, float own, float size, float delta, MotionPhase phase, bool standing)
+    {
+        Vector3 ball = leg.Ball;
+        Vector3 went = ball + leg.Slip - leg.Was;
+        leg.Was = ball + leg.Slip;
+        went.y = 0f;
+        float swings = delta > 0f ? went.magnitude / (delta * size) : 0f;
+        float high = ball.y - own;
+        leg.Lowest = Mathf.Min(leg.Lowest + (pace.sqrMagnitude > 1f ? 0.05f : 0.004f) * delta, high);
+        bool down = standing && phase != MotionPhase.Dodge && phase != MotionPhase.Dead && high < leg.Lowest + (leg.Down ? 0.034f : 0.026f) * size;
+        if (!down)
+        {
+            leg.Down = false;
+            // A foot on its way somewhere clears the ground, even while one clip is still turning into another.
+            float clear = standing && phase != MotionPhase.Dodge && phase != MotionPhase.Dead ? Mathf.Clamp01((swings - 0.7f) / 2.5f) * 0.065f * size : 0f;
+            leg.Lift = Mathf.MoveTowards(leg.Lift, Mathf.Max(0f, clear - (high - leg.Lowest)), delta * 1.1f * size);
+            leg.Stepping = 0f;
+            leg.Slip *= Mathf.Exp(-13f * delta);
+            return leg.Slip.magnitude + leg.Lift;
+        }
+
+        if (leg.Stepping > 0f)
+        {
+            leg.Stepping -= delta / leg.Takes;
+            float t = 1f - Mathf.Clamp01(leg.Stepping);
+            leg.Slip = Vector3.Lerp(leg.From, Vector3.zero, t * t * (3f - 2f * t));
+            leg.Lift = Mathf.Sin(t * Mathf.PI) * (0.03f + 0.16f * leg.From.magnitude);
+            if (leg.Stepping > 0f) return leg.Slip.magnitude + leg.Lift;
+            leg.Lift = 0f;
+            leg.Down = false;
+        }
+
+        if (!leg.Down)
+        {
+            leg.Down = true;
+            leg.Pin = ball + leg.Slip;
+            leg.Rests = 0f;
+        }
+
+        Vector3 slip = leg.Pin - ball;
+        slip.y = 0f;
+        leg.Slip = slip;
+        bool still = pace.sqrMagnitude < 0.2f && (phase == MotionPhase.Move || phase == MotionPhase.Guard);
+        leg.Rests = still ? leg.Rests + delta : 0f;
+        bool others = false;
+        foreach (Leg other in legs) others |= other != leg && other.Stepping > 0f;
+        float far = slip.magnitude / size;
+        if (far > 0.34f || far > 0.06f && leg.Rests > 0.10f && !others)
+        {
+            leg.Stepping = 1f;
+            leg.From = Vector3.ClampMagnitude(slip, 0.5f * size);
+            leg.Takes = still ? 0.30f : 0.15f;
+        }
+
+        return slip.magnitude;
     }
 
     private bool Under(Vector3 foot, float own, float reach, out RaycastHit best)

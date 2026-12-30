@@ -33,6 +33,10 @@ public static class UIIcons
         { "lampcase", (x, y) => Any(Cut(Poly(x, y, -0.50f, 0.38f, 0.50f, 0.38f, 0.62f, -0.66f, -0.62f, -0.66f), Poly(x, y, -0.36f, 0.25f, 0.36f, 0.25f, 0.46f, -0.53f, -0.46f, -0.53f)), Poly(x, y, -0.60f, 0.42f, 0f, 0.76f, 0.60f, 0.42f), Seg(x, y, -0.72f, -0.80f, 0.72f, -0.80f, 0.07f), Ring(x, y - 0.86f, 0.13f, 0.045f)) },
         { "lampflame", (x, y) => Drop(x - 0.05f * Mathf.Sin(y * 5f), y + 0.28f, 0.215f) },
 
+        // Marks on the small map: himself, and what is looking for him
+        { "mark_self", (x, y) => Cut(Poly(x, y, 0f, 0.94f, 0.50f, -0.70f, 0f, -0.36f, -0.50f, -0.70f), Seg(x, y, 0f, 0.42f, 0f, -0.12f, 0.055f)) },
+        { "mark_foe", (x, y) => Any(Turn(x + 0.40f, y, -24f, (u, v) => Eye(u, v, 0.40f, 0.20f)), Turn(x - 0.40f, y, 24f, (u, v) => Eye(u, v, 0.40f, 0.20f))) },
+
         // Pages
         { "body", (x, y) => Any(Circle(x, y - 0.58f, 0.23f), Cut(Poly(x, y, -0.46f, 0.26f, 0.46f, 0.26f, 0.26f, -0.30f, 0.30f, -0.90f, 0.05f, -0.90f, 0f, -0.36f, -0.05f, -0.90f, -0.30f, -0.90f, -0.26f, -0.30f), Poly(x, y, 0f, 0.14f, 0.13f, -0.02f, 0f, -0.18f, -0.13f, -0.02f)), Seg(x, y, -0.48f, 0.18f, -0.60f, -0.34f, 0.075f), Seg(x, y, 0.48f, 0.18f, 0.60f, -0.34f, 0.075f)) },
         { "skills", (x, y) => Any(Rhomb(x, y - 0.56f, 0.30f), Rhomb(x + 0.54f, y + 0.38f, 0.26f), Rhomb(x - 0.54f, y + 0.38f, 0.26f), Seg(x, y, 0f, 0.34f, 0f, -0.06f, 0.045f), Seg(x, y, 0f, -0.06f, -0.42f, -0.22f, 0.045f), Seg(x, y, 0f, -0.06f, 0.42f, -0.22f, 0.045f)) },

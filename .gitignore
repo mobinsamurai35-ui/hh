@@ -39,3 +39,10 @@ Tools/preview_ui/*.png
 /TestPictures/
 
 /*.bin
+
+# The preview is built from the project; its data stays out of the repository
+Web/play/lib/
+Web/play/models/
+Web/play/sound/
+Web/play/tex/
+Web/play/world/

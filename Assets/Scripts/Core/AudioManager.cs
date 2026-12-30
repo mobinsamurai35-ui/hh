@@ -28,7 +28,7 @@ public sealed class AudioManager : MonoBehaviour
     private readonly Dictionary<string, NamedClip> lookup = new Dictionary<string, NamedClip>();
     private readonly Dictionary<string, AudioSource> loops = new Dictionary<string, AudioSource>();
     private readonly AudioSource[] flat = new AudioSource[8];
-    private readonly AudioSource[] spatial = new AudioSource[12];
+    private readonly AudioSource[] spatial = new AudioSource[20];
     private readonly AudioSource[] music = new AudioSource[2];
 
     private readonly HashSet<string> composing = new HashSet<string>();
@@ -61,6 +61,7 @@ public sealed class AudioManager : MonoBehaviour
         }
 
         voice = CreateSource("Voice", 0f);
+        Rehearse();
     }
 
     private void OnDestroy()
@@ -112,24 +113,68 @@ public sealed class AudioManager : MonoBehaviour
         if (musicKey == key) musicKey = string.Empty;   // Ask again.
     }
 
+    private readonly Dictionary<string, List<int>> bags = new Dictionary<string, List<int>>();
+    private readonly Dictionary<string, int> last = new Dictionary<string, int>();
+
+    /// <summary>
+    /// Another take each time. Takes are drawn like cards: all of them are heard before one comes back, and never the same one twice
+    /// in a row. A real recording under the plain name still wins, and then plays alone.
+    /// </summary>
+    private NamedClip Draw(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        int takes = SoundForge.Takes(key);
+        if (takes < 2 || lookup.TryGetValue(key, out NamedClip real) && real != null && !real.clip.name.StartsWith("Forged")) return Find(key);
+
+        if (!bags.TryGetValue(key, out List<int> bag)) bags[key] = bag = new List<int>();
+        if (bag.Count == 0) for (int i = 0; i < takes; i++) bag.Add(i);
+        int pick = UnityEngine.Random.Range(0, bag.Count);
+        if (last.TryGetValue(key, out int before) && bag[pick] == before && bag.Count > 1) pick = (pick + 1) % bag.Count;
+        int take = bag[pick];
+        bag.RemoveAt(pick);
+        last[key] = take;
+        return Find(take == 0 ? key : key + "#" + take);
+    }
+
+    /// <summary>All takes are made beside the game while it starts, so the first blow of a fight does not have to wait for its sound.</summary>
+    private async void Rehearse()
+    {
+        List<string> names = new List<string>();
+        foreach (string key in SoundForge.Names)
+        {
+            for (int i = 0; i < SoundForge.Takes(key) && SoundForge.Takes(key) > 1; i++) names.Add(i == 0 ? key : key + "#" + i);
+        }
+
+        foreach (string name in names)
+        {
+            if (lookup.ContainsKey(name)) continue;
+            string plain = name.Split('#')[0];
+            if (plain == name && Resources.Load<AudioClip>("Audio/" + name) != null) continue;
+            SoundForge.Sound sound = await System.Threading.Tasks.Task.Run(() => SoundForge.Make(name));
+            if (this == null) return;
+            if (!lookup.ContainsKey(name)) lookup[name] = new NamedClip { key = name, clip = SoundForge.Clip(name, sound) };
+        }
+    }
+
     public void PlaySfx(string key, float volume = 1f)
     {
-        NamedClip entry = Find(key);
+        NamedClip entry = Draw(key);
         if (entry == null) return;
 
         AudioSource source = flat[nextFlat++ % flat.Length];
         source.PlayOneShot(entry.clip, entry.volume * volume * sfxVolume);
     }
 
-    public void PlaySfx3D(string key, Vector3 position, float volume = 1f)
+    public void PlaySfx3D(string key, Vector3 position, float volume = 1f, float pitch = 1f)
     {
-        NamedClip entry = Find(key);
+        NamedClip entry = Draw(key);
         if (entry == null) return;
 
         AudioSource source = spatial[nextSpatial++ % spatial.Length];
         source.transform.position = position;
         source.clip = entry.clip;
-        source.volume = entry.volume * volume * sfxVolume;
+        source.volume = entry.volume * volume * sfxVolume * UnityEngine.Random.Range(0.90f, 1f);
+        source.pitch = pitch * UnityEngine.Random.Range(0.97f, 1.03f);
         source.Play();
     }
 

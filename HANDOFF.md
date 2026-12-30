@@ -187,3 +187,11 @@ download. The owner has been told about it and has not decided.
 - Push only to `lamplit`. Never touch the two Ben 10 branches or anything in the old project folder.
 - Everything is original. Free sources so far: MakeHuman base body (CC0, data only) and Poly Haven and ambientCG photos (CC0).
 - Never tell the owner that something works in Unity until it has run there.
+
+## 30 December 2026, afternoon: feet, marks, sound, mist, store packs
+- **Feet.** `LivingBody` holds the ball of a foot where it touched the ground (`Hold`), lifts a foot that is on its way, and takes a small step instead of dragging. `Steer` turns the hips towards where he goes while the chest stays on the enemy; `CombatMotion.StepBack` plays the walk the other way round. `ActionPlayerController.Gather` gives him real starts and stops; locked on, backwards is slower than forwards. Test part `feet` measures it: 0 to 1.2 cm of sliding per metre (before: 17 to 59).
+- **Small map.** Marks are drawn signs with their own light: `mark_self`, `mark_foe` (two eyes), and the goal is the lamp flame, also in the world. `CityMap.Surroundings` also covers the garden and the way to the palace.
+- **Mist** round lamps: `LampMist` with `Resources/LampMist.shader`. Light motion blur and deeper contact shadow are on.
+- **Sound.** Eight takes of every frequent sound, shuffled so none comes twice in a row; separate ones per weapon and ground.
+- **Store packs.** `Lamplit > Download / List / Import Chosen Store Packs`. European Forests is in `Assets/Realistic Tree` (not in git). The other packs need the owner to press "Add to My Assets"; the 2.5 GB cliff pack waits for his later yes.
+- Hit light and the enemy's parry cue are weaker and warmer: they whitened the whole picture.

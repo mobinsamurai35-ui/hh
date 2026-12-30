@@ -92,6 +92,12 @@ public sealed class CombatMotion : MonoBehaviour
     }
 
     public bool Armed => Time.time < armedUntil;
+    /// <summary>Going the way his back is turned, eyes on the enemy.</summary>
+    public bool Backwards { get; private set; }
+    private float reverse;           // How far through the step he is while it is played the other way round.
+    private bool reversing, ran;
+    private float lastSpeed, braking;
+
     public bool IsStriking => phase == MotionPhase.Strike;
 
     /// <summary>The clips of one way of fighting. Kian has a set for each; everyone else uses the plain names.</summary>
@@ -191,7 +197,11 @@ public sealed class CombatMotion : MonoBehaviour
         moved.y = 0f;
         if (moved.sqrMagnitude > 1600f) moved = Vector3.zero;   // A teleport is not a sprint.
         velocity = transform.InverseTransformDirection(moved);
-        smoothVelocity = Vector3.Lerp(smoothVelocity, velocity, 1f - Mathf.Exp(-9f * delta));
+        smoothVelocity = Vector3.Lerp(smoothVelocity, velocity, 1f - Mathf.Exp(-22f * delta));
+        float along = smoothVelocity.z, all = smoothVelocity.magnitude;
+        if (all < 0.4f) Backwards = false;
+        else if (along < -0.45f * all) Backwards = true;
+        else if (along > -0.15f * all) Backwards = false;
 
         // Feet sound by distance covered, so a slow giant and a sprinting man both sound right.
         if (phase != MotionPhase.Move || Mathf.Abs(rise) > 1.5f) return;
@@ -200,7 +210,7 @@ public sealed class CombatMotion : MonoBehaviour
         walked += speed * delta;
         if (walked < (speed > 6f ? 1.95f : speed > 3f ? 1.5f : 0.76f) * size) return;
         walked = 0f;
-        WorldSound.Footstep(transform.position, size * (0.8f + speed * 0.12f));
+        WorldSound.Footstep(transform.position, size * (0.8f + speed * 0.12f), size, hero != null);
     }
 
     // ---------------------------------------------------------------- Clips
@@ -211,6 +221,7 @@ public sealed class CombatMotion : MonoBehaviour
         {
             animator.speed = 1f;
             walking = false;
+            reversing = false;
         }
 
         switch (phase)
@@ -231,14 +242,34 @@ public sealed class CombatMotion : MonoBehaviour
             case MotionPhase.Dead: Fade(Death, 0.1f); break;
             default:
                 float speed = smoothVelocity.magnitude;
-                bool moving = speed > 0.4f;
-                bool running = moving && (strideSync != null ? strideSync.Runs(speed) : speed > 5.5f);
+                // Coming to a halt he does not walk for two frames in between: the run is braked, then he stands.
+                float brake = (lastSpeed - speed) / Mathf.Max(0.001f, Time.deltaTime);
+                lastSpeed = speed;
+                braking = Mathf.Lerp(braking, brake, 0.4f);
+                bool halting = braking > 7f;
+                bool moving = speed > (halting ? 1.5f : 0.4f);
+                bool running = moving && !Backwards && (strideSync != null ? strideSync.Runs(speed) : speed > 5.5f);
+                if (halting && moving && ran && !Backwards) running = true;
+                ran = running;
                 Manner ways = Armed ? Ways() : null;
                 int gait = ways != null && ways.Stance != 0 && ways.Walk != 0 && ways.Run != 0
                     ? running ? ways.Run : moving ? ways.Walk : ways.Stance
                     : running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
                 walking = moving;
-                Fade(gait, Armed ? 0.18f : 0.32f);
+                if (moving && Backwards && !running)
+                {
+                    StepBack(gait, speed);
+                    break;
+                }
+
+                if (reversing)
+                {
+                    reversing = false;
+                    playing = 0;
+                    blend.Begin(0.16f);
+                }
+
+                Fade(gait, moving ? 0.16f : 0.22f);
                 animator.speed = moving && strideSync != null ? strideSync.Pace(speed, running) : 1f;
                 break;
         }
@@ -277,6 +308,26 @@ public sealed class CombatMotion : MonoBehaviour
         }
 
         playing = state;
+    }
+
+    private void StepBack(int gait, float speed)
+    {
+        if (!animator.HasState(0, gait)) return;
+        if (!reversing || playing != gait)
+        {
+            if (!reversing) reverse = 0.5f;
+            reversing = true;
+            playing = gait;
+            wasWalking = false;
+            blend.Begin(0.16f);
+        }
+
+        AnimatorStateInfo now = animator.GetCurrentAnimatorStateInfo(0);
+        float length = now.shortNameHash == gait && now.length > 0.1f ? now.length * Mathf.Max(0.01f, now.speed * now.speedMultiplier) : 1.06f;
+        float pace = strideSync != null ? Mathf.Clamp(speed / (strideSync.walkSpeed * Mathf.Max(0.05f, strideSync.transform.lossyScale.y)), 0.45f, 2.9f) : 1f;
+        reverse = Mathf.Repeat(reverse - Time.deltaTime * pace / length, 1f);
+        animator.speed = 1f;      // Its length is only known while it is not stopped; the time is set anew every frame.
+        animator.Play(gait, 0, reverse);
     }
 
     private void Fade(int state, float seconds)
@@ -386,7 +437,7 @@ public sealed class CombatMotion : MonoBehaviour
     {
         float size = Mathf.Max(0.6f, source.MotionRoot.lossyScale.y);
         Vector3 feet = transform.position + Vector3.up * 0.08f;
-        WorldSound.Phase(phase, source.IsHeavyMove, transform.position, size);
+        WorldSound.Phase(phase, source.IsHeavyMove, transform.position, size, hero != null && Ways() != null ? WorldSound.Arm(KianArms.Style) : hero != null ? "" : "claw");
         switch (phase)
         {
             case MotionPhase.Strike:

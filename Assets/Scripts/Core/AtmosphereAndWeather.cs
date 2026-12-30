@@ -267,14 +267,14 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
         sun.transform.rotation = Quaternion.Euler(Mathf.Max(4f, elevation * 65f), (hour - 12f) * 8f, 0f);
 
         moon.enabled = !sun.enabled;
-        moon.intensity = 0.35f * dim;
+        moon.intensity = 0.85f * dim;
         moon.transform.rotation = Quaternion.Euler(45f, 30f, 0f);
 
-        Color skyAmbient = Color.Lerp(new Color(0.16f, 0.20f, 0.29f), new Color(0.46f, 0.54f, 0.60f), day);
+        Color skyAmbient = Color.Lerp(new Color(0.25f, 0.29f, 0.40f), new Color(0.46f, 0.54f, 0.60f), day);
         Color horizon = Color.Lerp(new Color(0.055f, 0.07f, 0.105f), new Color(0.54f, 0.60f, 0.62f), day);
         horizon = Color.Lerp(horizon, new Color(0.62f, 0.4f, 0.21f), golden * day * (1f - clouds));
         RenderSettings.ambientSkyColor = skyAmbient * (1f - clouds * 0.3f);
-        RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.13f, 0.14f, 0.175f), horizon, day);   // Black coats still need a shape at night.
+        RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.20f, 0.205f, 0.25f), horizon, day);   // Black coats still need a shape at night.
         RenderSettings.fogColor = Color.Lerp(horizon, new Color(0.25f, 0.28f, 0.32f) * (0.3f + day), clouds);
         RenderSettings.reflectionIntensity = Mathf.Lerp(0.42f, 1f, day);      // Still water keeps the dark it stands in.
         RenderSettings.fogDensity = Mathf.Lerp(0.0027f, 0.0085f, clouds);

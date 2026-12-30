@@ -20,8 +20,11 @@ public static class SoundForge
 
     private static readonly Dictionary<string, Func<Sound>> Book = new Dictionary<string, Func<Sound>>
     {
-        { "step", () => Step(11, 0f) }, { "step2", () => Step(23, 0f) }, { "step3", () => Step(37, 0f) }, { "step_wet", () => Step(41, 1f) },
+        { "step", () => Step(11, 0f) }, { "step_stone", () => Step(23, 0f, 1f) }, { "step_grass", () => Grass() }, { "step_wet", () => Step(41, 1f) }, { "cloth", Cloth },
         { "swing", () => Swing(0.34f, 900f, 0.55f) }, { "swing_heavy", () => Swing(0.62f, 420f, 0.85f) }, { "dodge", () => Swing(0.42f, 620f, 0.4f) },
+        { "swing_blade", () => Swing(0.30f, 1500f, 0.22f, 0.55f) }, { "swing_blade_heavy", () => Swing(0.46f, 1150f, 0.4f, 0.7f) }, { "swing_short", () => Swing(0.19f, 2100f, 0.12f, 0.4f) },
+        { "swing_great", () => Swing(0.78f, 250f, 1.25f) }, { "swing_fist", () => Swing(0.22f, 560f, 0.7f) }, { "swing_claw", () => Swing(0.30f, 760f, 0.5f, 0.15f) },
+        { "hit_blade", () => Cut(0.42f, 1f) }, { "hit_blade_heavy", () => Cut(0.75f, 1.6f) }, { "hit_short", () => Cut(0.26f, 0.6f) }, { "hit_great", () => Crush() }, { "hit_fist", () => Blow(0.34f, 118f, 33) },
         { "hit", () => Blow(0.5f, 96f, 5) }, { "hit_heavy", () => Blow(1.1f, 58f, 8) }, { "parry", Parry }, { "hurt", () => Blow(0.45f, 74f, 13) },
         { "tell", Tell }, { "fall", () => Blow(1.6f, 44f, 21) }, { "kindle", Kindle }, { "revive", Revive }, { "transform", () => Change(1f) },
         { "awaken", () => Change(1.8f) }, { "revert", Revert }, { "dial_tick", () => Tick(1900f, 0.05f) }, { "dial_open", () => Tick(620f, 0.22f) },
@@ -52,9 +55,43 @@ public static class SoundForge
         return clip;
     }
 
+    /// <summary>
+    /// How many different takes a sound has. Nothing real sounds the same twice, so everything heard often has eight: the same
+    /// thing done again, a little sooner, duller, harder. Ask for one with "step#3".
+    /// </summary>
+    public static int Takes(string key) =>
+        key.StartsWith("step", StringComparison.Ordinal) || key.StartsWith("swing", StringComparison.Ordinal) || key.StartsWith("hit", StringComparison.Ordinal) ||
+        key == "cloth" || key == "dodge" || key == "hurt" ? 8
+        : key == "parry" || key == "tell" || key == "fall" || key == "thunder" || key.StartsWith("ability", StringComparison.Ordinal) ? 7
+        : key == "kindle" || key == "ui_move" || key == "ui_accept" || key == "dial_tick" ? 4 : 1;
+
+    // Which take is being made. Each thread has its own, because sounds are made beside the game.
+    [ThreadStatic] private static int take;
+    [ThreadStatic] private static int asked;
+    [ThreadStatic] private static int salt;
+
+    /// <summary>A value of this take, up to 'spread' of itself away from the first one. The first take is the sound as it was meant.</summary>
+    private static float Vary(float value, float spread)
+    {
+        asked++;
+        if (take == 0) return value;
+        uint h = (uint)(take * 374761393 + asked * 668265263 + salt * 1274126177);
+        h = (h ^ (h >> 13)) * 1274126177u;
+        h ^= h >> 16;
+        return value * (1f + spread * ((h & 0xffff) / 32767.5f - 1f));
+    }
+
+    private static int Seed(int seed) => seed + take * 7919;
+
     public static Sound Make(string key)
     {
         if (string.IsNullOrEmpty(key)) return null;
+        int mark = key.IndexOf('#');
+        take = mark < 0 ? 0 : int.Parse(key.Substring(mark + 1));
+        asked = 0;
+        if (mark >= 0) key = key.Substring(0, mark);
+        salt = 0;
+        foreach (char c in key) salt = salt * 31 + c;
         if (!Book.TryGetValue(key, out Func<Sound> recipe) && key.StartsWith("ability_", StringComparison.Ordinal)) recipe = Book["ability"];
         return recipe?.Invoke();
     }
@@ -214,41 +251,94 @@ public static class SoundForge
 
     // ---------------------------------------------------------------- Bodies and blows
 
-    private static Sound Step(int seed, float wet)
+    /// <summary>A boot: the heel, then the sole rolling down, then what lies under it. 'stone' rings a little, as paving does.</summary>
+    private static Sound Step(int seed, float wet, float stone = 0f)
     {
-        Dice dice = new Dice(seed);
-        float[] x = Empty(0.30f);
-        Sieve heel = default, grit = default;
+        Dice dice = new Dice(Seed(seed));
+        float[] x = Empty(0.34f);
+        float roll = Vary(0.058f, 0.35f), deep = Vary(150f + seed, 0.22f), sand = Vary(wet > 0f ? 2600f : 1700f, 0.25f), hard = Vary(1f, 0.3f), scrape = Vary(0.03f, 0.5f), ring = Vary(1180f, 0.12f);
+        float soleShare = Vary(0.22f, 0.5f);
+        Sieve heel = default, grit = default, click = default;
         for (int i = 0; i < x.Length; i++)
         {
-            float t = i / (float)Rate, u = t - 0.055f - 0.01f * dice.Next();
-            heel.Feed(dice.Noise(), 150f + seed, 0.5f);
-            grit.Feed(dice.Noise(), wet > 0f ? 2600f + 1500f * t : 1700f, 0.9f);
-            x[i] = heel.Low * 3.2f * Fall(t, 0.018f) + grit.Band * 0.32f * Fall(t, 0.022f) + (u > 0f ? grit.Band * (0.22f + 0.5f * wet) * Fall(u, 0.03f + 0.05f * wet) : 0f);
+            float t = i / (float)Rate, u = t - roll - 0.01f * dice.Next();
+            heel.Feed(dice.Noise(), deep, 0.5f);
+            grit.Feed(dice.Noise(), sand + (wet > 0f ? 1500f * t : 0f), 0.9f);
+            click.Feed(dice.Noise(), ring, 0.16f);
+            x[i] = heel.Low * 3.2f * hard * Fall(t, 0.018f) + grit.Band * 0.32f * Fall(t, 0.022f) + (u > 0f ? grit.Band * (soleShare + 0.5f * wet) * Fall(u, scrape + 0.05f * wet) + heel.Low * 0.9f * Fall(u, 0.012f) : 0f)
+                 + click.Band * 0.20f * stone * hard * (Fall(t, 0.014f) + (u > 0f ? 0.6f * Fall(u, 0.010f) : 0f));
+            if (dice.Next() > 0.9985f - 0.0006f * (seed % 3)) x[i] += dice.Noise() * 0.28f * Fall(t, 0.06f);       // Single grains.
         }
 
-        return Done(x, 0.55f);
+        return Done(stone > 0f ? Hall(x, 0.10f, 0.7f, 0, false) : x, Vary(0.55f, 0.12f));
     }
 
-    private static Sound Swing(float seconds, float hertz, float weight)
+    /// <summary>Dry stalks bending, some of them breaking.</summary>
+    private static Sound Grass()
     {
-        Dice dice = new Dice((int)hertz);
-        float[] x = Empty(seconds);
-        Sieve air = default, low = default;
+        Dice dice = new Dice(Seed(53));
+        float[] x = Empty(0.40f);
+        float high = Vary(3300f, 0.2f), press = Vary(0.10f, 0.3f), deep = Vary(110f, 0.2f);
+        Sieve blades = default, earth = default;
         for (int i = 0; i < x.Length; i++)
         {
-            float s = i / (float)x.Length, hump = (float)Math.Exp(-Math.Pow((s - 0.42) / 0.17, 2));
-            air.Feed(dice.Noise(), hertz * (0.6f + 2.4f * hump), 0.35f);
-            low.Feed(dice.Noise(), hertz * 0.32f * (0.7f + hump), 0.5f);
-            x[i] = (air.Band + low.Band * weight * 1.6f) * hump;
+            float t = i / (float)Rate, s = i / (float)x.Length;
+            blades.Feed(dice.Noise(), high * (1f - 0.4f * s), 0.8f);
+            earth.Feed(dice.Noise(), deep, 0.6f);
+            float rub = (float)Math.Exp(-Math.Pow((t - press) / 0.055, 2)) + 0.6f * Fall(t, 0.03f);
+            x[i] = blades.Band * 0.35f * rub * (0.6f + 0.4f * Sin(t * 47.0 + 3.0 * s)) + earth.Low * 2.4f * Fall(t, 0.024f);
+            if (dice.Next() > 0.9982f) x[i] += dice.Noise() * 0.4f * rub;
         }
 
-        return Done(x, 0.5f);
+        return Done(x, Vary(0.42f, 0.15f));
+    }
+
+    /// <summary>The coat, once per step: heavy cloth passing over itself.</summary>
+    private static Sound Cloth()
+    {
+        Dice dice = new Dice(Seed(67));
+        float[] x = Empty(Vary(0.36f, 0.2f));
+        float at = Vary(0.42f, 0.25f), wide = Vary(0.2f, 0.3f), tone = Vary(760f, 0.25f);
+        Sieve fold = default;
+        for (int i = 0; i < x.Length; i++)
+        {
+            float s = i / (float)x.Length, hump = (float)Math.Exp(-Math.Pow((s - at) / wide, 2));
+            fold.Feed(dice.Noise(), tone * (0.7f + 0.8f * hump), 1.1f);
+            x[i] = (fold.Band + 0.4f * fold.Low) * hump * hump;
+        }
+
+        return Done(x, 0.3f);
+    }
+
+    /// <summary>Air pushed aside. 'edge' adds the thin whistle of something sharp.</summary>
+    private static Sound Swing(float seconds, float hertz, float weight, float edge = 0f)
+    {
+        int seed = (int)hertz;
+        seconds = Vary(seconds, 0.14f);
+        hertz = Vary(hertz, 0.13f);
+        weight = Vary(weight, 0.2f);
+        float top = Vary(0.42f, 0.12f), wide = Vary(0.17f, 0.18f), sweep = Vary(2.4f, 0.22f);
+        Dice dice = new Dice(Seed(seed));
+        float[] x = Empty(seconds);
+        Sieve air = default, low = default, thin = default;
+        for (int i = 0; i < x.Length; i++)
+        {
+            float s = i / (float)x.Length, hump = (float)Math.Exp(-Math.Pow((s - top) / wide, 2));
+            air.Feed(dice.Noise(), hertz * (0.6f + sweep * hump), 0.35f);
+            low.Feed(dice.Noise(), hertz * 0.32f * (0.7f + hump), 0.5f);
+            thin.Feed(dice.Noise(), hertz * (1.6f + 1.9f * hump), 0.05f);
+            x[i] = (air.Band + low.Band * weight * 1.6f + thin.Band * 0.16f * edge * hump) * hump;
+        }
+
+        return Done(x, Vary(0.5f, 0.1f));
     }
 
     private static Sound Blow(float seconds, float hertz, int seed)
     {
-        Dice dice = new Dice(seed);
+        Dice dice = new Dice(Seed(seed));
+        seconds = Vary(seconds, 0.12f);
+        hertz = Vary(hertz, 0.15f);
+        float snap = Vary(1.1f, 0.55f), stuff = Vary(0.8f, 0.5f), bright = Vary(2400f, 0.40f), late = Vary(0.012f, 0.6f);
         float[] x = Empty(seconds);
         Sieve crack = default, cloth = default;
         double turns = 0;
@@ -256,23 +346,79 @@ public static class SoundForge
         {
             float t = i / (float)Rate;
             turns += hertz * (1f + 1.8f * Fall(t, 0.025f)) / Rate;
-            crack.Feed(dice.Noise(), 2400f, 0.6f);
+            crack.Feed(dice.Noise(), bright, 0.6f);
             cloth.Feed(dice.Noise(), 520f, 0.8f);
-            x[i] = Soft(Sin(turns) * 1.6f * Fall(t, seconds * 0.22f) + crack.Band * 1.1f * Fall(t, 0.012f) + cloth.Band * 0.8f * Fall(t, 0.05f) + dice.Noise() * 0.05f * Fall(t, seconds * 0.4f));
+            x[i] = Soft(Sin(turns) * 1.6f * Fall(t, seconds * 0.22f) + crack.Band * snap * Fall(t, late) + cloth.Band * stuff * Fall(t, 0.05f) + dice.Noise() * 0.05f * Fall(t, seconds * 0.4f));
         }
 
         return Done(Hall(x, 0.16f, 0.8f, 0, false), 0.85f);
     }
 
+    /// <summary>An edge going through: a hard short start, steel answering very quietly, and the body under it.</summary>
+    private static Sound Cut(float seconds, float depth)
+    {
+        Dice dice = new Dice(Seed(87));
+        float[] x = Empty(Vary(seconds, 0.12f));
+        float steel = Vary(3150f, 0.09f), tear = Vary(1900f, 0.2f), body = Vary(104f / depth, 0.12f), drag = Vary(0.045f * depth, 0.3f), ring = Vary(0.10f, 0.4f);
+        Sieve rip = default, meat = default;
+        double turns = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            float t = i / (float)Rate;
+            turns += body * (1f + 1.3f * Fall(t, 0.02f)) / Rate;
+            rip.Feed(dice.Noise(), tear * (0.55f + 0.9f * Fall(t, drag)), 0.45f);
+            meat.Feed(dice.Noise(), 340f, 0.7f);
+            float v = dice.Noise() * 0.9f * Fall(t, 0.0025f) + rip.Band * 1.25f * Rise(t, 0.003f) * Fall(t, drag) + meat.Band * 0.8f * Fall(t, 0.05f * depth) + Sin(turns) * 1.0f * depth * Fall(t, 0.06f * depth);
+            v += (Sin(steel * t) + 0.6f * Sin(steel * 1.47 * t) + 0.4f * Sin(steel * 2.09 * t)) * 0.10f * Fall(t, ring);
+            x[i] = Soft(v);
+        }
+
+        return Done(Hall(x, 0.14f, 0.8f, 0, false), 0.8f);
+    }
+
+    /// <summary>A great weight arriving: the ground gives, then small stones come down.</summary>
+    private static Sound Crush()
+    {
+        Dice dice = new Dice(Seed(91));
+        float[] x = Empty(1.5f);
+        float deep = Vary(43f, 0.1f), stone = Vary(900f, 0.2f), rain = Vary(0.32f, 0.3f);
+        Sieve rock = default, dust = default;
+        double turns = 0;
+        for (int i = 0; i < x.Length; i++)
+        {
+            float t = i / (float)Rate;
+            turns += deep * (1f + 2.6f * Fall(t, 0.03f)) / Rate;
+            rock.Feed(dice.Noise(), stone * (0.5f + Fall(t, 0.09f)), 0.5f);
+            dust.Feed(dice.Noise(), 420f, 0.9f);
+            x[i] = Soft(Sin(turns) * 2.3f * Fall(t, 0.26f) + dice.Noise() * 1.1f * Fall(t, 0.004f) + rock.Band * 1.5f * Fall(t, 0.10f)) + dust.Band * 0.22f * Rise(t, 0.05f) * Fall(t, 0.4f);
+        }
+
+        for (int k = 0; k < 26; k++)
+        {
+            int at = (int)((0.10f + rain * 2.6f * dice.Next() * dice.Next()) * Rate);
+            float pitch = 1500f + 3200f * dice.Next(), v = 0.05f + 0.22f * dice.Next();
+            for (int i = 0; i < 700 && at + i < x.Length; i++) x[at + i] += (Sin(pitch * i / (double)Rate) * 0.5f + dice.Noise() * 0.5f) * v * Fall(i / (float)Rate, 0.005f);
+        }
+
+        return Done(Hall(x, 0.24f, 1.4f, 0, false), 0.92f);
+    }
+
     private static Sound Parry()
     {
-        Dice dice = new Dice(77);
+        Dice dice = new Dice(Seed(77));
         float[] x = Empty(1.2f);
-        float[] parts = { 1870f, 2790f, 3420f, 4610f, 6230f };
+        float whole = Vary(1f, 0.07f), ringing = Vary(0.30f, 0.25f);
+        float[] parts = { 1870f, 2790f, 3420f, 4610f, 6230f }, loud = new float[5];
+        for (int k = 0; k < parts.Length; k++)
+        {
+            parts[k] *= whole * Vary(1f, 0.02f);
+            loud[k] = Vary(0.35f / (1f + k * 0.4f), 0.45f);
+        }
+
         for (int i = 0; i < x.Length; i++)
         {
             float t = i / (float)Rate, v = dice.Noise() * 0.7f * Fall(t, 0.004f);
-            for (int k = 0; k < parts.Length; k++) v += Sin(parts[k] * t) * Fall(t, 0.30f / (1f + k * 0.7f)) * (0.35f / (1f + k * 0.4f));
+            for (int k = 0; k < parts.Length; k++) v += Sin(parts[k] * t) * Fall(t, ringing / (1f + k * 0.7f)) * loud[k];
             x[i] = v + Sin(130f * t) * 0.6f * Fall(t, 0.05f);
         }
 
@@ -282,15 +428,16 @@ public static class SoundForge
     /// <summary>The breath a fighter draws before a heavy blow. It tells you to move.</summary>
     private static Sound Tell()
     {
-        Dice dice = new Dice(19);
-        float[] x = Empty(0.7f);
+        Dice dice = new Dice(Seed(19));
+        float[] x = Empty(Vary(0.7f, 0.1f));
+        float low = Vary(52f, 0.16f), open = Vary(900f, 0.25f), rough = Vary(5f, 0.3f);
         Sieve throat = default;
         double turns = 0;
         for (int i = 0; i < x.Length; i++)
         {
             float s = i / (float)x.Length;
-            turns += (52f + 40f * s) / Rate;
-            throat.Feed(dice.Noise() * 0.6f + Soft(Sin(turns) * 5f), 260f + 900f * s, 0.25f);
+            turns += (low + 40f * s) / Rate;
+            throat.Feed(dice.Noise() * 0.6f + Soft(Sin(turns) * rough), 260f + open * s, 0.25f);
             x[i] = throat.Band * s * s * (1f - (float)Math.Pow(s, 14));
         }
 
@@ -301,7 +448,7 @@ public static class SoundForge
 
     private static Sound Kindle()
     {
-        Dice dice = new Dice(5);
+        Dice dice = new Dice(Seed(5));
         float[] x = Empty(3.2f);
         Sieve flame = default;
         for (int i = 0; i < x.Length; i++)
@@ -375,8 +522,9 @@ public static class SoundForge
 
     private static Sound Tick(float hertz, float seconds)
     {
-        Dice dice = new Dice((int)hertz);
+        Dice dice = new Dice(Seed((int)hertz));
         float[] x = Empty(Math.Max(0.06f, seconds * 1.6f));
+        hertz = Vary(hertz, 0.035f);
         for (int i = 0; i < x.Length; i++)
         {
             float t = i / (float)Rate;
@@ -482,7 +630,7 @@ public static class SoundForge
 
     private static Sound Thunder()
     {
-        Dice dice = new Dice(401);
+        Dice dice = new Dice(Seed(401));
         float[] x = Empty(6f);
         Sieve low = default, crack = default;
         float roll = 0f;

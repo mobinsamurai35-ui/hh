@@ -512,6 +512,13 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         }
 
         float speed = isSprinting ? sprintSpeed : walkSpeed;
+        if (lockedTarget != null && !isSprinting && move.sqrMagnitude > 0.01f)
+        {
+            // Nobody is as quick backwards as forwards.
+            float ahead = Vector3.Dot(transform.forward, move.normalized);
+            speed *= ahead < 0f ? Mathf.Lerp(0.86f, 0.62f, -ahead) : Mathf.Lerp(0.86f, 1f, ahead);
+        }
+
         return move * (speed * SpeedMultiplier);
     }
 
@@ -645,8 +652,35 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     // ---------------------------------------------------------------- Motion
 
+#if UNITY_EDITOR
+    /// <summary>The self test chooses what he watches.</summary>
+    public void WatchForTest(Transform target) => lockedTarget = watchedForTest = target;
+    private Transform watchedForTest;
+#endif
+
+    private Vector3 gathered;                   // What his legs have really worked up to.
+
+    /// <summary>
+    /// Nobody goes from standing to running between two pictures. He gathers pace over the first steps and needs the last one to stop,
+    /// which is also what lets the feet stay where they are put.
+    /// </summary>
+    private Vector3 Gather(Vector3 wanted)
+    {
+        if (state != State.Locomotion && state != State.Guard)
+        {
+            gathered = Vector3.zero;
+            if (state == State.Roll || state == State.Attack) gathered = wanted * 0.5f;     // Out of a roll he is already moving.
+            return wanted;
+        }
+
+        float rate = wanted.sqrMagnitude < 0.01f ? 21f : Vector3.Dot(wanted, gathered) < 0f ? 26f : 17f;
+        gathered = Vector3.MoveTowards(gathered, wanted, rate * Mathf.Max(1f, SpeedMultiplier) * Time.deltaTime);
+        return gathered;
+    }
+
     private void ApplyMotion(Vector3 horizontal)
     {
+        horizontal = Gather(horizontal);
         if (CanFly && state != State.Dead)
         {
             verticalVelocity = 0f;
@@ -1155,6 +1189,9 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     private bool IsValidTarget(Transform target)
     {
+#if UNITY_EDITOR
+        if (target == watchedForTest) return true;
+#endif
         if (!target.gameObject.activeInHierarchy ||
             (target.position - transform.position).sqrMagnitude > lockRadius * lockRadius * 1.44f)
         {

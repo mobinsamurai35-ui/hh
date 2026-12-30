@@ -4,8 +4,6 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public sealed class WorldSound : MonoBehaviour
 {
-    private static readonly string[] Steps = { "step", "step2", "step3" };
-
     private AudioSource wind;
     private AudioSource palace;
     private Transform ear;
@@ -17,27 +15,60 @@ public sealed class WorldSound : MonoBehaviour
         if (FindAnyObjectByType<AudioManager>() != null) new GameObject("WorldSound").AddComponent<WorldSound>();
     }
 
-    public static void At(string key, Vector3 place, float volume)
+    private static string blow;              // The weapon that struck last, and until when a wound may be its doing.
+    private static float blowUntil;
+
+    public static void At(string key, Vector3 place, float volume, float pitch = 1f)
     {
-        if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx3D(key, place, volume);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlaySfx3D(key, place, volume, pitch);
     }
 
-    public static void Footstep(Vector3 place, float weight)
+    /// <summary>What lies under the foot decides the sound, and how heavy the foot is decides how low it is.</summary>
+    public static void Footstep(Vector3 place, float weight, float size = 1f, bool coat = false)
     {
-        bool wet = AtmosphereAndWeather.Raining;
-        At(wet ? "step_wet" : Steps[Random.Range(0, Steps.Length)], place, Mathf.Clamp(0.28f * weight, 0.1f, 1f));
+        string ground = AtmosphereAndWeather.Raining ? "step_wet"
+            : place.z > CityMap.Extent || place.x < -CityMap.Extent - 26f || CityMap.InCore(place) && Mathf.Abs(place.x) > CityMap.RoadHalf ? "step_stone"
+            : !CityMap.OnRoad(place.x, place.z) && CityMap.DistrictAt(place) == CityDistrict.Gardens ? "step_grass" : "step";
+        At(ground, place, Mathf.Clamp(0.28f * weight, 0.1f, 1f), Mathf.Clamp(1f / Mathf.Pow(Mathf.Max(0.5f, size), 0.55f), 0.45f, 1.2f));
+        if (coat) At("cloth", place + Vector3.up, Mathf.Clamp(0.10f * weight, 0.04f, 0.2f));
     }
 
-    /// <summary>Called by CombatMotion when a fighter enters a new phase, so sound and movement cannot drift apart.</summary>
-    public static void Phase(MotionPhase phase, bool heavy, Vector3 place, float size)
+    /// <summary>Called by CombatMotion when a fighter enters a new phase, so sound and movement cannot drift apart. 'arm' is what is in the hand.</summary>
+    public static void Phase(MotionPhase phase, bool heavy, Vector3 place, float size, string arm = "")
     {
+        float low = Mathf.Clamp(1f / Mathf.Pow(Mathf.Max(0.5f, size), 0.4f), 0.55f, 1.15f);
         switch (phase)
         {
-            case MotionPhase.Windup: if (heavy) At("tell", place, 0.6f * size); break;
-            case MotionPhase.Strike: At(heavy ? "swing_heavy" : "swing", place, 0.8f); break;
-            case MotionPhase.Dodge: At("dodge", place, 0.6f); break;
-            case MotionPhase.Hit: At(heavy ? "hit_heavy" : "hit", place, 0.9f); break;
-            case MotionPhase.Dead: At("fall", place, 1f); break;
+            case MotionPhase.Windup: if (heavy) At("tell", place, 0.6f * size, low); break;
+            case MotionPhase.Strike:
+                blow = arm;
+                blowUntil = Time.time + 0.3f;
+                At(arm == "blade" ? heavy ? "swing_blade_heavy" : "swing_blade" : arm.Length > 0 ? "swing_" + arm : heavy ? "swing_heavy" : "swing", place, arm == "short" ? 0.6f : 0.8f, low);
+                if (arm == "great" && heavy) At("hit_great", place, 0.55f, low);
+                break;
+            case MotionPhase.Dodge:
+                At("dodge", place, 0.5f, low);
+                At("cloth", place, 0.35f, low);
+                break;
+            case MotionPhase.Hit:
+                string by = Time.time < blowUntil ? blow : "";
+                At(by == "blade" ? heavy ? "hit_blade_heavy" : "hit_blade" : by == "short" || by == "great" || by == "fist" ? "hit_" + by : heavy ? "hit_heavy" : "hit", place, 0.9f);
+                break;
+            case MotionPhase.Dead: At("fall", place, 1f, low); break;
+        }
+    }
+
+    /// <summary>The sound family of a way of fighting.</summary>
+    public static string Arm(StyleId style)
+    {
+        switch (style)
+        {
+            case StyleId.Edge: return "blade";
+            case StyleId.Swift:
+            case StyleId.Signhand: return "short";
+            case StyleId.Colossus: return "great";
+            case StyleId.Brawler: return "fist";
+            default: return "";
         }
     }
 

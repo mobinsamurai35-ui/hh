@@ -222,6 +222,73 @@ public static class CityMap
     // ---------------------------------------------------------------- Map picture
 
     private static Texture2D picture;
+    private static Texture2D wide;
+
+    /// <summary>Half the width of the wide picture, which also holds the garden and the way to the palace.</summary>
+    public const float Beyond = 660f;
+
+    /// <summary>The city and what lies around it, for the small map.</summary>
+    public static Texture2D Surroundings
+    {
+        get
+        {
+            if (wide != null) return wide;
+            const int size = 1024;
+            wide = new Texture2D(size, size, TextureFormat.RGBA32, true) { name = "CityMapWide", wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.HideAndDontSave };
+            Color32[] pixels = new Color32[size * size];
+            for (int y = 0; y < size; y++)
+            {
+                for (int x = 0; x < size; x++)
+                {
+                    float wx = ((x + 0.5f) / size * 2f - 1f) * Beyond, wz = ((y + 0.5f) / size * 2f - 1f) * Beyond;
+                    pixels[y * size + x] = Mathf.Abs(wx) <= Extent && Mathf.Abs(wz) <= Extent ? Shade(wx, wz) : Outside(wx, wz);
+                }
+            }
+
+            wide.SetPixels32(pixels);
+            wide.Apply(true, false);
+            return wide;
+        }
+    }
+
+    /// <summary>Square, water, wall, court and stair to the north; walls, channel and pool of the garden to the west; earth and sea.</summary>
+    private static Color Outside(float x, float z)
+    {
+        Color earth = new Color(0.060f, 0.056f, 0.046f), stone = new Color(0.235f, 0.205f, 0.165f), wall = new Color(0.46f, 0.37f, 0.25f), pool = new Color(0.030f, 0.055f, 0.070f), path = new Color(0.10f, 0.085f, 0.07f);
+        float u = z - Extent, side = Mathf.Abs(x);
+        if (u > 0f)
+        {
+            if (u < 38f) return side < 3.4f ? path : side < 57f ? stone : side < 60f ? wall : earth;
+            if (u < 66f) return side < 9.5f ? side < 3.4f ? path : side > 7.6f ? wall : stone : side < 236f ? pool : earth;
+            if (u < 82f) return side < 6f ? path : side < 30f ? wall : u > 69f && u < 77f && side < 236f ? wall : side < 92f && u > 76f ? stone : earth;
+            if (side > 92f && side < 97f && u < 237f) return wall;
+            if (u < 197f) return side < 92f ? side < 7.5f && u > 92f && u < 162f ? pool : side < 16.4f && side > 12.4f ? path : stone : earth;
+            if (side < 252f - (u - 200f) * 0.1f)
+            {
+                float step = Mathf.Repeat(u - 226f, 56f);
+                return side < 24f ? stone : step < 4f ? wall : Color.Lerp(new Color(0.12f, 0.072f, 0.055f), new Color(0.22f, 0.11f, 0.07f), Mathf.Clamp01((u - 226f) / 280f));
+            }
+
+            return earth;
+        }
+
+        if (x > Extent) return pool;
+        float g = -392f - x, v = Mathf.Abs(z);
+        if (x < -Extent)
+        {
+            if (g < 0f) return v < RoadHalf ? path : earth;
+            if (g < 236f && v < 82f)
+            {
+                if (v > 79f || g < 2f && v > 9f || g > 234f) return wall;
+                float heart = (g - 118f) * (g - 118f) + v * v;
+                if (heart < 190f) return pool;
+                if (v < 3f || Mathf.Abs(g - 118f) < 3f) return pool;
+                return v < 9.5f || Mathf.Abs(g - 118f) < 9f || heart < 540f ? stone : new Color(0.075f, 0.105f, 0.055f);
+            }
+        }
+
+        return earth;
+    }
 
     /// <summary>North-up picture of the city, shared by the minimap and the full map.</summary>
     public static Texture2D Picture
@@ -294,5 +361,6 @@ public static class CityMap
     private static void ResetStatics()
     {
         picture = null;
+        wide = null;
     }
 }

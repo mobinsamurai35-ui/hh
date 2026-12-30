@@ -14,8 +14,10 @@ public sealed class CityNavigatorUI : MonoBehaviour
     private const float ViewMetres = 190f;
     private const int BlipCount = 10;
 
-    private readonly List<Image> blips = new List<Image>();
-    private readonly List<Vector3> threats = new List<Vector3>();
+    private readonly List<RectTransform> blips = new List<RectTransform>();
+    private readonly List<Image> glows = new List<Image>();
+    private readonly List<Transform> threats = new List<Transform>();
+    private Image goalGlow, goalFlame, waypointFlame;
 
     private ActionPlayerController player;
     private QuestAndStoryManager quests;
@@ -55,25 +57,33 @@ public sealed class CityNavigatorUI : MonoBehaviour
 
         map = new GameObject("City", typeof(RectTransform), typeof(RawImage)).GetComponent<RawImage>();
         map.transform.SetParent(window, false);
-        map.texture = CityMap.Picture;
+        map.texture = CityMap.Surroundings;
         map.raycastTarget = false;
         UITheme.Stretch(map);
 
         for (int i = 0; i < BlipCount; i++)
         {
-            Image blip = UITheme.Box(window, UITheme.Diamond, UITheme.Danger);
-            UITheme.At(blip, 0f, 0f, 13f, 13f);
+            // Two eyes in the dark, and the little light they give.
+            RectTransform blip = UITheme.At(UITheme.Group(window, "Foe"), 0f, 0f, 24f, 24f);
+            Image glow = UIArt.Light(blip, UIArt.Glow, Color.clear);
+            UITheme.At(glow, 0f, 0f, 38f, 38f);
+            UITheme.Icon(blip, "mark_foe", 0f, 0f, 25f, new Color(1f, 0.50f, 0.26f));
             blip.gameObject.SetActive(false);
             blips.Add(blip);
+            glows.Add(glow);
         }
 
-        Image goal = UITheme.Box(window, UITheme.Diamond, UITheme.Gold);
-        goalBlip = UITheme.At(goal, 0f, 0f, 20f, 20f);
+        goalBlip = UITheme.At(UITheme.Group(window, "Goal"), 0f, 0f, 30f, 30f);
+        goalGlow = UIArt.Light(goalBlip, UIArt.Glow, Color.clear);
+        UITheme.At(goalGlow, 0f, 0f, 58f, 58f);
+        goalFlame = UITheme.Icon(goalBlip, "lampflame", 0f, 3f, 46f, new Color(1f, 0.84f, 0.50f));
         frame = UIForge.Window(card, new Vector2(MapSize, MapSize));
         frame.Root.anchorMin = frame.Root.anchorMax = new Vector2(0.5f, 1f);
         frame.Root.anchoredPosition = new Vector2(0f, -MapSize * 0.5f);
-        Image self = UITheme.Box(window, UITheme.Arrow, UITheme.White);
-        arrow = UITheme.At(self, 0f, 0f, 20f, 20f);
+        arrow = UITheme.At(UITheme.Group(window, "Self"), 0f, 0f, 30f, 30f);
+        Image beam = UIArt.Light(arrow, UIArt.Glow, new Color(1f, 0.72f, 0.36f, 0.34f));     // His lantern, thrown the way he looks.
+        UITheme.At(beam, 0f, 22f, 46f, 74f);
+        UITheme.Icon(arrow, "mark_self", 0f, 0f, 29f, new Color(1f, 0.93f, 0.76f));
 
         UITheme.At(UITheme.Shade(UITheme.Label(window, "N", 14, UITheme.Gold)), 0f, MapSize * 0.5f - 12f, 20f, 18f);
 
@@ -90,15 +100,13 @@ public sealed class CityNavigatorUI : MonoBehaviour
         waypoint.pivot = new Vector2(0.5f, 0.5f);
 
         UITheme.At(UIArt.Light(root, UIArt.Glow, UITheme.Gold * new Color(1f, 1f, 1f, 0.5f)), 0f, 0f, 90f, 90f);
-        UITheme.At(UITheme.Box(root, UITheme.Diamond, UITheme.InkSolid), 0f, 0f, 40f, 40f);
-        UITheme.At(UITheme.Box(root, UITheme.DiamondFrame, UITheme.Gold), 0f, 0f, 40f, 40f);
-        UITheme.At(UITheme.Box(root, UITheme.Diamond, UITheme.Gold), 0f, 0f, 12f, 12f);
+        waypointFlame = UITheme.Icon(root, "lampflame", 0f, 8f, 78f, new Color(1f, 0.84f, 0.50f));      // The same flame as on the map.
         distanceText = UITheme.Shade(UITheme.Label(root, string.Empty, 17, UITheme.White));
         UITheme.At(distanceText, 0f, -34f, 120f, 22f);
 
         RectTransform pivot = UITheme.Group(root, "Pointer");
         pointer = UITheme.At(pivot, 0f, 0f, 10f, 10f);
-        UITheme.At(UITheme.Box(pivot, UITheme.Arrow, UITheme.Gold), 0f, 34f, 18f, 18f);
+        UITheme.Icon(pivot, "mark_self", 0f, 38f, 17f, new Color(1f, 0.80f, 0.46f));
         root.gameObject.SetActive(false);
     }
 
@@ -138,8 +146,8 @@ public sealed class CityNavigatorUI : MonoBehaviour
     private void DrawMinimap(bool hasGoal, Vector3 goal)
     {
         Vector3 here = player.transform.position;
-        Vector2 middle = CityMap.ToUv(here);
-        float span = ViewMetres / (CityMap.Extent * 2f);
+        Vector2 middle = new Vector2(here.x, here.z) / (CityMap.Beyond * 2f) + Vector2.one * 0.5f;
+        float span = ViewMetres / (CityMap.Beyond * 2f);
         map.uvRect = new Rect(middle.x - span * 0.5f, middle.y - span * 0.5f, span, span);
         arrow.localRotation = Quaternion.Euler(0f, 0f, -view.transform.eulerAngles.y);
 
@@ -150,14 +158,20 @@ public sealed class CityNavigatorUI : MonoBehaviour
             float edge = MapSize * 0.5f - 12f;
             float far = Mathf.Max(Mathf.Abs(spot.x), Mathf.Abs(spot.y));
             goalBlip.anchoredPosition = far > edge ? spot * (edge / far) : spot;   // Slides along the rim.
+            float breath = 0.8f + 0.2f * Mathf.PerlinNoise(Time.unscaledTime * 2.7f, 5f);
+            goalGlow.color = new Color(1f, 0.66f, 0.28f, 0.75f * breath);
+            goalFlame.rectTransform.localScale = new Vector3(1f, 0.92f + 0.14f * breath, 1f);
         }
 
         for (int i = 0; i < blips.Count; i++)
         {
-            Vector2 spot = i < threats.Count ? ToMinimap(threats[i] - here) : Vector2.one * MapSize;
+            Vector2 spot = i < threats.Count && threats[i] != null ? ToMinimap(threats[i].position - here) : Vector2.one * MapSize;
             bool inside = Mathf.Abs(spot.x) < MapSize * 0.5f && Mathf.Abs(spot.y) < MapSize * 0.5f;
             blips[i].gameObject.SetActive(inside);
-            if (inside) blips[i].rectTransform.anchoredPosition = spot;
+            if (!inside) continue;
+            blips[i].anchoredPosition = spot;
+            float close = 1f - Mathf.Clamp01(spot.magnitude / (MapSize * 0.5f));
+            glows[i].color = new Color(1f, 0.30f, 0.12f, (0.30f + 0.5f * close) * (0.75f + 0.25f * Mathf.Sin(Time.unscaledTime * (2f + 5f * close) + i * 1.7f)));
         }
     }
 
@@ -186,7 +200,7 @@ public sealed class CityNavigatorUI : MonoBehaviour
             if ((enemy.transform.position - here).sqrMagnitude > ViewMetres * ViewMetres * 0.5f) continue;
             if (enemy.TryGetComponent(out IHealthBarSource source) && source.HealthNormalized <= 0f) continue;
 
-            threats.Add(enemy.transform.position);
+            threats.Add(enemy.transform);
         }
     }
 
@@ -213,6 +227,7 @@ public sealed class CityNavigatorUI : MonoBehaviour
         Vector2 clamped = new Vector2(Mathf.Clamp(screen.x, marginX, Screen.width - marginX),
             Mathf.Clamp(screen.y, marginY, Screen.height - marginY));
         waypoint.position = clamped;
+        waypointFlame.rectTransform.localScale = new Vector3(1f, 0.92f + 0.14f * Mathf.PerlinNoise(Time.unscaledTime * 2.7f, 5f), 1f);
 
         Vector2 push = new Vector2(screen.x, screen.y) - clamped;
         bool offScreen = push.sqrMagnitude > 4f;

@@ -131,6 +131,17 @@ public static class LamplitOptimizeMenu
             if (renderer == null) continue;
 
             Ensure<ScreenSpaceAmbientOcclusion>(renderer, "SSAO");
+            foreach (ScriptableRendererFeature feature in renderer.rendererFeatures)
+            {
+                if (!(feature is ScreenSpaceAmbientOcclusion)) continue;
+                SerializedObject hollows = new SerializedObject(feature);      // Darker where things meet: under eaves, coats and steps.
+                SerializedProperty strength = hollows.FindProperty("m_Settings.Intensity"), radius = hollows.FindProperty("m_Settings.Radius");
+                if (strength != null) strength.floatValue = 1.1f;
+                if (radius != null) radius.floatValue = 0.55f;
+                hollows.ApplyModifiedPropertiesWithoutUndo();
+                EditorUtility.SetDirty(feature);
+            }
+
             Ensure<DecalRendererFeature>(renderer, "Decals");
 #if UNITY_7000_0_OR_NEWER
             Ensure<ScreenSpaceReflectionRendererFeature>(renderer, "Screen Space Reflections");

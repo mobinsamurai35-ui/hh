@@ -1412,6 +1412,11 @@ public sealed class CityBuilder : MonoBehaviour
         mirror.minimumSmoothness.Override(0.6f);
         mirror.smoothnessFadeStart.Override(0.72f);
 #endif
+        MotionBlur blur = profile.Add<MotionBlur>();              // Only what really flies past: a blade, a fall, a sprint.
+        blur.mode.Override(MotionBlurMode.CameraAndObjects);
+        blur.quality.Override(MotionBlurQuality.Medium);
+        blur.intensity.Override(0.16f);
+        blur.clamp.Override(0.03f);
         volume.sharedProfile = profile;
         generated.Add(profile);
 
@@ -1456,7 +1461,7 @@ public sealed class CityBuilder : MonoBehaviour
         LampHUD hud = new GameObject("HUD").AddComponent<LampHUD>();
         new GameObject("DialMenu").AddComponent<GuestWheelUI>();
         new GameObject("Systems", typeof(MassProgression), typeof(BodySystem), typeof(SummonSystem), typeof(WeightHunt), typeof(LevelSystem), typeof(RelationshipSystem), typeof(QuestAndStoryManager),
-            typeof(FoodStallsAndBuffs), typeof(SaveManager), typeof(AudioManager), typeof(AtmosphereAndWeather),
+            typeof(FoodStallsAndBuffs), typeof(SaveManager), typeof(AudioManager), typeof(AtmosphereAndWeather), typeof(LampMist),
             typeof(FullMenusUI), typeof(WorldUI), typeof(GameDirector));
         new GameObject("Navigator").AddComponent<CityNavigatorUI>();
         SpawnWorldSystems(player);

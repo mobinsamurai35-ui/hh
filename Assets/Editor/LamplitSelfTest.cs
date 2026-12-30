@@ -164,6 +164,7 @@ public static class LamplitSelfTest
         Vector3 ahead = player.VisualRoot.forward;
         if (Wants("hero")) yield return Hero(at, ahead);
         if (Wants("enemies")) yield return Enemies(at, ahead);
+        if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
         if (Wants("way")) yield return Way();
@@ -215,6 +216,93 @@ public static class LamplitSelfTest
         }
 
         Free(false);
+    }
+
+    /// <summary>How far a foot that is on the ground slides, in centimetres for every metre he goes. A few are fine; ten can be seen.</summary>
+    private static IEnumerator FeetTest(Vector3 at, Vector3 ahead)
+    {
+        foreach ((string name, Key[] held, bool locked) in new[]
+        {
+            ("run", new[] { Key.W }, false), ("sprint", new[] { Key.W, Key.LeftShift }, false), ("locked forward", new[] { Key.W }, true), ("locked right", new[] { Key.D }, true),
+            ("locked left", new[] { Key.A }, true), ("locked back", new[] { Key.S }, true), ("locked back right", new[] { Key.S, Key.D }, true)
+        })
+        {
+            player.Respawn(at + ahead * 20f + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+            player.GrantInvulnerability(9999f);
+            yield return 1f;
+            GameObject dummy = null;
+            if (locked)
+            {
+                dummy = new GameObject("Watched") { layer = LayerMask.NameToLayer("Enemy") };
+                dummy.transform.position = player.transform.position + ahead * 9f + Vector3.up;
+                dummy.AddComponent<SphereCollider>().radius = 0.4f;
+                player.WatchForTest(dummy.transform);
+            }
+
+            Transform[] feet = player.GetComponentsInChildren<Transform>().Where(t => t.name == "Toes_L" || t.name == "Toes_R").ToArray();
+            Vector3[] last = feet.Select(f => f.position).ToArray();
+            float[] low = feet.Select(f => 9f).ToArray();
+            float[] slid = new float[3], gone = new float[3];
+            float worst = 0f;
+            Vector3 before = player.transform.position;
+            int step = 0;
+            StringBuilder rows = new StringBuilder();
+            LivingBody.Watched = body =>
+            {
+                if (body.gameObject != player.gameObject) return;
+                Vector3 now = player.transform.position;
+                int part = step < 25 ? 0 : step < 90 ? 1 : 2;       // Starting, going, stopping.
+                gone[part] += new Vector2(now.x - before.x, now.z - before.z).magnitude;
+                before = now;
+                rows.Append(step).Append(' ').Append(gone.Sum().ToString("0.000"));
+                for (int f = 0; f < feet.Length; f++)
+                {
+                    Vector3 p = feet[f].position;
+                    float high = p.y - now.y, by = new Vector2(p.x - last[f].x, p.z - last[f].z).magnitude;
+                    low[f] = Mathf.Min(low[f], high);
+                    if (high < low[f] + 0.02f && step > 2)
+                    {
+                        slid[part] += by;
+                        worst = Mathf.Max(worst, by);
+                    }
+
+                    rows.Append(' ').Append(high.ToString("0.000")).Append(' ').Append(by.ToString("0.0000"));
+                    last[f] = p;
+                }
+
+                rows.AppendLine();
+                step++;
+            };
+
+            Time.captureFramerate = 60;
+            int shot = -1;
+            while (step < 130)
+            {
+                if (step < 90) Hold(held);
+                else Hold();
+                if (step / 9 != shot)
+                {
+                    shot = step / 9;
+                    ScreenCapture.CaptureScreenshot(Path.Combine(Folder, "feet_" + name.Replace(' ', '_') + "_" + shot.ToString("00") + ".png"));
+                }
+
+                yield return null;
+            }
+
+            LivingBody.Watched = null;
+            Hold();
+            Time.captureFramerate = 0;
+            File.WriteAllText(Path.Combine(Folder, "feet_" + name.Replace(' ', '_') + ".txt"), rows.ToString());
+            report.AppendLine("feet " + name + ": went " + gone.Sum().ToString("0.0") + " m; slid starting " + (100f * slid[0]).ToString("0.0") + " cm, going " +
+                (100f * slid[1] / Mathf.Max(0.1f, gone[1])).ToString("0.0") + " cm for each metre, stopping " + (100f * slid[2]).ToString("0.0") + " cm; most in one frame " + (100f * worst).ToString("0.0") + " cm");
+            if (dummy != null)
+            {
+                player.WatchForTest(null);
+                Object.Destroy(dummy);
+            }
+
+            yield return 0.4f;
+        }
     }
 
     /// <summary>Each way of fighting: how the weapon is worn, how it is held, and its whole combo.</summary>

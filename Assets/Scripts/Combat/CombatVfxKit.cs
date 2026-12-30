@@ -114,7 +114,7 @@ public sealed class CombatVfxKit : MonoBehaviour
         flash = new GameObject("Impact Light").AddComponent<Light>();
         flash.transform.SetParent(transform, false);
         flash.type = LightType.Point;
-        flash.range = 7f;
+        flash.range = 5f;
         flash.shadows = LightShadows.None;
         flash.enabled = false;
     }
@@ -145,8 +145,8 @@ public sealed class CombatVfxKit : MonoBehaviour
         kit.Emit(kit.flare, point, Vector3.zero, color * 0.35f, heavy ? 3.4f : 1.8f, 0.22f);   // The wide, slower halo.
         Linger(point, heavy ? 0.7f : 0.3f, color, heavy ? 0.8f : 0.35f);
         kit.flash.transform.position = point - forward * 0.3f;
-        kit.flash.color = Color.Lerp(color, Color.white, 0.4f);
-        kit.flashPower = heavy ? 9f : 4f;
+        kit.flash.color = Color.Lerp(color, new Color(1f, 0.74f, 0.46f), 0.6f);
+        kit.flashPower = heavy ? 4.5f : 1.9f;
         if (heavy) Dust(point, 0.8f, 6);
     }
 
@@ -256,7 +256,7 @@ public sealed class CombatVfxKit : MonoBehaviour
 
         kit.flash.transform.position = point + Vector3.up;
         kit.flash.color = color;
-        kit.flashPower = 15f;
+        kit.flashPower = 8f;
         kit.Emit(kit.flare, point + Vector3.up * 0.3f, Vector3.zero, color * 0.5f, radius * 2.4f, 0.3f);
         Embers(point, radius * 0.6f, color, 40);
         Linger(point, radius * 0.55f, color, 1.6f);
@@ -325,7 +325,7 @@ public sealed class CombatVfxKit : MonoBehaviour
 
     private void Update()
     {
-        flashPower = Mathf.MoveTowards(flashPower, 0f, Time.deltaTime * 60f);
+        flashPower = Mathf.MoveTowards(flashPower, 0f, Time.deltaTime * 32f);
         flash.enabled = flashPower > 0.05f;
         flash.intensity = flashPower;
 

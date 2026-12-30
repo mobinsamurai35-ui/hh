@@ -575,8 +575,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         telegraphLight.enabled = winding;
         if (winding)
         {
-            telegraphLight.color = finalBeat ? Color.white : attack.telegraph;
-            telegraphLight.intensity = finalBeat ? 5f : Mathf.Lerp(0.5f, 3f, progress);
+            telegraphLight.color = finalBeat ? new Color(1f, 0.86f, 0.62f) : attack.telegraph;
+            telegraphLight.intensity = finalBeat ? 2.2f : Mathf.Lerp(0.3f, 1.4f, progress);      // Seen at once, but it must not hide the blow.
         }
 
         bool active = flashing || winding || staggered;
