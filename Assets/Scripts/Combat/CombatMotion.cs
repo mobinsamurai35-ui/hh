@@ -41,6 +41,7 @@ public sealed class CombatMotion : MonoBehaviour
     private static readonly int RunArmed = Animator.StringToHash("RunArmed");
     private static readonly int DodgeArmed = Animator.StringToHash("DodgeArmed");
     private static readonly int HitArmed = Animator.StringToHash("HitArmed");
+    private static readonly int Cast = Animator.StringToHash("Cast");
     private const float StaysArmed = 5f;
     private static readonly int[] Swings =
     {
@@ -89,6 +90,86 @@ public sealed class CombatMotion : MonoBehaviour
         metres = owed;
         owed = 0f;
         return HasSteps;
+    }
+
+    // A power is thrown the moment its key is pressed, so the clip starts just short of the open hand and plays out from there.
+    private const float CastFrom = 0.355f, CastSeconds = 1.05f, BlowFrom = 0.33f, BlowSeconds = 0.95f;
+    private int gesture;
+    private float gestureAt, gestureSeconds, upper;
+
+    /// <summary>
+    /// The body throws the power: hand out, weight behind it. Kian has a clip for it; a being strikes with its own blow.
+    /// Standing, all of him does it. Going somewhere, only the part above the hips, and the legs keep walking.
+    /// </summary>
+    public void Gesture(bool strong)
+    {
+        if (animator == null || phase != MotionPhase.Move) return;
+
+        bool own = animator.HasState(0, Cast);
+        gesture = own ? Cast : strong && animator.HasState(0, Heavy) ? Heavy : Swings[0];
+        if (!animator.HasState(0, gesture))
+        {
+            gesture = 0;
+            return;
+        }
+
+        gestureAt = own ? CastFrom : BlowFrom;
+        gestureSeconds = own ? CastSeconds : BlowSeconds;
+        if (playing == gesture) blend.Begin(0.07f);          // Thrown twice in a row: back to the start without a jump.
+    }
+
+    /// <returns>True while the whole body belongs to the gesture.</returns>
+    private bool PlayGesture()
+    {
+        bool layered = animator.layerCount > 1;
+        bool above = false;
+        if (gesture != 0)
+        {
+            gestureAt += Time.deltaTime / gestureSeconds;
+            bool going = smoothVelocity.sqrMagnitude > 0.5f;
+            if (gestureAt >= 0.97f)
+            {
+                if (playing == gesture)
+                {
+                    blend.Begin(0.2f);
+                    playing = 0;
+                }
+
+                gesture = 0;
+            }
+            else if (!going && upper < 0.05f)
+            {
+                if (playing != gesture) blend.Begin(0.075f);
+                playing = gesture;
+                walking = false;
+                wasWalking = false;
+                reversing = false;
+                animator.speed = 1f;
+                animator.Play(gesture, 0, gestureAt);
+                return true;
+            }
+            else
+            {
+                if (playing == gesture)
+                {
+                    blend.Begin(0.14f);
+                    playing = 0;
+                }
+
+                above = layered && gesture == Cast;
+                if (above) animator.Play(Cast, 1, gestureAt);
+                else gesture = 0;
+            }
+        }
+
+        if (layered)
+        {
+            float goal = above ? Mathf.Clamp01((1f - gestureAt) / 0.3f) : 0f;
+            upper = Mathf.MoveTowards(upper, goal, Time.deltaTime * (goal > upper ? 13f : 6f));
+            animator.SetLayerWeight(1, upper);
+        }
+
+        return false;
     }
 
     public bool Armed => Time.time < armedUntil;
@@ -172,6 +253,8 @@ public sealed class CombatMotion : MonoBehaviour
                 strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
                 blend.Watch(animator);
                 manners.Clear();
+                gesture = 0;
+                upper = 0f;
                 LivingBody.On(gameObject, animator);
             }
         }
@@ -219,6 +302,13 @@ public sealed class CombatMotion : MonoBehaviour
     {
         if (phase != MotionPhase.Move)
         {
+            gesture = 0;                 // A blow, a dodge or a hit cuts it short.
+            if (upper > 0f && animator.layerCount > 1)
+            {
+                upper = Mathf.MoveTowards(upper, 0f, Time.deltaTime * 12f);
+                animator.SetLayerWeight(1, upper);
+            }
+
             animator.speed = 1f;
             walking = false;
             reversing = false;
@@ -241,6 +331,8 @@ public sealed class CombatMotion : MonoBehaviour
             case MotionPhase.Hit: Fade(Either(HitArmed, Hit), 0.05f); break;
             case MotionPhase.Dead: Fade(Death, 0.1f); break;
             default:
+                if (PlayGesture()) break;
+
                 float speed = smoothVelocity.magnitude;
                 // Coming to a halt he does not walk for two frames in between: the run is braked, then he stands.
                 float brake = (lastSpeed - speed) / Mathf.Max(0.001f, Time.deltaTime);

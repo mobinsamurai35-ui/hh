@@ -156,6 +156,11 @@ public static class LamplitSelfTest
         keys.MakeCurrent();
         player.GrantInvulnerability(9999f);
         report.AppendLine("screen " + view.pixelWidth + " x " + view.pixelHeight + ", start " + player.transform.position);
+        foreach (Animator body in player.GetComponentsInChildren<Animator>())
+        {
+            report.AppendLine("moves of " + body.name + ": " + (body.runtimeAnimatorController == null ? "NONE, HE IS FROZEN" : body.runtimeAnimatorController.animationClips.Length + " clips"));
+        }
+
         if (Wants("measure")) MeasureModels();
         yield return Rate("start");
         yield return Shot("01_start");
@@ -167,6 +172,7 @@ public static class LamplitSelfTest
         if (Wants("music")) yield return MusicTest(at, ahead);
         if (Wants("voices")) yield return Voices(at, ahead);
         if (Wants("elements")) yield return ElementsTest(at, ahead);
+        if (Wants("casting")) yield return Casting(at, ahead);
         if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
@@ -252,6 +258,42 @@ public static class LamplitSelfTest
         VoiceBook.Pretend = null;
     }
 
+    /// <summary>His body while he throws a power: standing, then on the run, then twice in a row.</summary>
+    private static IEnumerator Casting(Vector3 at, Vector3 ahead)
+    {
+        GuestAbilityController powers = player.GetComponent<GuestAbilityController>();
+        Vector3 side = Vector3.Cross(Vector3.up, ahead);
+        foreach (string name in new[] { "stand", "run", "twice" })
+        {
+            player.Respawn(at + ahead * 6f + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+            player.GrantInvulnerability(9999f);
+            yield return 6f;                 // Weapon away.
+            Free(true);
+            Time.captureFramerate = 60;
+            for (int i = 0; i < 40 && name == "run"; i++)
+            {
+                Hold(Key.W);
+                yield return null;
+            }
+
+            powers.TestCast("human", false);
+            for (int i = 0; i < 72; i++)
+            {
+                if (name == "run") Hold(Key.W);
+                if (name == "twice" && i == 14) powers.TestCast("human", false);
+                Look(player.transform.position + side * 2.9f + ahead * 1.1f + Vector3.up * 1.5f, player.transform.position + ahead * 0.3f + Vector3.up * 1.05f);
+                if (i % 6 == 0) ScreenCapture.CaptureScreenshot(Path.Combine(Folder, "cast_" + name + "_" + (i / 6).ToString("00") + ".png"));
+                yield return null;
+            }
+
+            Hold();
+            Time.captureFramerate = 0;
+            Free(false);
+        }
+
+        report.AppendLine("casting done");
+    }
+
     /// <summary>Every power once, seen from the side, at three moments.</summary>
     private static IEnumerator ElementsTest(Vector3 at, Vector3 ahead)
     {
@@ -301,6 +343,13 @@ public static class LamplitSelfTest
                     .Where(s => s.isPlaying && s.volume > 0f && (s.name.StartsWith("Night") || s.name == "Music")).OrderBy(s => s.name).Select(s => s.clip.name + " " + s.volume.ToString("0.00") + " @" + s.timeSamples)));
             }
         }
+    }
+
+    private static string Troubles()
+    {
+        LivingBody body = player.GetComponent<LivingBody>();
+        return (body == null ? "no living body" : body.Trouble()) + "; time scale " + Time.timeScale.ToString("0.00") + ", at " + player.transform.position.ToString("0.0") + ", animators " +
+            string.Join(" ", player.GetComponentsInChildren<Animator>(true).Select(a => a.name + ":" + a.isActiveAndEnabled + ":" + (a.runtimeAnimatorController != null)));
     }
 
     /// <summary>How far a foot that is on the ground slides, in centimetres for every metre he goes. A few are fine; ten can be seen.</summary>
@@ -361,7 +410,7 @@ public static class LamplitSelfTest
 
             Time.captureFramerate = 60;
             int shot = -1;
-            double late = EditorApplication.timeSinceStartup + 25.0;
+            double late = EditorApplication.timeSinceStartup + (rows.Length == 0 ? 12.0 : 25.0);
             while (step < 130 && EditorApplication.timeSinceStartup < late)
             {
                 if (step < 90) Hold(held);
@@ -379,7 +428,8 @@ public static class LamplitSelfTest
             Hold();
             Time.captureFramerate = 0;
             File.WriteAllText(Path.Combine(Folder, "feet_" + name.Replace(' ', '_') + ".txt"), rows.ToString());
-            report.AppendLine("feet " + name + ": went " + gone.Sum().ToString("0.0") + " m; slid starting " + (100f * slid[0]).ToString("0.0") + " cm, going " +
+            if (step == 0) report.AppendLine("feet " + name + ": NOT MEASURED. " + Troubles());
+            else report.AppendLine("feet " + name + ": went " + gone.Sum().ToString("0.0") + " m; slid starting " + (100f * slid[0]).ToString("0.0") + " cm, going " +
                 (100f * slid[1] / Mathf.Max(0.1f, gone[1])).ToString("0.0") + " cm for each metre, stopping " + (100f * slid[2]).ToString("0.0") + " cm; most in one frame " + (100f * worst).ToString("0.0") + " cm");
             if (dummy != null)
             {

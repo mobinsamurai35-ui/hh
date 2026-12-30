@@ -62,6 +62,7 @@ public static class LamplitPeopleMenu
         {
             EditorUtility.ClearProgressBar();
             AssetDatabase.SaveAssets();
+            foreach (Figure figure in Figures) AssetDatabase.ImportAsset("Assets/Models/" + figure.Folder + "/" + figure.File + ".prefab", ImportAssetOptions.ForceUpdate);
         }
 
         Debug.Log("People ready: " + string.Join(", ", done) + (missing.Count > 0 ? ". Missing: " + string.Join(", ", missing) : "."));
@@ -238,9 +239,11 @@ public static class LamplitPeopleMenu
     private static RuntimeAnimatorController Controller(string folder, string name, string file)
     {
         string path = folder + name + ".controller";
-        AssetDatabase.DeleteAsset(path);
-        AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(path);
+        // The same file is filled again, never deleted: whatever points at it would lose it.
+        AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path);
+        if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(path);
         AnimatorStateMachine machine = controller.layers[0].stateMachine;
+        foreach (ChildAnimatorState old in machine.states) machine.RemoveState(old.state);
         foreach (AnimationClip clip in AssetDatabase.LoadAllAssetsAtPath(file).OfType<AnimationClip>())
         {
             if (clip.name.StartsWith("__preview")) continue;
@@ -250,7 +253,45 @@ public static class LamplitPeopleMenu
             if (clip.name == "Idle") machine.defaultState = state;
         }
 
+        AboveTheHips(controller, folder, name, file);
+        EditorUtility.SetDirty(controller);
         return controller;
+    }
+
+    /// <summary>A second layer with only the casting move, from the spine up, so he can throw a power on the run.</summary>
+    private static void AboveTheHips(AnimatorController controller, string folder, string name, string file)
+    {
+        while (controller.layers.Length > 1) controller.RemoveLayer(controller.layers.Length - 1);
+        AnimationClip cast = AssetDatabase.LoadAllAssetsAtPath(file).OfType<AnimationClip>().FirstOrDefault(c => c.name == "Cast");
+        if (cast == null) return;
+
+        string path = folder + name + " Above.mask";
+        AvatarMask mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(path);
+        if (mask == null)
+        {
+            mask = new AvatarMask();
+            AssetDatabase.CreateAsset(mask, path);
+        }
+
+        Transform top = AssetDatabase.LoadAssetAtPath<GameObject>(file).transform;
+        Transform[] parts = top.GetComponentsInChildren<Transform>(true);
+        mask.transformCount = parts.Length;
+        for (int i = 0; i < parts.Length; i++)
+        {
+            bool above = false;
+            for (Transform at = parts[i]; at != null && !above; at = at.parent) above = at.name == "Spine";
+            mask.SetTransformPath(i, AnimationUtility.CalculateTransformPath(parts[i], top));
+            mask.SetTransformActive(i, above);
+        }
+
+        EditorUtility.SetDirty(mask);
+        controller.AddLayer("Above");
+        AnimatorControllerLayer[] layers = controller.layers;
+        layers[1].avatarMask = mask;
+        layers[1].defaultWeight = 0f;
+        layers[1].blendingMode = AnimatorLayerBlendingMode.Override;
+        layers[1].stateMachine.AddState("Cast").motion = cast;
+        controller.layers = layers;
     }
 
     private static void Link(string id, GameObject prefab, RuntimeAnimatorController controller)

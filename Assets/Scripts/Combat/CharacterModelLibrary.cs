@@ -56,9 +56,21 @@ public sealed class CharacterModelLibrary : ScriptableObject
 
         Fit(body.transform, id, height);
 
-        Animator animator = body.GetComponentInChildren<Animator>();
-        if (animator != null && model.controller != null) animator.runtimeAnimatorController = model.controller;
+        Move(body, model);
         return model;
+    }
+
+    /// <summary>
+    /// Hands a body its moves. Never trust the prefab to remember them: setting the people up again once left Kian's own copy without,
+    /// and he stood frozen in one pose.
+    /// </summary>
+    public static void Move(GameObject body, CharacterModel model)
+    {
+        Animator animator = body.GetComponentInChildren<Animator>();
+        if (animator == null) return;
+
+        if (model != null && model.controller != null) animator.runtimeAnimatorController = model.controller;
+        if (animator.runtimeAnimatorController == null) Debug.LogError(body.name + " has no moves. Run Lamplit > Set Up People.", body);
     }
 
     /// <summary>Makes a fresh model this tall under its holder, feet on the holder's floor.</summary>

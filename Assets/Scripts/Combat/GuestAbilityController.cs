@@ -90,6 +90,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
 
     private float Scale => player.FormScale;
 
+    private CombatMotion motion;
+
     private Vector3 Origin => spawnPoint != null
         ? spawnPoint.position
         : transform.TransformPoint(body.center) + Vector3.up * (body.height * 0.15f) +
@@ -379,6 +381,8 @@ public sealed partial class GuestAbilityController : MonoBehaviour
     private void Perform(Ability a)
     {
         Vector3 direction = Aim(a.Range, out Transform target);
+        if (motion == null) motion = GetComponent<CombatMotion>();
+        if (motion != null) motion.Gesture(a.Type != AbilityType.Shot && a.Type != AbilityType.Beam);
         Vector3 chest = transform.TransformPoint(body.center);
 
         switch (a.Type)

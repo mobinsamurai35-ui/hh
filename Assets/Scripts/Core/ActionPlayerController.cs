@@ -1113,6 +1113,8 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         if (hasPrefab)
         {
             formInstance = Instantiate(wear, visualRoot, false);
+            CharacterModel model = CharacterModelLibrary.Find(settings != null && settings.Prefab != null ? settings.BodyId : "human");
+            CharacterModelLibrary.Move(formInstance, model != null && model.prefab == wear ? model : null);
             if (settings != null && !string.IsNullOrEmpty(settings.BodyId)) CharacterModelLibrary.Fit(formInstance.transform, settings.BodyId, baseHeight / baseVisualScale.y);
             foreach (Collider childCollider in formInstance.GetComponentsInChildren<Collider>())
             {

@@ -52,7 +52,7 @@ public sealed class LivingBody : MonoBehaviour
     private readonly RaycastHit[] hits = new RaycastHit[6];
     private Bone hips, spine, chest, neck, head, shoulderL, shoulderR;
     private Animator animator;
-    private Renderer seen;
+    private Renderer[] seen = System.Array.Empty<Renderer>();
     private Transform root;
     private IMotionSource source;
     private ActionPlayerController hero;
@@ -101,7 +101,7 @@ public sealed class LivingBody : MonoBehaviour
 
         animator = from;
         root = from.transform;
-        seen = from.GetComponentInChildren<SkinnedMeshRenderer>();
+        seen = from.GetComponentsInChildren<SkinnedMeshRenderer>();
         bones.Clear();
         loose.Clear();
         Dictionary<string, Transform> named = new Dictionary<string, Transform>();
@@ -166,7 +166,7 @@ public sealed class LivingBody : MonoBehaviour
         float delta = Time.deltaTime;
         Measure(delta);
         Camera view = Camera.main;
-        bool shown = seen != null && seen.isVisible && view != null && (view.transform.position - transform.position).sqrMagnitude < Near * Near;
+        bool shown = view != null && (view.transform.position - transform.position).sqrMagnitude < Near * Near && Seen();
         Restore();
         if (!shown || !animator.isActiveAndEnabled) return;
 
@@ -199,9 +199,29 @@ public sealed class LivingBody : MonoBehaviour
 #endif
     }
 
+    /// <summary>Any part of him will do: the first mesh may be a weapon that is put away.</summary>
+    private bool Seen()
+    {
+        foreach (Renderer part in seen)
+        {
+            if (part != null && part.isVisible) return true;
+        }
+
+        return false;
+    }
+
 #if UNITY_EDITOR
     /// <summary>For the self test: called with the finished pose of every frame.</summary>
     public static System.Action<LivingBody> Watched;
+
+    /// <summary>For the self test: what keeps this body from living.</summary>
+    public string Trouble()
+    {
+        Camera view = Camera.main;
+        return "enabled " + isActiveAndEnabled + ", animator " + (animator == null ? "none" : animator.name + " " + animator.isActiveAndEnabled) + ", hips " + (hips != null) + ", root " + (root != null) +
+            ", meshes " + seen.Length + " seen " + System.Array.FindAll(seen, part => part != null && part.isVisible).Length + ", legs " + legs.Count + ", loose " + loose.Count +
+            ", camera " + (view == null ? "none" : (view.transform.position - transform.position).magnitude.ToString("0.0") + " m");
+    }
 #endif
 
     /// <summary>Back to what the clip says, whether or not the Animator has written this frame (it does not while paused).</summary>
