@@ -39,6 +39,7 @@ public sealed class CrowdBody : MonoBehaviour
             body.animator.applyRootMotion = false;
             body.animator.cullingMode = AnimatorCullingMode.CullCompletely;
             body.animator.Play(Idle, 0, Random.value);      // Nobody breathes in step.
+            LivingBody.On(person, body.animator);
         }
 
         return body;

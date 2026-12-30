@@ -16,7 +16,7 @@ public sealed class KingPalace : MonoBehaviour
     private const float Dawn = 16f;          // Seconds the light needs from the foot to the last thorn.
     private const float Tallest = 560f;
 
-    public static readonly Vector3 Foot = new Vector3(-20f, -14f, 700f);
+    public static readonly Vector3 Foot = new Vector3(0f, 0f, 800f);
 
     private readonly List<Object> owned = new List<Object>();
     private readonly LineRenderer[] threads = new LineRenderer[Threads];
@@ -46,13 +46,14 @@ public sealed class KingPalace : MonoBehaviour
         Mesh free = PalaceMesh.Build(false);
         freedHouse = House("Palace, freed", free, freed);
         Relief(free);
+        PalaceStairs(transform);
 
         // A dull red sky behind him, so that the shape is never lost in the night.
         GameObject back = GameObject.CreatePrimitive(PrimitiveType.Quad);
         Destroy(back.GetComponent<Collider>());
         back.name = "Glare";
         back.transform.SetParent(transform, false);
-        back.transform.position = Foot + new Vector3(0f, 250f, 300f);
+        back.transform.position = Foot + new Vector3(0f, 250f, 285f);
         back.transform.localScale = new Vector3(1150f, 900f, 1f);
         MeshRenderer sky = back.GetComponent<MeshRenderer>();
         sky.sharedMaterial = glare;
@@ -208,6 +209,44 @@ public sealed class KingPalace : MonoBehaviour
             }
 
             threads[i].SetPositions(line);
+        }
+    }
+
+    // ---------------------------------------------------------------- The palace underfoot
+
+    /// <summary>The palace is a picture made for a distance; these are the floors that let him walk up it.</summary>
+    private static void PalaceStairs(Transform parent)
+    {
+        GameObject floors = new GameObject("Palace Floors");
+        floors.transform.SetParent(parent, false);
+        Vector3 foot = Foot;
+        const float rise = 32f;
+        const float run = 42f;
+        for (int i = 0; i < PalaceMesh.Terraces; i++)
+        {
+            float front = PalaceMesh.Front(i);
+            float depth = 260f - front;
+            BoxCollider floor = floors.AddComponent<BoxCollider>();
+            floor.center = foot + new Vector3(0f, rise * (i + 0.5f), front + depth * 0.5f + 3f);
+            floor.size = new Vector3(PalaceMesh.Half(i) * 2f - 6f, rise, depth);
+
+            // One smooth slope lies along the noses of the steps.
+            float half = PalaceMesh.Stair(i) * 0.40f - 0.55f;
+            GameObject slope = new GameObject("Flight " + i);
+            slope.transform.SetParent(floors.transform, false);
+            slope.layer = floors.layer;
+            Vector3 low = foot + new Vector3(0f, rise * i + 0.17f, front - run + 3.5f);
+            Vector3 way = new Vector3(0f, rise, run);
+            Quaternion turn = Quaternion.LookRotation(way);
+            slope.transform.SetPositionAndRotation(low + way * 0.5f + turn * Vector3.down * 0.5f, turn);
+            slope.AddComponent<BoxCollider>().size = new Vector3(half * 2f, 1f, way.magnitude + 0.7f);
+            foreach (int side in new[] { -1, 1 })
+            {
+                GameObject rail = new GameObject("Rail");
+                rail.transform.SetParent(slope.transform, false);
+                rail.transform.localPosition = new Vector3(side * (half + 0.55f), 1f, 0f);
+                rail.AddComponent<BoxCollider>().size = new Vector3(1.1f, 3f, way.magnitude + 0.7f);
+            }
         }
     }
 }

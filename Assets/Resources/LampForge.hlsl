@@ -299,7 +299,7 @@ float4 growth(float2 p, float d, float2 n, float id, float t, float shape, float
         w = saturate(1.25 - length(q) / 150.0) + 0.8 * saturate(1.0 - length(p - heart(shape, size)) / 70.0);
         w = min(w, 1.0);
     }
-    w *= 0.55 + 0.45 * power;
+    w *= (0.55 + 0.45 * power) * smoothstep(0.0, 0.55, power);
     float4 c = float4(0.0, 0.0, 0.0, 0.0);
     float near = saturate(1.0 - d / 60.0);
     if (id < 0.5)        // Flame: it climbs, and leans with the draught.
@@ -470,9 +470,14 @@ float4 forge(float2 p, float shape, float2 size, float4 fill, float3 trail, floa
 {
     float s = along(p, shape, size);
     // A change of being starts at the emblem and burns outwards along the frame.
-    float front = change * (shape < 0.5 ? 760.0 : size.x * 0.75) - s + 26.0 * (fbm(p * 0.05) - 0.5);
-    float done = change >= 1.0 ? 1.0 : step(0.0, front);
-    float id = done > 0.5 ? to : from;
+    // It has to have passed the farthest corner by the time it ends, or whatever is left switches over in one frame.
+    float far_ = shape < 0.5 ? 640.0 : shape < 1.5 ? size.x * 0.5 : length(size * float2(0.5, 1.6));
+    float front = change * (far_ + 170.0) - s - 20.0 + 26.0 * (fbm(p * 0.05) - 0.5);
+    float still = change >= 1.0 || change <= 0.0 ? 1.0 : 0.0;
+    float done = change >= 1.0 ? 1.0 : smoothstep(0.0, 70.0, front);
+    float id = change >= 1.0 || front > 0.0 ? to : from;
+    // What grows on the metal draws back before the fire and comes up again behind it.
+    power *= max(still, front > 0.0 ? smoothstep(0.0, 130.0, front) : smoothstep(0.0, -80.0, front));
     float3 deep = lerp(deepA, deepB, done);
     float3 bright = lerp(brightA, brightB, done);
     float3 accent = lerp(accentA, accentB, done);
@@ -572,7 +577,7 @@ float4 forge(float2 p, float shape, float2 size, float4 fill, float3 trail, floa
     float3 solid = lerp(metal, light, hole);
     c = lerp(c, float4(solid, 1.0), inside);
     // The burning edge of a change of being.
-    c.rgb += lerp(brightB, float3(1.0, 0.95, 0.85), 0.4) * exp(-abs(front) * 0.10) * 1.6 * step(change, 0.999) * step(0.001, change) * saturate(1.0 - d / 40.0);
+    c.rgb += lerp(brightB, accentB, 0.35) * exp(-abs(front) * 0.055) * 1.15 * step(change, 0.999) * step(0.001, change) * saturate(1.0 - d / 40.0);
     c.rgb = c.rgb / (1.0 + max(max(c.r, max(c.g, c.b)) - 0.85, 0.0));      // Bright things roll off instead of clipping.
     c.a = saturate(c.a);
     // Fade before the edge of the quad.

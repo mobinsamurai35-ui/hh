@@ -103,6 +103,7 @@ public static class CityMap
     public static string DistrictName(Vector3 position)
     {
         if (position.x < -Extent - 6f) return "The King's Garden";
+        if (position.z > Extent + 6f) return position.z < Extent + 66f ? "The Petition Square" : position.z < 562f ? "The Court of Columns" : "The King's Stair";
 
         switch (DistrictAt(position))
         {

@@ -146,7 +146,7 @@ public sealed class CombatVfxKit : MonoBehaviour
         Linger(point, heavy ? 0.7f : 0.3f, color, heavy ? 0.8f : 0.35f);
         kit.flash.transform.position = point - forward * 0.3f;
         kit.flash.color = Color.Lerp(color, Color.white, 0.4f);
-        kit.flashPower = heavy ? 26f : 11f;
+        kit.flashPower = heavy ? 9f : 4f;
         if (heavy) Dust(point, 0.8f, 6);
     }
 
@@ -256,7 +256,7 @@ public sealed class CombatVfxKit : MonoBehaviour
 
         kit.flash.transform.position = point + Vector3.up;
         kit.flash.color = color;
-        kit.flashPower = 40f;
+        kit.flashPower = 15f;
         kit.Emit(kit.flare, point + Vector3.up * 0.3f, Vector3.zero, color * 0.5f, radius * 2.4f, 0.3f);
         Embers(point, radius * 0.6f, color, 40);
         Linger(point, radius * 0.55f, color, 1.6f);
@@ -325,7 +325,7 @@ public sealed class CombatVfxKit : MonoBehaviour
 
     private void Update()
     {
-        flashPower = Mathf.MoveTowards(flashPower, 0f, Time.deltaTime * 190f);
+        flashPower = Mathf.MoveTowards(flashPower, 0f, Time.deltaTime * 60f);
         flash.enabled = flashPower > 0.05f;
         flash.intensity = flashPower;
 

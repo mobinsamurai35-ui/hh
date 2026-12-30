@@ -1,0 +1,12 @@
+{
+  "name": "kian_weapons",
+  "units": "metres along the weapon, 0 where the right hand holds it",
+  "weapons": {
+    "Edge":     {"handle": [-0.27, 0.075], "guard": 0.085, "blade": [0.095, 1.09], "width": 0.036, "thick": 0.0085, "curve": 0.035, "back": 0.30, "height_math": "0.27 + 1.09 = 1.36 m whole, blade 0.995 m"},
+    "Signhand": {"handle": [-0.12, 0.065], "guard": 0.074, "blade": [0.082, 0.64], "width": 0.032, "thick": 0.0080, "curve": 0.0, "back": 0.30, "height_math": "0.12 + 0.64 = 0.76 m whole, blade 0.558 m"},
+    "Swift":    {"handle": [-0.075, 0.055], "guard": 0.062, "blade": [0.068, 0.43], "width": 0.034, "thick": 0.0078, "curve": -0.055, "back": 0.42, "height_math": "0.075 + 0.43 = 0.505 m whole, blade 0.362 m, one in each hand"},
+    "Colossus": {"haft": [-0.66, 0.80], "head": [0.58, 0.88], "block": [0.46, 0.25], "height_math": "0.66 + 0.88 = 1.54 m whole, head 0.30 x 0.46 x 0.25 m"},
+    "Brawler":  {"plates": 4, "cuff": 0.075, "height_math": "worn on the hands, 0.17 m from knuckle to cuff"}
+  },
+  "materials": {"Weapon Steel": "black glass and iron", "Weapon Grip": "wrapped cord", "Weapon Brass": "old brass", "Weapon Light": "the one light"}
+}

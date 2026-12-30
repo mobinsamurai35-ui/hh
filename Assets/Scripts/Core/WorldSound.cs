@@ -90,7 +90,7 @@ public sealed class WorldSound : MonoBehaviour
 
         if (story == null) story = FindAnyObjectByType<QuestAndStoryManager>();
         bool fallen = story != null && story.KingFallen;
-        float near = 1f - Mathf.InverseLerp(260f, 700f, Vector3.Distance(ear.position, KingPalace.Foot));
+        float near = 1f - Mathf.InverseLerp(260f, 780f, Vector3.Distance(ear.position, KingPalace.Foot));
         palace.volume = Mathf.MoveTowards(palace.volume, 0.45f * near * near * (fallen ? 0.25f : 1f), step);
     }
 }

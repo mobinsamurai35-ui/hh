@@ -76,39 +76,45 @@ public sealed class UIHover : MonoBehaviour, IPointerEnterHandler, IPointerExitH
     }
 }
 
-/// <summary>Animated on/off switch.</summary>
+/// <summary>A lamp that catches or goes out. The flame rises out of the wick; the iron only warms.</summary>
 public sealed class UISwitch : MonoBehaviour
 {
-    public static readonly Color OnBack = new Color32(0x4a, 0x16, 0x08, 0xff);
-    public static readonly Color OffBack = new Color32(0x0a, 0x08, 0x06, 0xff);
+    private static readonly Color Fire = new Color(1f, 0.74f, 0.36f);
 
-    private Image track;
-    private Image knob;
-    private Image rim;
+    private Image iron, flame, glow;
+    private Graphic words;
+    private float lit;
+    private float seed;
     private bool on;
 
-    public void Bind(Image trackImage, Image knobImage, Image rimImage, bool value)
+    public void Bind(Image ironImage, Image flameImage, Image glowImage, bool value)
     {
-        rim = rimImage;
-        track = trackImage;
-        knob = knobImage;
+        iron = ironImage;
+        flame = flameImage;
+        glow = glowImage;
         on = value;
-        Apply(1f);
+        lit = value ? 1f : 0f;
+        seed = Random.value * 40f;
+        Update();
     }
+
+    /// <summary>The words beside the lamp are read by its light: they dim when it goes out.</summary>
+    public void Reads(Graphic label) => words = label;
 
     public void Set(bool value) => on = value;
 
-    private void Update() => Apply(Time.unscaledDeltaTime * 14f);
-
-    private void Apply(float blend)
+    private void Update()
     {
-        if (knob == null) return;
+        if (iron == null) return;
 
-        Vector2 goal = new Vector2(on ? 19f : -19f, 0f);
-        knob.rectTransform.anchoredPosition = Vector2.Lerp(knob.rectTransform.anchoredPosition, goal, blend);
-        knob.color = Color.Lerp(knob.color, on ? UITheme.Gold : UITheme.Metal, blend);
-        track.color = Color.Lerp(track.color, on ? OnBack : OffBack, blend);
-        rim.color = Color.Lerp(rim.color, on ? new Color(1f, 0.54f, 0.16f) : UITheme.Metal, blend);
+        lit = Mathf.MoveTowards(lit, on ? 1f : 0f, Time.unscaledDeltaTime * (on ? 4.5f : 3f));
+        float t = Time.unscaledTime + seed;
+        float breath = 0.88f + 0.12f * Mathf.PerlinNoise(t * 3.1f, seed);
+        iron.color = Color.Lerp(new Color(0.36f, 0.31f, 0.25f), new Color(0.80f, 0.63f, 0.40f), lit);
+        flame.color = new Color(Fire.r, Fire.g, Fire.b, lit);
+        flame.rectTransform.localScale = new Vector3(1f, Mathf.SmoothStep(0.2f, 1f, lit) * (0.94f + 0.06f * breath), 1f);
+        glow.color = Fire * new Color(1f, 1f, 1f, 0.2f * lit * breath);
+        if (words != null) words.color = new Color(words.color.r, words.color.g, words.color.b, Mathf.Lerp(0.38f, 1f, lit));
     }
 }
 

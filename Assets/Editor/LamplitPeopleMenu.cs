@@ -25,6 +25,13 @@ public static class LamplitPeopleMenu
         new Figure { Id = "latch_raider", Folder = "Husks", File = "Raider", Skin = "Raider Body", Run = 4.6f, Light = new Color(1f, 0.38f, 0.08f) },
         new Figure { Id = "kiln_brute", Folder = "Husks", File = "Brute", Skin = "Brute Body", Walk = 1.25f, Run = 3.6f, Light = new Color(1f, 0.3f, 0.05f) },
         new Figure { Id = "needle_warden", Folder = "Husks", File = "Needle", Skin = "Needle Body", Run = 5.2f, Light = new Color(0.5f, 0.74f, 1f) },
+        new Figure { Id = "flicker", Folder = "Beings", File = "Flicker", Skin = "Flicker Body", NormalType = "jpg", Walk = 0.74f, Run = 4.9f, Light = new Color(1f, 0.42f, 0.1f) },
+        new Figure { Id = "kitewright", Folder = "Beings", File = "Kitewright", Skin = "Kitewright Body", NormalType = "jpg", Walk = 0.87f, Run = 5.8f, Light = new Color(0.55f, 0.66f, 1f) },
+        new Figure { Id = "reefbound", Folder = "Beings", File = "Reefbound", Skin = "Reefbound Body", NormalType = "jpg", Walk = 0.62f, Run = 4.1f, Light = new Color(0.2f, 0.95f, 0.8f) },
+        new Figure { Id = "palimpsest", Folder = "Beings", File = "Palimpsest", Skin = "Palimpsest Body", NormalType = "jpg", Walk = 0.8f, Run = 5.3f, Light = new Color(1f, 0.55f, 0.18f) },
+        new Figure { Id = "stillheron", Folder = "Beings", File = "Stillheron", Skin = "Stillheron Body", NormalType = "jpg", Walk = 0.94f, Run = 6.2f, Light = new Color(0.4f, 0.68f, 1f) },
+        new Figure { Id = "orrery", Folder = "Beings", File = "Orrery", Skin = "Orrery Body", NormalType = "jpg", Walk = 1.5f, Run = 5.0f, Light = new Color(0.5f, 0.32f, 1f) },
+        new Figure { Id = "oldnight", Folder = "Beings", File = "Oldnight", Skin = "Oldnight Body", NormalType = "jpg", Walk = 1.5f, Run = 4.5f, Light = new Color(1f, 0.1f, 0.12f) },
         new Figure { Id = "citizen_man", Folder = "People", File = "Citizen_Man", Skin = "Citizen Man", NormalType = "jpg", Run = 4f },
         new Figure { Id = "citizen_woman", Folder = "People", File = "Citizen_Woman", Skin = "Citizen Woman", NormalType = "jpg", Run = 4f },
         new Figure { Id = "citizen_elder", Folder = "People", File = "Citizen_Elder", Skin = "Citizen Elder", NormalType = "jpg", Run = 4f },
@@ -79,7 +86,7 @@ public static class LamplitPeopleMenu
         foreach (ModelImporterClipAnimation clip in clips)
         {
             clip.name = clip.takeName.Split('|').Last();
-            clip.loopTime = Looping.Contains(clip.name);
+            clip.loopTime = Looping.Any(l => clip.name.EndsWith(l));
         }
 
         model.clipAnimations = clips;
@@ -103,7 +110,12 @@ public static class LamplitPeopleMenu
         stride.runSpeed = figure.Run;
         stride.figure = body.transform;
         stride.blows = Paths(folder + figure.File + "_Travel.json");
-        if (figure.Id == "human") root.AddComponent<BeltLantern>();
+        if (figure.Id == "human") 
+        {
+            root.AddComponent<BeltLantern>();
+            root.AddComponent<KianArms>();
+        }
+
         GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, folder + figure.File + ".prefab");
         Object.DestroyImmediate(root);
         Link(figure.Id, prefab, moves);
@@ -146,6 +158,14 @@ public static class LamplitPeopleMenu
 
         if (figure.Id != "human") return made;
 
+        Material steel = Plain(folder, "Weapon Steel", lit, new Color(0.030f, 0.030f, 0.036f), 0.74f);
+        steel.SetFloat("_Metallic", 0.7f);
+        Material brass = Plain(folder, "Weapon Brass", lit, new Color(0.30f, 0.185f, 0.08f), 0.55f);
+        brass.SetFloat("_Metallic", 0.9f);
+        made.Add("Weapon Steel", steel);
+        made.Add("Weapon Brass", brass);
+        made.Add("Weapon Grip", Plain(folder, "Weapon Grip", lit, new Color(0.055f, 0.038f, 0.03f), 0.16f));
+        made.Add("Weapon Light", Plain(folder, "Weapon Light", lit, Color.black, 0.3f));
         made.Add("Kian Skin", Painted(folder, "Kian_Skin", "Kian Skin", "png", lit));
         made.Add("Kian Lash", Plain(folder, "Kian Lash", lit, new Color(0.11f, 0.09f, 0.08f), 0.4f));
 

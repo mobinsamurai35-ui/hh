@@ -181,7 +181,7 @@ public static class FightStyles
             Id = StyleId.Swift, Name = "Phantom",
             Titles = new[] { "Runner", "Phantom", "Ghoststep", "Unseen" },
             VowText = "It moves 10% faster",
-            Color = new Color(0.45f, 1f, 0.82f),
+            Color = new Color(0.80f, 0.84f, 0.90f),
             Nature = "Five quick cuts and gone. Rolls are cheap, mistakes are not.",
             Combo = new[]
             {
@@ -201,7 +201,7 @@ public static class FightStyles
             Id = StyleId.Colossus, Name = "Titan",
             Titles = new[] { "Porter", "Titan", "Bulwark", "Moving Mountain" },
             VowText = "+40 health while you are it",
-            Color = new Color(1f, 0.33f, 0.36f),
+            Color = new Color(0.80f, 0.46f, 0.26f),
             Nature = "Two hands, one iron weight. Slow, and nothing stays standing.",
             Combo = new[]
             {

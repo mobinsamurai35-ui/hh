@@ -40,14 +40,21 @@ what the owner approves or rejects to the tables below.
 | Hero, clothes | Black trench coat, secret-agent feeling, tall black boots. The long blue wool coat was rejected |
 | Hero, hair | Straight, a little longer, black |
 | Hero, face | Handsome, serious, defined jaw. Brows close to the eyes. **Hunter eyes: open, sharp, piercing, gripping. Never drooping or sleepy** |
+| Hero, face and hair | **Final since 2026-12-30: do not touch.** Narrower cheekbones, a little cheek, hair choice d |
+| Interface | The approved design is in the whole game: lozenges, portraits, small lamps for on and off, no slider switches. The frame changes smoothly from its crest downwards |
+| Effects, colours | No red or green flashes. Every light is an ember or a being's own light |
+| Beings and Magic | Magic 0: one being beside him, 3: two, 6: three, 8: he can become one, 10: awaken. Each one present holds 17% of his light |
+| Crowds | Few people, few cars; none moving in districts the King holds |
+| Way to the palace | Asphalt, square, bridge over black water, wall and great gate, court of broken columns, then the stair. The owner asked for it |
+| Animation | **First priority.** Smooth, complete, many frames: everything is made and exported at 60 keys a second |
+| Map | Wanted like GTA 5 or The Witcher: large living nature and four cities, each with its own character, no two houses alike |
 | Whole look | The palace and city were "a bit cartoonish" on 2026-12-30. Stone, windows and hero were redone since; not yet approved |
 | World | Living districts and weight-based hunters are approved. The large green area is the King's Garden, west of the city: it is alive because the Court pours the stolen life there |
 
 | Hero, eyes | Number 5, the wolf eyes. Built into `Tools/kian` and the game model |
 | Kitewright, Reefbound, Palimpsest | Redone after the owner's notes: Kitewright darker, busier, colder; Reefbound has eyes; Palimpsest is an ancient ibex of scrolls and clay. New pictures shown, not yet approved |
 
-**Waiting for the owner:** a verdict on the browser preview, the new beings, the enemies, the citizens and the King's Garden, and an hour
-together to run the project in Unity for the first time.
+**Waiting for the owner:** which free Asset Store packs he added, and a verdict on the way to the palace, the weapons and the beings.
 
 ## Where things are
 
@@ -73,6 +80,13 @@ file by file. `Lamplit > Connect Art From Old Project` brings the photo material
 | Tollwarden | `Assets/Models/Tollwarden`, eleven clips; its four tools are listed in `README.md` |
 | Browser preview | `Web/play` is a playable piece of the Gardens: three lamps, enemies, the Tollwarden, the return of life. `Web/play/README.md` says how its data is made. Private copy: https://claude.ai/artifact/AVrskwcunNeYUaBszqhzNG |
 | Game bodies | `Assets/Models/Kian`, `Husks`, `People`, made by `Tools/people/`. `Lamplit > Set Up People` turns them into prefabs and links them in `CharacterModels` |
+| Beings in the game | `Assets/Models/Beings`, made by `Tools/people/game_beings.py` from the sculpts of `Tools/sculpt_beings.py`; `Combat/BeingSoul.cs` lights them |
+| Weapons and styles | `Tools/people/arm_kian.py` (shapes, sizes in `Tools/assets_specs/kian_weapons_parts.json`), `Tools/people/style_moves.py` (moves), `Combat/KianArms.cs` |
+| Life on top of clips | `Combat/LivingBody.cs`: feet on real ground, leaning, looking, breath, cloth and wings that trail |
+| Way to the palace | `City/KingsGate.cs`, a third part of `CityDistricts`; the walkable stair is in `KingPalace.PalaceStairs` |
+| Self test | `Editor/LamplitSelfTest.cs`: `Lamplit > Play And Photograph` plays the game by itself. `TestPictures/plan.txt` picks parts: measure hero styles enemies bodies way citizens places hours beings menus |
+| Big map | `World/Land.cs` makes the terrain. Not used by the game yet. `Tools/preview_land` draws it |
+| Old game | `_Old_Game/`: everything that came from the Ben 10 project, as text, outside the build |
 | Sound | `Core/SoundForge.cs` composes 34 sounds in code, `Core/WorldSound.cs` places them, `Core/AudioManager.cs` plays them |
 | King's Garden | `City/KingsGarden.cs`, a second half of `CityDistricts` |
 | Hero, picture model | `Tools/kian/`: `recipe.py` (face), `head.py` (skin, eyes, hair), `clothes.py` (cloth simulation), `kian.py` (outfit, light, camera), `eyes.py` (options) |
@@ -83,10 +97,10 @@ file by file. `Lamplit > Connect Art From Old Project` brings the photo material
 
 | Part | State |
 |---|---|
-| Code | 73 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
-| **Unity** | **Nothing has ever been run in the Unity Editor.** Feel, frame rate, menus and scene set-up are untested. This is the biggest unknown |
-| Hero | Game body of about 140,000 triangles, baked textures, hair cards, 41 bones, 14 clips (Idle, Walk, Run, Sprint, Guard, three attacks, Heavy, Cast, Dodge, Hit, Death, Kindle). Needs lighter detail levels. Worst points: hair is a little helmet-like, the left hand misses the pole by up to 19 cm in the big swings |
-| Seven beings | Sculpts for approval. No rig or clips. Weak spots: Palimpsest's and Reefbound's feet |
+| Code | 80 scripts. Type-checks with 0 errors against Unity 7000.0.0b2 |
+| Unity | Runs on the PC, 0 errors, 120 to 178 frames a second at 1920 x 886. Tested by the self test only; the owner has not played it for long |
+| Hero | Game body with final face and hair, five weapons, 58 clips. Hair does not move yet and he does not blink |
+| Seven beings | In the game: 16,000 to 29,000 triangles, own skeletons, 11 clips each, called and worn |
 | Tollwarden | Finished and animated |
 | Cars | Three, with wheels and three detail levels |
 | Enemies | Latch raider, kiln brute and needle warden: bodies, textures, 11 clips each |
@@ -136,15 +150,13 @@ Good to know:
 
 ## What to do next, in order
 
-1. **Run the project once in Unity on the PC**, with the owner there to approve access. In this order: open `E:\BEN10 GAME\Lamplit`,
-   `Lamplit > Connect Art From Old Project`, `Set Up URP For The City`, `Set Up Tollwarden`, `Set Up People`, `Build Vertical Slice Scene`, then Play. Fix what breaks and measure the frame rate.
-   Unity's own agent plugin joins Claude Code on the PC to the open editor and would make this much faster:
-   `/plugin marketplace add Unity-Technologies/unity-agent-plugin`, then `/plugin install unity@unity-agent-plugin`.
-2. Bring over what the browser preview does better than the Unity version: the wave of returning life, real grass, leaf cards on the crowns,
-   lamp light on the ground, the way enemies fade into embers.
-3. Tune the fight with the owner playing it.
-4. Animate Flicker next. It was proposed as the first being because its body is the simplest. Then the other beings.
-5. Detail levels for Kian and the husks, faces for the named characters, bodies for the bosses.
+1. Big map: towns with houses that never repeat, first as a browser version to walk in, then Unity terrain. Fix the terraces of Pelleh and the start of the gorge.
+2. Hair that moves, blinking, faces for the named characters, bodies for the bosses.
+3. Bring over what the browser preview does better: the wave of returning life, real grass, leaf cards.
+4. Tune the fight with the owner playing it.
+5. Lighter detail levels for Kian and the husks.
+
+The PC is reached through the desktop app: bundles go to `TestPictures/packN.tgz` and `unpack.py` there puts files in place, leaving alone what the owner edited.
 
 ### Free Unity assets that fit (found, **not** downloaded, ask first)
 
@@ -152,7 +164,9 @@ Good to know:
 |---|---|---|
 | Trees | European Forests, Realistic Trees 229716 | 198 MB |
 | Plants | Free URP Riverside Plants and Trees 389712 | 229 MB |
-| Conifers | Conifers BOTD 142076 | not checked |
+| Conifers | Conifers BOTD 142076 (proposed to the owner) | 111 MB |
+| Grass and flowers | Grass Flowers Pack Free 138810 (proposed) | 55 MB |
+| Rocks | Customizable Rocks and Cliffs PBR Sample 305629 (proposed; a review says its URP materials need fixing) | 125 MB |
 | Street lights | Street Lights Pack 01 309482 | 21 MB |
 | Road signs | US Road Signs Free 164941 | 3 MB |
 | Crates | Crates And Barrels Vol 1 128829 | 6 MB |

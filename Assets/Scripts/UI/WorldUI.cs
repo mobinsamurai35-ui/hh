@@ -115,6 +115,7 @@ public sealed class WorldUI : MonoBehaviour
         if (BodySystem.Instance != null) BodySystem.Instance.Announced += Say;
         if (WeightHunt.Instance != null) WeightHunt.Instance.Announced += Say;
         if (SummonSystem.Instance != null) SummonSystem.Instance.Failed += Say;
+        if (forms != null) forms.Refused += Say;
         if (MassProgression.Instance != null) MassProgression.Instance.Freed += OnFreed;
         shop.Purchased += OnPurchased;
     }
@@ -140,6 +141,7 @@ public sealed class WorldUI : MonoBehaviour
         if (BodySystem.Instance != null) BodySystem.Instance.Announced -= Say;
         if (WeightHunt.Instance != null) WeightHunt.Instance.Announced -= Say;
         if (SummonSystem.Instance != null) SummonSystem.Instance.Failed -= Say;
+        if (forms != null) forms.Refused -= Say;
         if (MassProgression.Instance != null) MassProgression.Instance.Freed -= OnFreed;
         if (rival != null) rival.BanterSpoken -= OnBanter;
         if (abilities != null)
@@ -278,8 +280,8 @@ public sealed class WorldUI : MonoBehaviour
         AddVenue("Third Rail Diner", ShopVenue.ThirdRail, new Vector3(-9f, 0.2f, -20f), new Color(1f, 0.4f, 0.1f));
         AddVenue("Yun's Tea Cart", ShopVenue.TeaCart, new Vector3(-9f, 0.2f, 34f), Gold);
 
-        AddFreedShop(ShopVenue.Greenhouse, CityDistrict.Gardens, new Color(0.45f, 0.9f, 0.45f));
-        AddFreedShop(ShopVenue.KeyAndKettle, CityDistrict.OldTown, new Color(0.45f, 0.9f, 0.8f));
+        AddFreedShop(ShopVenue.Greenhouse, CityDistrict.Gardens, new Color(0.78f, 0.74f, 0.42f));
+        AddFreedShop(ShopVenue.KeyAndKettle, CityDistrict.OldTown, new Color(0.86f, 0.72f, 0.46f));
         AddFreedShop(ShopVenue.NightBakery, CityDistrict.Uptown, new Color(1f, 0.75f, 0.4f));
         AddFreedShop(ShopVenue.NetAndNoodle, CityDistrict.Harbor, new Color(1f, 0.45f, 0.35f));
 
@@ -292,7 +294,7 @@ public sealed class WorldUI : MonoBehaviour
 
         AddPickups("cloudcup", new Color(1f, 0.35f, 0.65f),
             new Vector3(-9f, 1f, -28f), new Vector3(-86f, 1f, 38f), new Vector3(226f, 1f, -112f));
-        AddPickups("ilse", new Color(0.2f, 0.8f, 1f),
+        AddPickups("ilse", new Color(1f, 0.70f, 0.34f),
             new Vector3(9f, 1f, -52f), new Vector3(38f, 1f, -86f), new Vector3(156f, 1f, -182f));
 
         foreach (Vector3 landmark in quests.Landmarks)

@@ -57,6 +57,7 @@ public sealed class CombatMotion : MonoBehaviour
     private float armedUntil;
     private float stepped;       // Where the body stood on the path of this blow at the last frame.
     private float owed;
+    private bool walking, wasWalking;      // On his feet and going somewhere: now, and when the last clip began.
 
     private Vector3 lastPosition;
     private Vector3 velocity;
@@ -90,13 +91,45 @@ public sealed class CombatMotion : MonoBehaviour
         return HasSteps;
     }
 
-    private bool Armed => Time.time < armedUntil;
+    public bool Armed => Time.time < armedUntil;
+    public bool IsStriking => phase == MotionPhase.Strike;
+
+    /// <summary>The clips of one way of fighting. Kian has a set for each; everyone else uses the plain names.</summary>
+    private sealed class Manner
+    {
+        public int Stance, Walk, Run, Rush;
+        public readonly List<int> Swings = new List<int>();
+    }
+
+    private readonly Dictionary<StyleId, Manner> manners = new Dictionary<StyleId, Manner>();
+    private ActionPlayerController hero;
+
+    private Manner Ways()
+    {
+        if (hero == null || animator == null) return null;
+
+        StyleId style = KianArms.Style;
+        if (manners.TryGetValue(style, out Manner known)) return known;
+
+        int Has(string state)
+        {
+            int hash = Animator.StringToHash(style + state);
+            return animator.HasState(0, hash) ? hash : 0;
+        }
+
+        Manner manner = new Manner { Stance = Has("Stance"), Walk = Has("Walk"), Run = Has("Run"), Rush = Has("Rush") };
+        for (int i = 1; i <= 6 && Has(i.ToString()) != 0; i++) manner.Swings.Add(Has(i.ToString()));
+        if (manner.Swings.Count == 0) manner = null;       // The lamp pole, or a being's body.
+        manners[style] = manner;
+        return manner;
+    }
 
     private int Either(int armed, int plain) => Armed && animator.HasState(0, armed) ? armed : plain;
 
     private void Start()
     {
         source = GetComponent<IMotionSource>();
+        hero = source as ActionPlayerController;
         lastPosition = transform.position;
         if (source == null) enabled = false;
     }
@@ -132,6 +165,8 @@ public sealed class CombatMotion : MonoBehaviour
                 if (animator.runtimeAnimatorController == null) animator = null;
                 strideSync = animator != null ? source.MotionRoot.GetComponentInChildren<StrideSync>() : null;
                 blend.Watch(animator);
+                manners.Clear();
+                LivingBody.On(gameObject, animator);
             }
         }
 
@@ -172,10 +207,16 @@ public sealed class CombatMotion : MonoBehaviour
 
     private void DriveAnimator()
     {
-        if (phase != MotionPhase.Move) animator.speed = 1f;
+        if (phase != MotionPhase.Move)
+        {
+            animator.speed = 1f;
+            walking = false;
+        }
+
         switch (phase)
         {
             case MotionPhase.Windup:
+                wasWalking = false;
                 Scrub(hitMoment * Gather(source.PhaseProgress));
                 break;
             case MotionPhase.Strike:
@@ -192,7 +233,11 @@ public sealed class CombatMotion : MonoBehaviour
                 float speed = smoothVelocity.magnitude;
                 bool moving = speed > 0.4f;
                 bool running = moving && (strideSync != null ? strideSync.Runs(speed) : speed > 5.5f);
-                int gait = running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
+                Manner ways = Armed ? Ways() : null;
+                int gait = ways != null && ways.Stance != 0 && ways.Walk != 0 && ways.Run != 0
+                    ? running ? ways.Run : moving ? ways.Walk : ways.Stance
+                    : running ? Either(RunArmed, Run) : moving ? Either(WalkArmed, Walk) : Either(Stance, Idle);
+                walking = moving;
                 Fade(gait, Armed ? 0.18f : 0.32f);
                 animator.speed = moving && strideSync != null ? strideSync.Pace(speed, running) : 1f;
                 break;
@@ -218,6 +263,8 @@ public sealed class CombatMotion : MonoBehaviour
         int state = source.IsHeavyMove && animator.HasState(0, Heavy)
             ? Heavy
             : Swings[Mathf.Abs(source.MoveVariant) % Swings.Length];
+        Manner ways = Ways();
+        if (ways != null) state = hero.IsRush && ways.Rush != 0 ? ways.Rush : ways.Swings[Mathf.Abs(source.MoveVariant) % ways.Swings.Count];
         if (!animator.HasState(0, state)) state = Swings[0];
         if (!animator.HasState(0, state)) return;
 
@@ -236,7 +283,17 @@ public sealed class CombatMotion : MonoBehaviour
     {
         if (state == playing || !animator.HasState(0, state)) return;
 
+        // From one gait into another the same foot stays forward: a walk becomes a run in the middle of a step.
+        bool stepping = walking && wasWalking;
+        wasWalking = walking;
         playing = state;
+        if (stepping)
+        {
+            AnimatorStateInfo now = animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0) : animator.GetCurrentAnimatorStateInfo(0);
+            animator.CrossFade(state, seconds / Mathf.Max(0.1f, now.length), 0, Mathf.Repeat(now.normalizedTime, 1f));
+            return;
+        }
+
         animator.CrossFadeInFixedTime(state, seconds, 0, 0f);
     }
 

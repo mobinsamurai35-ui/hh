@@ -60,7 +60,7 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
     [SerializeField] private EnemyAttack crush = new EnemyAttack
     {
         windup = 1.15f, active = 0.2f, recovery = 1.15f, damage = 32f, reach = 2.7f,
-        halfAngle = 50f, knockback = 7f, lunge = 1.5f, isHeavy = true, telegraph = new Color(1f, 0.08f, 0.05f)
+        halfAngle = 50f, knockback = 7f, lunge = 1.5f, isHeavy = true, telegraph = new Color(1f, 0.32f, 0.07f)
     };
     [SerializeField, Range(0f, 1f)] private float crushChance = 0.3f;
     [Tooltip("Stops turning this long before the swing, so a roll can beat it.")]

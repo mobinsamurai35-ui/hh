@@ -4,29 +4,34 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 /// <summary>
-/// C calls beings to fight beside the hero. Every style can do it; the Summoner calls more of them, for longer.
-/// Beings the current style has vowed to come first, then the ones that trust him most.
+/// Beings that fight beside the hero. The dial calls the one he picks; C calls as many as his Magic allows, the ones his style
+/// has vowed to first, then those that trust him most, or sends them all away. Each one holds part of his light while it is here,
+/// so three at his side leave him strong company and little for himself.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class SummonSystem : MonoBehaviour
 {
     public const float LightCost = 18f;
-    private const float Stay = 18f;
-    private const float Rest = 32f;
+    public const float Held = 0.17f;         // Of all his light, for each being present.
+    private const float Stay = 45f;
+    private const float Rest = 12f;          // After leaving, before the same one can come again.
 
     private readonly List<BeingCompanion> company = new List<BeingCompanion>();
     private ActionPlayerController player;
     private GuestManager forms;
     private GuestAbilityController abilities;
-    private float readyAt;
+    private readonly Dictionary<string, float> restUntil = new Dictionary<string, float>();
     private float nextLook;
 
     public event Action<string> Failed;
 
     public static SummonSystem Instance { get; private set; }
 
-    public float SecondsLeft => Mathf.Max(0f, readyAt - Time.time);
     public int Present => company.Count;
+
+    public static int Seats(BodySystem build) => Mathf.Min(5, Magic.Beings + Mathf.Max(0, build.Mods.SummonSlots - 1));
+
+    private float RestLeft(string id) => restUntil.TryGetValue(id, out float until) ? Mathf.Max(0f, until - Time.time) : 0f;
 
     private void Awake() => Instance = this;
 
@@ -37,7 +42,13 @@ public sealed class SummonSystem : MonoBehaviour
 
     private void Update()
     {
-        company.RemoveAll(c => c == null);
+        for (int i = company.Count - 1; i >= 0; i--)
+        {
+            if (company[i] != null) continue;
+
+            company.RemoveAt(i);
+        }
+
         if (Time.time >= nextLook)
         {
             nextLook = Time.time + 0.5f;
@@ -47,6 +58,7 @@ public sealed class SummonSystem : MonoBehaviour
         }
 
         Keyboard keys = Keyboard.current;
+        if (forms != null) forms.Reserved = company.Count * Held;
         if (player == null || forms == null || keys == null) return;
 
         if (player.IsDead)
@@ -56,10 +68,50 @@ public sealed class SummonSystem : MonoBehaviour
         }
 
         if (player.InputBlocked || player.HoldStill || Time.timeScale <= 0f || !player.CanUseAbility || forms.IsDialOpen ||
-            forms.IsTransformed || !keys.cKey.wasPressedThisFrame) return;
+            !keys.cKey.wasPressedThisFrame) return;
 
         if (company.Count > 0) Dismiss();
         else Call();
+    }
+
+    /// <summary>The being he picked in the dial. If every place is taken, the one that has been here longest makes room.</summary>
+    public bool CallOne(string id)
+    {
+        BodySystem build = BodySystem.Instance;
+        MassProgression growth = MassProgression.Instance;
+        if (build == null || growth == null || player == null || !growth.IsBound(id)) return false;
+
+        if (company.Exists(c => c != null && c.Id == id))
+        {
+            Send(company.Find(c => c.Id == id));
+            return true;
+        }
+
+        if (RestLeft(id) > 0f)
+        {
+            Failed?.Invoke("It is resting: " + Mathf.CeilToInt(RestLeft(id)) + "s");
+            return false;
+        }
+
+        if (!forms.TryConsumeEnergy(LightCost * build.Mods.Drain))
+        {
+            Failed?.Invoke("Not enough light");
+            return false;
+        }
+
+        while (company.Count >= Seats(build)) Send(company[0]);
+        Bring(id, build, growth);
+        return true;
+    }
+
+    /// <summary>He becomes it: if it stands beside him it steps into him, and its place stays free.</summary>
+    public void Take(string id)
+    {
+        BeingCompanion there = company.Find(c => c != null && c.Id == id);
+        if (there == null) return;
+
+        company.Remove(there);
+        there.Leave();
     }
 
     private void Call()
@@ -68,28 +120,36 @@ public sealed class SummonSystem : MonoBehaviour
         MassProgression growth = MassProgression.Instance;
         if (build == null || growth == null) return;
 
-        if (SecondsLeft > 0f)
-        {
-            Failed?.Invoke("They are resting: " + Mathf.CeilToInt(SecondsLeft) + "s");
-            return;
-        }
-
-        List<string> guests = Guests(build, growth);
         int came = 0;
-        foreach (string id in guests)
+        string worn = forms.IsTransformed ? forms.CurrentForm.id : null;
+        foreach (string id in Guests(build, growth))
         {
+            if (id == worn || RestLeft(id) > 0f || company.Count >= Seats(build)) continue;
             if (!forms.TryConsumeEnergy(LightCost * build.Mods.Drain)) break;
 
-            Vector3 side = Quaternion.Euler(0f, 60f + came * 75f, 0f) * player.transform.forward * 2.4f;
-            float stay = Stay * build.Mods.SummonTime * (build.Teaches(StyleId.Choir, id) ? 1.5f : 1f);
-            float power = build.Mods.SummonPower * growth.DamageMultiplier(id) *
-                          (abilities != null ? abilities.ExternalDamageMultiplier : 1f);
-            company.Add(BeingCompanion.Spawn(id, player.transform.position + side, player, power, stay));
+            Bring(id, build, growth);
             came++;
         }
 
-        if (came == 0) Failed?.Invoke("Not enough light");
-        else readyAt = Time.time + Rest;
+        if (came == 0) Failed?.Invoke(forms.Energy < LightCost ? "Not enough light" : "They are resting");
+    }
+
+    private void Bring(string id, BodySystem build, MassProgression growth)
+    {
+        Vector3 side = Quaternion.Euler(0f, 60f + company.Count * 100f, 0f) * player.transform.forward * 2.4f;
+        float stay = Stay * build.Mods.SummonTime * (build.Teaches(StyleId.Choir, id) ? 1.5f : 1f);
+        float power = build.Mods.SummonPower * growth.DamageMultiplier(id) * (1f + 0.04f * Magic.Rank) *
+                      (abilities != null ? abilities.ExternalDamageMultiplier : 1f);
+        company.Add(BeingCompanion.Spawn(id, player.transform.position + side, player, power, stay));
+    }
+
+    private void Send(BeingCompanion being)
+    {
+        company.Remove(being);
+        if (being == null) return;
+
+        restUntil[being.Id] = Time.time + Rest;
+        being.Leave();
     }
 
     public static List<string> Guests(BodySystem build, MassProgression growth)
@@ -103,14 +163,12 @@ public sealed class SummonSystem : MonoBehaviour
             : b.Depth.CompareTo(a.Depth));
         foreach (BeingInfo being in rest) if (growth.IsBound(being.Id) && !guests.Contains(being.Id)) guests.Add(being.Id);
 
-        if (guests.Count > build.Mods.SummonSlots) guests.RemoveRange(build.Mods.SummonSlots, guests.Count - build.Mods.SummonSlots);
         return guests;
     }
 
     private void Dismiss()
     {
-        foreach (BeingCompanion being in company) if (being != null) being.Leave();
-        company.Clear();
+        while (company.Count > 0) Send(company[0]);
     }
 }
 
@@ -120,21 +178,21 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
 {
     private sealed class Manner
     {
-        public float Height, Speed, Damage, Reach, Windup, Recovery;
+        public float Height = 2f, Speed, Damage, Reach, Windup, Recovery;
         public bool Ranged;
         public float Splash;
     }
 
     private static readonly Dictionary<string, Manner> Manners = new Dictionary<string, Manner>
     {
-        { "flicker", new Manner { Height = 1.5f, Speed = 7.5f, Damage = 9f, Reach = 1.9f, Windup = 0.22f, Recovery = 0.4f } },
-        { "kitewright", new Manner { Height = 2.2f, Speed = 6f, Damage = 12f, Reach = 14f, Windup = 0.4f, Recovery = 0.8f, Ranged = true } },
-        { "reefbound", new Manner { Height = 2.2f, Speed = 4.4f, Damage = 18f, Reach = 2.6f, Windup = 0.5f, Recovery = 0.7f } },
-        { "palimpsest", new Manner { Height = 1.7f, Speed = 6.5f, Damage = 13f, Reach = 2.2f, Windup = 0.3f, Recovery = 0.45f } },
-        { "tollwarden", new Manner { Height = 2.7f, Speed = 3.6f, Damage = 34f, Reach = 3.2f, Windup = 0.8f, Recovery = 0.9f, Splash = 2.6f } },
-        { "stillheron", new Manner { Height = 2.8f, Speed = 5f, Damage = 30f, Reach = 18f, Windup = 0.9f, Recovery = 0.9f, Ranged = true } },
-        { "orrery", new Manner { Height = 2.4f, Speed = 4.5f, Damage = 28f, Reach = 16f, Windup = 0.8f, Recovery = 1f, Ranged = true, Splash = 2.5f } },
-        { "oldnight", new Manner { Height = 3.6f, Speed = 4f, Damage = 52f, Reach = 4f, Windup = 1f, Recovery = 1.1f, Splash = 4f } }
+        { "flicker", new Manner { Speed = 7.5f, Damage = 9f, Reach = 1.9f, Windup = 0.22f, Recovery = 0.4f } },
+        { "kitewright", new Manner { Speed = 6f, Damage = 12f, Reach = 14f, Windup = 0.4f, Recovery = 0.8f, Ranged = true } },
+        { "reefbound", new Manner { Speed = 4.4f, Damage = 18f, Reach = 2.6f, Windup = 0.5f, Recovery = 0.7f } },
+        { "palimpsest", new Manner { Speed = 6.5f, Damage = 13f, Reach = 2.2f, Windup = 0.3f, Recovery = 0.45f } },
+        { "tollwarden", new Manner { Speed = 3.6f, Damage = 34f, Reach = 3.2f, Windup = 0.8f, Recovery = 0.9f, Splash = 2.6f } },
+        { "stillheron", new Manner { Speed = 5f, Damage = 30f, Reach = 18f, Windup = 0.9f, Recovery = 0.9f, Ranged = true } },
+        { "orrery", new Manner { Speed = 4.5f, Damage = 28f, Reach = 16f, Windup = 0.8f, Recovery = 1f, Ranged = true, Splash = 2.5f } },
+        { "oldnight", new Manner { Speed = 4f, Damage = 52f, Reach = 4f, Windup = 1f, Recovery = 1.1f, Splash = 4f } }
     };
 
     private string id;
@@ -152,6 +210,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
     private float fall;
     private int swing;
 
+    public string Id => id;
     public MotionPhase Phase => phase;
     public float PhaseProgress => phase == MotionPhase.Windup ? Mathf.Clamp01(phaseTime / manner.Windup)
         : phase == MotionPhase.Strike ? Mathf.Clamp01(phaseTime / 0.14f)
@@ -173,6 +232,7 @@ public sealed class BeingCompanion : MonoBehaviour, IMotionSource
         BeingCompanion being = go.AddComponent<BeingCompanion>();
         being.id = id;
         being.manner = Manners[id];
+        being.manner.Height = CharacterModelLibrary.HeightOf(id, 2f);
         being.owner = owner;
         being.power = power;
         being.leaveAt = Time.time + stay;

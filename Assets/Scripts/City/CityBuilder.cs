@@ -261,8 +261,8 @@ public sealed class CityBuilder : MonoBehaviour
         glassDark = M("GlassDark");
         glassSet = new[] { glassBlue, glassGreen, glassDark };
         lobbyGlow = M("EmitWarm");
-        neonTeal = M("EmitTeal");
-        neonPink = M("EmitPink");
+        neonTeal = Mat(new Color(1f, 0.66f, 0.30f), 0f, 0.4f, 2.4f);     // Amber, like every other light that people still keep.
+        neonPink = Mat(new Color(0.95f, 0.40f, 0.17f), 0f, 0.4f, 2.4f);
         lampGlow = M("EmitLamp");
         crateWood = M("SolidCrate");
         containerRed = M("SolidContainer");
@@ -1186,7 +1186,7 @@ public sealed class CityBuilder : MonoBehaviour
             Box(new Vector3(storeX - 0.08f, 9.1f, z + dz), new Vector3(0.22f, 9.3f, 0.16f), frame);
         }
 
-        // Canopy over the terrace with teal and pink light coves, plus a neon crown band.
+        // Canopy over the terrace with two warm light coves and a lit crown band.
         Box(new Vector3(storeX - 0.55f, 4.5f, z), new Vector3(1.5f, 0.24f, width - 0.9f), counterStone, 0.5f);
         Box(new Vector3(storeX - 1.25f, 4.36f, z), new Vector3(0.1f, 0.1f, width - 1.5f), neonPink);
         Box(new Vector3(storeX - 1.28f, 3.55f, z + width * 0.5f - 1.15f), new Vector3(0.14f, 2.0f, 0.14f), neonTeal);
@@ -1226,9 +1226,9 @@ public sealed class CityBuilder : MonoBehaviour
         P("bar_chair_round_01", new Vector3(14.7f, 0.15f, z - width * 0.42f), 0f, 1.0f);
         P("bar_chair_round_01", new Vector3(15.1f, 0.15f, z - width * 0.42f), 180f, 1.0f);
 
-        // Magenta wash from the Cloud Cup frontage.
-        PointLight(new Vector3(13.4f, 3.8f, z), new Color(1f, 0.3f, 0.65f), 30f, 14f);
-        PointLight(new Vector3(14.1f, 6.4f, z), new Color(0.55f, 0.35f, 1f), 18f, 12f);
+        // The shop front warms the pavement.
+        PointLight(new Vector3(13.4f, 3.8f, z), new Color(1f, 0.52f, 0.24f), 22f, 14f);
+        PointLight(new Vector3(14.1f, 6.4f, z), new Color(1f, 0.66f, 0.40f), 12f, 12f);
         // Block the storefront volume.
         Blocker(new Vector3((storeX + backX) * 0.5f, 7f, z), new Vector3(backX - storeX + 0.2f, 14f, width + 0.1f));
     }
@@ -1433,7 +1433,7 @@ public sealed class CityBuilder : MonoBehaviour
 
     private void SpawnGameplay()
     {
-        Material body = Mat(new Color(0.12f, 0.6f, 0.25f), 0.1f, 0.5f);
+        Material body = Mat(new Color(0.03f, 0.028f, 0.03f), 0.1f, 0.5f);
         ActionPlayerController player = SpawnPlayer(body, out GuestManager forms);
 
         Camera view = Camera.main;
@@ -1445,7 +1445,7 @@ public sealed class CityBuilder : MonoBehaviour
             cameraObject.AddComponent<AudioListener>();
         }
 
-        view.farClipPlane = 1300f;
+        view.farClipPlane = 1700f;
         view.fieldOfView = 65f;
         view.GetUniversalAdditionalCameraData().renderPostProcessing = true;
         if (view.GetComponent<TargetLockCamera>() == null)
@@ -1466,8 +1466,6 @@ public sealed class CityBuilder : MonoBehaviour
             new GameObject("Wildlife").AddComponent<Wildlife>();
         }
 
-        Color human = new Color(0.12f, 0.6f, 0.25f);
-        forms.FormChanged += form => body.SetColor("_BaseColor", form.id == "human" ? human : form.color);
 
         EnemyRoster.Spawn(EnemyRoster.Find("latch_raider"), new Vector3(-5.2f, 0.1f, -30f), "Enemy Grunt A");
         EnemyRoster.Spawn(EnemyRoster.Find("needle_warden"), new Vector3(5.2f, 0.1f, -6f), "Enemy Grunt B");
@@ -1522,7 +1520,7 @@ public sealed class CityBuilder : MonoBehaviour
         Transform visual = new GameObject("VisualRoot").transform;
         visual.SetParent(go.transform, false);
         AddMesh(visual, capsule, Vector3.up, new Vector3(0.8f, 1f, 0.8f), body);
-        AddMesh(visual, cube, new Vector3(0f, 1.55f, 0.38f), new Vector3(0.45f, 0.14f, 0.15f), neonTeal);
+        AddMesh(visual, cube, new Vector3(0f, 1.55f, 0.38f), new Vector3(0.45f, 0.14f, 0.15f), body);
 
         ActionPlayerController player = go.AddComponent<ActionPlayerController>();
         SetField(player, "visualRoot", visual);

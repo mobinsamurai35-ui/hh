@@ -254,6 +254,11 @@ public sealed class MassProgression : MonoBehaviour
         return true;
     }
 
+#if UNITY_EDITOR
+    /// <summary>For Lamplit > Play And Photograph.</summary>
+    public void GrantForTest(string id) => Entry(id).bound = true;
+#endif
+
     public bool CanBind(BeingInfo being) => !IsBound(being.Id) && Depth >= being.Depth && data.mass >= being.Cost;
 
     public bool Bind(string id)

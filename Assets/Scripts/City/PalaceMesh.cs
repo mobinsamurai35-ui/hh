@@ -365,6 +365,7 @@ public sealed class PalaceMesh
             {
                 float a = cuts[c] * half;
                 float b = cuts[c + 1] * half;
+                if (c == 2) continue;              // The middle is made for feet.
                 Color ra = Glow(riser, warm[c] * 0.45f);
                 Color rb = Glow(riser, warm[c + 1] * 0.45f);
                 Color ta = Glow(tread, warm[c]);
@@ -372,6 +373,43 @@ public sealed class PalaceMesh
                 Quad(new Vector3(a, y0, z0), new Vector3(a, y1, z0), new Vector3(b, y1, z0), new Vector3(b, y0, z0), ra, ra, rb, rb);
                 Quad(new Vector3(a, y1, z0), new Vector3(a, y1, z1), new Vector3(b, y1, z1), new Vector3(b, y1, z0), ta, ta, tb, tb);
             }
+        }
+
+        // Either side the steps are made for giants, or for being looked at. Between them runs a stair a man can climb.
+        const int treads = 128;
+        for (int k = 0; k < treads; k++)
+        {
+            float y0 = y + Rise * k / treads;
+            float y1 = y + Rise * (k + 1f) / treads;
+            float z0 = foot + run * k / treads;
+            float z1 = foot + run * (k + 1f) / treads;
+            float a = cuts[2] * half;
+            float worn = 0.90f + 0.16f * Chance(k * 3.7f + i);
+            for (int c = 0; c < 2; c++)
+            {
+                float l = c == 0 ? a : 0f;
+                float r = c == 0 ? 0f : -a;
+                float wl = c == 0 ? warm[2] : warm[2] * 0.55f;
+                float wr = c == 0 ? warm[2] * 0.55f : warm[2];
+                Color rl = Glow(Tone(riser, worn), wl * 0.45f), rr = Glow(Tone(riser, worn), wr * 0.45f);
+                Color tl = Glow(Tone(tread, worn), wl), tr = Glow(Tone(tread, worn), wr);
+                Quad(new Vector3(l, y0, z0), new Vector3(l, y1, z0), new Vector3(r, y1, z0), new Vector3(r, y0, z0), rl, rl, rr, rr);
+                Quad(new Vector3(l, y1, z0), new Vector3(l, y1, z1), new Vector3(r, y1, z1), new Vector3(r, y1, z0), tl, tl, tr, tr);
+            }
+        }
+
+        // Low walls between the two kinds of step, with a small fire now and then.
+        foreach (int s in new[] { -1, 1 })
+        {
+            float x = cuts[3] * half * s;
+            Vector3 low = new Vector3(x, y, foot - 0.4f), high = new Vector3(x, y + Rise, foot + run);
+            Vector3 e = Vector3.right * 0.55f, up = Vector3.up * 1.35f, sink = Vector3.up * 1.2f;
+            Color top = Glow(Tone(Stone, 1.5f), 0.05f), side = Glow(Tone(Stone, 0.9f), 0.03f);
+            Quad(low - e + up, high - e + up, high + e + up, low + e + up, top);
+            Quad(low - e - sink, low - e + up, low + e + up, low + e - sink, side);
+            Quad(low + e - sink, low + e + up, high + e + up, high + e - sink, side);
+            Quad(high - e - sink, high - e + up, low - e + up, low - e - sink, side);
+            for (int k = 0; k <= 6; k++) Brazier(Vector3.Lerp(low + up, high + up, k / 6f), 0.34f);
         }
 
         spill = false;

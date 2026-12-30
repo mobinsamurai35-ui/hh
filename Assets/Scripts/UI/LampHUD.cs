@@ -59,7 +59,6 @@ public sealed class LampHUD : MonoBehaviour
     {
         if (formManager != null)
         {
-            formManager.TransformFlashRequested += ShowTransformFlash;
             formManager.PreviewChanged += OnPreviewChanged;
             formManager.DialClosed += OnDialClosed;
         }
@@ -69,7 +68,6 @@ public sealed class LampHUD : MonoBehaviour
     {
         if (formManager != null)
         {
-            formManager.TransformFlashRequested -= ShowTransformFlash;
             formManager.PreviewChanged -= OnPreviewChanged;
             formManager.DialClosed -= OnDialClosed;
         }
@@ -253,7 +251,7 @@ public sealed class LampHUD : MonoBehaviour
 
         dialRoot.SetActive(true);
         dialName.text = "<  " + form.DisplayName + "  >";
-        dialName.color = form.color;
+        dialName.color = UIFormStyles.For(form.id).Bright;
         dialInfo.text = (index + 1) + " / " + total + "    LMB confirm    RMB cancel";
     }
 

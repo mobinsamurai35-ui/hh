@@ -80,8 +80,6 @@ public sealed partial class BodySystem : MonoBehaviour
     private ActionPlayerController player;
     private GuestManager forms;
     private LevelSystem level;
-    private GameObject weapon;
-    private int weaponStyle = -1;
     private float nextLook;
     private float momentum;
     private float momentumUntil;
@@ -130,7 +128,6 @@ public sealed partial class BodySystem : MonoBehaviour
             SetStyle((StyleId)((data.style + 1) % FightStyles.All.Length));
         }
 
-        ShowWeapon();
         if (Time.time < nextLook) return;
 
         nextLook = Time.time + 0.5f;
@@ -371,59 +368,9 @@ public sealed partial class BodySystem : MonoBehaviour
         if (!Mods.Has(BodyPerk.SpareHeart) || Time.time < spareHeartAt) return false;
 
         spareHeartAt = Time.time + 120f;
-        CombatVfx.Ripple(player.transform.position + Vector3.up, 0.3f, 5f, Color.red, 0.8f);
+        CombatVfx.Ripple(player.transform.position + Vector3.up, 0.3f, 5f, new Color(0.95f, 0.40f, 0.12f), 0.8f);
         Announced?.Invoke("The spare heart starts.");
         return true;
-    }
-
-    // ---------------------------------------------------------------- Weapon
-
-    /// <summary>A generated stand-in weapon for Edge and Colossus, held only on foot.</summary>
-    private void ShowWeapon()
-    {
-        if (player == null || player.VisualRoot == null) return;
-
-        bool armed = (StyleId)data.style == StyleId.Edge || (StyleId)data.style == StyleId.Colossus;
-        if (weaponStyle != data.style)
-        {
-            weaponStyle = data.style;
-            if (weapon != null) Destroy(weapon);
-            weapon = armed ? BuildWeapon((StyleId)data.style) : null;
-        }
-
-        if (weapon != null) weapon.SetActive(forms == null || !forms.IsTransformed);
-    }
-
-    private GameObject BuildWeapon(StyleId id)
-    {
-        GameObject root = new GameObject("Weapon");
-        root.transform.SetParent(player.VisualRoot, false);
-        root.transform.localPosition = new Vector3(0.48f, 1.0f, 0.25f);
-        root.transform.localRotation = Quaternion.Euler(35f, 0f, -12f);
-        Color black = new Color(0.02f, 0.02f, 0.03f);
-        Color light = Style.Color;
-
-        void Piece(string shape, Vector3 at, Vector3 size, Color color, float glow = 0f)
-        {
-            GameObject part = Prims.Part(root.transform, shape, at, size, color);
-            if (glow > 0f) part.GetComponent<Renderer>().sharedMaterial = Prims.Mat(color, glow);
-        }
-
-        Piece("Cylinder", new Vector3(0f, 0f, 0f), new Vector3(0.05f, 0.16f, 0.05f), black);
-        if (id == StyleId.Edge)
-        {
-            Piece("Cube", new Vector3(0f, 0.18f, 0f), new Vector3(0.05f, 0.04f, 0.2f), black);
-            Piece("Cube", new Vector3(0f, 0.78f, 0f), new Vector3(0.025f, 1.16f, 0.09f), black);
-            Piece("Cube", new Vector3(0f, 0.78f, 0.05f), new Vector3(0.012f, 1.12f, 0.012f), light, 3f);
-        }
-        else
-        {
-            Piece("Cylinder", new Vector3(0f, 0.6f, 0f), new Vector3(0.06f, 0.5f, 0.06f), black);
-            Piece("Cylinder", new Vector3(0f, 1.2f, 0f), new Vector3(0.42f, 0.22f, 0.42f), black);
-            Piece("Cylinder", new Vector3(0f, 1.2f, 0f), new Vector3(0.44f, 0.03f, 0.44f), light, 3f);
-        }
-
-        return root;
     }
 
     // ---------------------------------------------------------------- Save

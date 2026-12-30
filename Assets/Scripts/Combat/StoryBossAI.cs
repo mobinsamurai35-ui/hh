@@ -189,7 +189,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             DisplayName = "MADAME LATCH";
             maxHealth = 620f;
             moveSpeed = 5.5f;
-            color = new Color(0.45f, 0.9f, 0.8f);
+            color = new Color(0.74f, 0.70f, 0.62f);
             Add("Snap Shut", Kind.Lunge, 0.55f, 0.35f, 0.9f, 22f, 3f, 10f);
             Add("Three Keys", Kind.Bolt, 0.6f, 0.6f, 0.7f, 11f, 5f, 22f);
         }
@@ -199,7 +199,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
             DisplayName = "THE HEAVIEST KING";
             maxHealth = 1500f;
             moveSpeed = 3.6f;
-            color = new Color(1f, 0.25f, 0.3f);
+            color = new Color(0.72f, 0.20f, 0.12f);
             Add("Kneel", Kind.Slam, 1.15f, 0.3f, 1.3f, 32f, 0f, 9f);
             Add("Royal Weight", Kind.Lunge, 0.85f, 0.35f, 1.1f, 30f, 4f, 12f);
             Add("Black Tithe", Kind.Spread, 0.9f, 0.25f, 0.9f, 17f, 6f, 26f);
@@ -391,7 +391,7 @@ public sealed class StoryBossAI : MonoBehaviour, IDamageable, IParryable, IHealt
         Enter(State.Windup);
 
         // Gold can be parried. Red must be dodged.
-        Color cue = current.Parryable ? new Color(1f, 0.8f, 0.15f) : new Color(1f, 0.1f, 0.05f);
+        Color cue = current.Parryable ? new Color(1f, 0.8f, 0.15f) : new Color(1f, 0.32f, 0.07f);
         telegraph = CombatVfx.CreateOrb(transform, Vector3.up * (controller.height + 0.6f), 0.2f, cue);
         CombatVfx.Ripple(transform.position + Vector3.up * 0.15f, 3.5f, 0.8f, cue, current.Windup / Pace);
         AttackTelegraphed?.Invoke(current.Name, current.Windup / Pace, current.Parryable);

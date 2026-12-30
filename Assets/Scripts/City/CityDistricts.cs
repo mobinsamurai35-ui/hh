@@ -104,6 +104,7 @@ public sealed partial class CityDistricts
 
         BuildHorizon();
         BuildKingsGarden();
+        BuildKingsGate();
         new GameObject("CityLamps").AddComponent<CityLightPool>().Initialise(lamps);
     }
 
@@ -151,6 +152,8 @@ public sealed partial class CityDistricts
             ?? Mat("Plaza", new Color(0.33f, 0.31f, 0.33f), 0f, 0.45f, 0f, false);
         grass = Surface("Grass", CitySurfaces.Ground, 3f, new Color(0.17f, 0.29f, 0.13f), 0f, 0.1f, false)
             ?? Mat("Grass", new Color(0.1f, 0.2f, 0.11f), 0f, 0.1f, 0f, false);
+        grass.SetFloat("_EnvironmentReflections", 0f);      // Far earth seen flat along must not mirror the sky.
+        grass.EnableKeyword("_ENVIRONMENTREFLECTIONS_OFF");
         water = Mat("Water", new Color(0.03f, 0.09f, 0.13f), 0.2f, 0.96f, 0f, false);
         bark = Mat("Bark", new Color(0.2f, 0.14f, 0.1f), 0f, 0.1f);
         steel = Mat("Steel", new Color(0.4f, 0.43f, 0.47f), 0.7f, 0.45f);
@@ -168,8 +171,8 @@ public sealed partial class CityDistricts
         shopGlow = CityFacades.CreateShop(owned, "Shop Window", new Color(1f, 0.74f, 0.44f), 2.2f);
         homeGlow = Mat("Home Window", new Color(1f, 0.74f, 0.44f), 0f, 0.6f, 1.1f);
         signAmber = Mat("Sign Amber", new Color(1f, 0.62f, 0.2f), 0f, 0.5f, 3f);
-        signTeal = Mat("Sign Teal", new Color(0.2f, 0.95f, 0.85f), 0f, 0.5f, 2.6f);
-        signRose = Mat("Sign Rose", new Color(1f, 0.32f, 0.5f), 0f, 0.5f, 3f);
+        signTeal = Mat("Sign Teal", new Color(1f, 0.70f, 0.34f), 0f, 0.5f, 2.2f);
+        signRose = Mat("Sign Rose", new Color(0.95f, 0.42f, 0.18f), 0f, 0.5f, 2.4f);
         beaconRed = Mat("Beacon", new Color(1f, 0.12f, 0.08f), 0f, 0.5f, 6f);
 
         towers = new[]
@@ -914,7 +917,6 @@ public sealed partial class CityDistricts
         Far(water).Plate(e + 5f, -900f, 1400f, 900f, -1.4f);
         Far(pavement).Box(new Vector3(e + 2.5f, -0.6f, 0f), new Vector3(5f, 1.2f, e * 2f));
         Far(grass).Plate(-900f, -900f, -e, 900f, -0.05f);
-        Far(grass).Plate(-e, e, e + 5f, 900f, -0.05f);
         Far(grass).Plate(-e, -900f, e + 5f, -e, -0.05f);
 
         for (int i = 0; i < 90; i++)
@@ -924,7 +926,7 @@ public sealed partial class CityDistricts
             Vector3 size = new Vector3(Range(16f, 34f), Range(4f, 15f) * 3.6f, Range(16f, 34f));
             Vector3 foot = i % 3 == 0 ? new Vector3(-away, 0f, along) : new Vector3(along, 0f, i % 3 == 1 ? away : -away);
             Vector2 bay = new Vector2(random.Next(8), random.Next(8)) / 8f;
-            if (foot.z > 0f && Mathf.Abs(foot.x + 20f) < 285f && foot.z > e + 60f) continue;   // The palace stands here.
+            if (foot.z > e && Mathf.Abs(foot.x) < 300f) continue;                             // The palace and the way to it.
             if (foot.x < -e && Mathf.Abs(foot.z) < GardenHalf + 40f) continue;                 // And his garden here.
             Far(skyline).Box(foot + Vector3.up * (size.y * 0.5f), size, 0f, CityFacades.Tile, bay);
         }
@@ -939,7 +941,7 @@ public sealed partial class CityDistricts
         foreach (int side in new[] { -1, 1 })
         {
             if (side > 0) AddCollider(limits, new Blocker(new Vector3(e + 0.5f, 120f, 0f), new Vector3(1f, 250f, e * 2f + r), 0f));
-            AddCollider(limits, new Blocker(new Vector3(0f, 120f, side * (e + 0.5f)), new Vector3(e * 2f + r, 250f, 1f), 0f));
+            if (side < 0) AddCollider(limits, new Blocker(new Vector3(0f, 120f, side * (e + 0.5f)), new Vector3(e * 2f + r, 250f, 1f), 0f));
         }
     }
 }
@@ -952,7 +954,7 @@ public sealed class CityLightPool : MonoBehaviour
 {
     private const int Count = 20;
     private const float Reach = 75f;
-    private const float Brightness = 28f;
+    private const float Brightness = 36f;
 
     private readonly List<int> order = new List<int>();
     private Light[] pool;
@@ -974,7 +976,7 @@ public sealed class CityLightPool : MonoBehaviour
             light.transform.SetParent(transform, false);
             light.type = LightType.Point;
             light.color = new Color(1f, 0.68f, 0.38f);
-            light.range = 15f;
+            light.range = 19f;
             light.shadows = LightShadows.None;
             light.intensity = 0f;
             pool[i] = light;

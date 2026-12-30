@@ -25,6 +25,15 @@ public sealed class CharacterModelLibrary : ScriptableObject
     private static CharacterModelLibrary loaded;
     private static readonly Dictionary<string, Vector2> Sizes = new Dictionary<string, Vector2>();   // Lowest and highest point, as modelled.
 
+    /// <summary>How tall each being really is, in metres, to the tips of wings and horns. Called or worn, it is the same being.</summary>
+    private static readonly Dictionary<string, float> Heights = new Dictionary<string, float>
+    {
+        { "flicker", 1.5f }, { "kitewright", 2.5f }, { "reefbound", 2.16f }, { "palimpsest", 2.45f },
+        { "tollwarden", 2.75f }, { "stillheron", 2.75f }, { "orrery", 2.4f }, { "oldnight", 3.65f }
+    };
+
+    public static float HeightOf(string id, float otherwise) => Heights.TryGetValue(id, out float height) ? height : otherwise;
+
     public static CharacterModel Find(string id)
     {
         if (loaded == null) loaded = Resources.Load<CharacterModelLibrary>("CharacterModels");
@@ -45,17 +54,22 @@ public sealed class CharacterModelLibrary : ScriptableObject
         foreach (Collider part in body.GetComponentsInChildren<Collider>()) part.enabled = false;
         foreach (Transform part in body.GetComponentsInChildren<Transform>()) part.gameObject.layer = holder.gameObject.layer;
 
-        if (!Sizes.TryGetValue(id, out Vector2 size)) Sizes[id] = size = Measure(body.transform);
-        if (size.y > size.x)
-        {
-            float scale = height / (size.y - size.x);
-            body.transform.localScale *= scale;
-            body.transform.localPosition = Vector3.down * (size.x * scale);
-        }
+        Fit(body.transform, id, height);
 
         Animator animator = body.GetComponentInChildren<Animator>();
         if (animator != null && model.controller != null) animator.runtimeAnimatorController = model.controller;
         return model;
+    }
+
+    /// <summary>Makes a fresh model this tall under its holder, feet on the holder's floor.</summary>
+    public static void Fit(Transform body, string id, float height)
+    {
+        if (!Sizes.TryGetValue(id, out Vector2 size)) Sizes[id] = size = Measure(body);
+        if (size.y <= size.x) return;
+
+        float scale = height / (size.y - size.x);
+        body.localScale *= scale;
+        body.localPosition = Vector3.down * (size.x * scale);
     }
 
     /// <summary>

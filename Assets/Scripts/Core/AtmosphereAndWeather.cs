@@ -276,6 +276,7 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
         RenderSettings.ambientSkyColor = skyAmbient * (1f - clouds * 0.3f);
         RenderSettings.ambientEquatorColor = Color.Lerp(new Color(0.13f, 0.14f, 0.175f), horizon, day);   // Black coats still need a shape at night.
         RenderSettings.fogColor = Color.Lerp(horizon, new Color(0.25f, 0.28f, 0.32f) * (0.3f + day), clouds);
+        RenderSettings.reflectionIntensity = Mathf.Lerp(0.42f, 1f, day);      // Still water keeps the dark it stands in.
         RenderSettings.fogDensity = Mathf.Lerp(0.0027f, 0.0085f, clouds);
 
         if (sky != null)

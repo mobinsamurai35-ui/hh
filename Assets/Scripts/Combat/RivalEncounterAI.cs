@@ -43,7 +43,7 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
     private const float TruceFloor = 0.35f;
 
     private static readonly Color Orange = new Color(1f, 0.45f, 0.05f);
-    private static readonly Color Cyan = new Color(0.1f, 0.85f, 1f);
+    private static readonly Color Cyan = new Color(0.86f, 0.30f, 0.14f);
 
     private static readonly string[] Banter =
     {
@@ -335,7 +335,7 @@ public sealed class RivalEncounterAI : MonoBehaviour, IDamageable, IParryable, I
                 {
                     useCannon = distance > 7f || UnityEngine.Random.value < 0.35f;
                     SetMove(Move.Windup);
-                    Color cue = useCannon ? Color.red : new Color(1f, 0.8f, 0.15f);
+                    Color cue = useCannon ? new Color(0.95f, 0.30f, 0.08f) : new Color(1f, 0.8f, 0.15f);
                     telegraph = CombatVfx.CreateOrb(transform, Vector3.up * 2.6f, 0.45f, cue);
                 }
 

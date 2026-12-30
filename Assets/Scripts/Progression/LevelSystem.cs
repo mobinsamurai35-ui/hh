@@ -3,6 +3,28 @@ using UnityEngine;
 
 public enum HeroSkill { Hp, En, Dmg, Agi, Ult }
 
+/// <summary>
+/// Magic is the fifth skill, and all of Kian's bargain with the beings hangs on it: first one of them comes when he calls,
+/// then two, then three; late in the story he can become one himself while the others still stand beside him.
+/// </summary>
+public static class Magic
+{
+    public const int SecondBeing = 3, ThirdBeing = 6, Become = 8, Awaken = 10;
+
+    public static int Rank => LevelSystem.Instance != null ? LevelSystem.Instance.GetRank(HeroSkill.Ult) : 0;
+    public static int Beings => Rank >= ThirdBeing ? 3 : Rank >= SecondBeing ? 2 : 1;
+    public static bool CanBecome => Rank >= Become;
+    public static bool CanAwaken => Rank >= Awaken;
+
+    /// <summary>What he can do now, and what the next step brings.</summary>
+    public static string Describe()
+    {
+        string now = CanBecome ? "Three beside you, and you can become one" : Beings == 1 ? "One being fights beside you" : (Beings == 2 ? "Two" : "Three") + " beings fight beside you";
+        string next = Rank < SecondBeing ? "   Rank 3: two" : Rank < ThirdBeing ? "   Rank 6: three" : Rank < Become ? "   Rank 8: become one" : Rank < Awaken ? "   Rank 10: awaken it" : string.Empty;
+        return now + next;
+    }
+}
+
 [Serializable]
 public sealed class LevelData
 {
@@ -32,6 +54,10 @@ public sealed class LevelSystem : MonoBehaviour
     private static readonly int[] RankLevels = { 1, 3, 6, 10, 15, 22 };
 
     private LevelData data = new LevelData();
+    private static LevelSystem instance;
+
+    public static LevelSystem Instance => instance != null ? instance : (instance = FindAnyObjectByType<LevelSystem>());
+
     private ActionPlayerController player;
     private GuestManager forms;
     private GuestAbilityController abilities;

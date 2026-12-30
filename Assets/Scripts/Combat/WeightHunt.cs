@@ -136,7 +136,7 @@ public sealed class WeightHunt : MonoBehaviour
         return new EnemyProfile
         {
             Id = from.Id, DisplayName = rank == 0 ? "Court Hunter" : rank == 1 ? "Elite Hunter" : "Apex Hunter",
-            Color = Color.Lerp(from.Color, new Color(1f, 0.15f, 0.2f), 0.5f),
+            Color = Color.Lerp(from.Color, new Color(0.95f, 0.40f, 0.12f), 0.5f),
             Height = from.Height * 1.1f, Radius = from.Radius * 1.1f, Health = from.Health * tough, Poise = from.Poise * 1.4f,
             Speed = from.Speed * (rank == 2 ? 1.35f : 1.2f), TurnRate = from.TurnRate * 1.1f, Reach = from.Reach * 1.05f,
             HeavyChance = from.HeavyChance, MaxCombo = from.MaxCombo + 1, LightWindup = from.LightWindup * 0.9f,
@@ -160,7 +160,7 @@ public sealed class WeightHunt : MonoBehaviour
         {
             Vector3 spot = middle + Quaternion.Euler(0f, i * 120f, 0f) * Vector3.forward * 2.2f + Vector3.up * 0.1f;
             hunters.Add(EnemyRoster.Spawn(Profile(party[i], level != null ? level.Level : 1), spot));
-            CombatVfx.Ripple(spot, 0.3f, 3f, Color.red, 0.7f);
+            CombatVfx.Ripple(spot, 0.3f, 3f, new Color(0.95f, 0.40f, 0.12f), 0.7f);
         }
 
         Announced?.Invoke("THEY FOUND YOU");

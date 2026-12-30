@@ -270,7 +270,7 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
             case NpcRole.Ilse: return new Color(0.08f, 0.08f, 0.08f);
             case NpcRole.Adaeze: return new Color(0.75f, 0.15f, 0.1f);
             case NpcRole.Mina: return new Color(0.9f, 0.4f, 0.55f);
-            case NpcRole.Wick: return new Color(0.1f, 0.9f, 0.3f);
+            case NpcRole.Wick: return new Color(1f, 0.62f, 0.26f);
             case NpcRole.Yun: return new Color(0.5f, 0.35f, 0.2f);
             case NpcRole.Cashier: return new Color(0.1f, 0.7f, 0.65f);
             default: return new Color(0.9f, 0.7f, 0.1f);

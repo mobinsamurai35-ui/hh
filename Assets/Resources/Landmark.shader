@@ -122,6 +122,8 @@ Shader "Lamplit/Landmark"
                 float up = saturate((i.world.y - _Fade.x) / _Fade.y);
                 float bank = stoneFbm(float3(i.world.x * 0.006 + _Time.y * 0.010, i.world.y * 0.022, i.world.z * 0.006));   // Mist lies in banks.
                 float haze = saturate(lerp(0.70, _Fade.z, up * up * (3.0 - 2.0 * up)) + (bank - 0.5) * 0.75 * (1.0 - up));
+                float away = distance(i.world, _WorldSpaceCameraPos);
+                haze *= lerp(0.06, 1.0, smoothstep(20.0, 420.0, away));   // Standing on it, he sees the stone itself.
                 color = lerp(color, _Haze.rgb, haze);
                 float spill = i.color.a < 0.4 ? 0.55 + 0.9 * stoneNoise(at * 0.5) : 0.72 + 0.56 * stoneNoise(at * 0.35 + 5.0);   // No two lights the same.
                 color += _Glow.rgb * i.color.a * spill * (1.0 - 0.5 * blocks.y) * (1.0 - 0.8 * haze);

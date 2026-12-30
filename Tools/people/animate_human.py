@@ -46,9 +46,24 @@ def swap(p):
     return q
 
 
+class Smooth:
+    """A key curve whose speed has no corners either. The bell is about 14 ms wide, so a blow keeps its snap."""
+
+    def __init__(self, times, values, seconds):
+        x = np.linspace(0, 1, 601)
+        y = PchipInterpolator(times, values)(x)
+        wide = max(1, round(.014 / seconds * 600))
+        bell = np.exp(-.5 * (np.arange(-3 * wide, 3 * wide + 1) / wide) ** 2)
+        padded = np.concatenate([2 * y[0] - y[3 * wide:0:-1], y, 2 * y[-1] - y[-2:-3 * wide - 2:-1]])
+        self.y = np.convolve(padded, bell / bell.sum(), "valid")
+
+    def __call__(self, t):
+        return np.interp(t * 600, np.arange(601), self.y)
+
+
 def keyed(seconds, *keys):
     times = [k[0] for k in keys]
-    curves = {n: PchipInterpolator(times, [k[1][n] for k in keys]) for n in READY}
+    curves = {n: Smooth(times, [k[1][n] for k in keys], seconds) for n in READY}
 
     def at(t):
         return {n: float(c(min(max(t + (LAG.get(n[0], 0) if len(n) == 2 and n[0] in "psch" else 0), 0), 1))) for n, c in curves.items()}
@@ -121,7 +136,7 @@ def blow_of(seconds, keys, travel, left, right):
     """A blow that walks. travel: (time, metres forward). Feet: (time, x outwards, metres forward on the ground, turn outwards, heel up).
     A foot that is down stays where it is on the ground while the body passes over it."""
     times = [k[0] for k in keys]
-    curves = {n: PchipInterpolator(times, [k[1][n] for k in keys]) for n in READY}
+    curves = {n: Smooth(times, [k[1][n] for k in keys], seconds) for n in READY}
     way = PchipInterpolator([k[0] for k in travel], [k[1] for k in travel])
 
     def foot(steps, t):
@@ -311,6 +326,9 @@ def cower(t):
     return pose(pz=-.34 - .004 * wave(t, 6), pp=24, sp=20, cp=24, hp=14, lfy=-.12, rfy=.16, rfp=40, lx=-.10, ly=-.34, lz=.26, rx=-.10, ry=-.34, rz=.26, le=1.0, re=1.0, lc=-6, rc=-6)
 
 
+import style_moves                                                          # noqa: E402
+KEEPER.update(style_moves.make(sys.modules[__name__]))
+
 SETS = {
     "keeper": KEEPER,
     "husk": husk_set(), "brute": husk_set(1.3, .92, 1.15, .18), "needle": husk_set(.8, .96, .9, .1),
@@ -320,6 +338,9 @@ SETS = {
 
 
 # ---------------------------------------------------------------- Solving
+
+CUTS = Vector((.6, -.3, -.29))                 # The cutting side of the weapons in the rest pose (arm_kian.py).
+
 
 class Human:
     def __init__(self, rig):
@@ -444,6 +465,15 @@ class Human:
                 place, spin, _ = (back @ Matrix.Translation(rest_grip)).decompose()
                 place2, spin2, _ = (hold @ Matrix.Translation(rest_grip)).decompose()
                 back = Matrix.Translation(place.lerp(place2, m)) @ spin.slerp(spin2, m).to_matrix().to_4x4() @ Matrix.Translation(-rest_grip)
+                self.shaft_now = shaft
+                if "cut" in p:                # Roll the weapon in the fist until its edge leads the swing.
+                    e = back.to_3x3() @ CUTS
+                    want = Vector(p["cut"])
+                    want = want - shaft * want.dot(shaft)
+                    e = e - shaft * e.dot(shaft)
+                    if want.length > 1e-4 and e.length > 1e-4:
+                        roll = math.atan2(shaft.dot(e.cross(want)), e.dot(want))
+                        back = about(self.grip, Quaternion(shaft, roll * m).to_matrix().to_4x4()) @ back
             D["Pole"] = back
         return D
 
@@ -519,6 +549,31 @@ class Human:
                 m2 = second.rotation_difference(w2).to_matrix() @ m
                 D[two] = Matrix.Translation(D[one] @ self.tail[one]) @ m2.to_4x4() @ Matrix.Translation(-self.head[two])
 
+    def edge(self, at, loop, steps=360):
+        """Which way the cutting side should face at every moment: where the point is going, or down while it rests."""
+        if loop:
+            return lambda t: {**at(t), **dict(cut=(0, -.35, -1))}
+        grid = np.linspace(0, 1, steps + 1)
+        ways = []
+        for t in grid:
+            self.solve(at(t))
+            ways.append(np.array(self.shaft_now))
+        ways = np.array(ways)
+        speed = np.gradient(ways, grid, axis=0)
+        near = np.exp(-.5 * ((grid[:, None] - grid[None, :]) / .022) ** 2)
+        speed = near @ speed / near.sum(1, keepdims=True)
+        fast = np.linalg.norm(speed, axis=1, keepdims=True)
+        share = np.clip((fast - 1.2) / 5, 0, 1)
+        goal = speed / np.maximum(fast, 1e-6) * share + np.array([0, -.35, -1.]) * (1 - share)
+        # Between a coil and its blow the edge is already where the blow will need it.
+        best, hit = goal[int(.40 * steps)], int(.40 * steps)
+        for i in range(int(.16 * steps), hit):
+            u = (i - .16 * steps) / (hit - .16 * steps)
+            goal[i] = goal[i] * u ** 2 + best * (1 - u ** 2) * min(1, u * 5) + goal[i] * (1 - u ** 2) * (1 - min(1, u * 5))
+        near = np.exp(-.5 * ((grid[:, None] - grid[None, :]) / .018) ** 2)
+        goal = near @ goal / near.sum(1, keepdims=True)
+        return lambda t: {**at(t), **dict(cut=tuple(np.interp(t, grid, goal[:, c]) for c in range(3)))}
+
     def settle(self, at, loop, steps=240, spread=.030):
         """Elbows that swing instead of snapping: the whole clip is read first (see animate_tollwarden.py)."""
         if loop:
@@ -562,6 +617,8 @@ def record(body, clips, only=None):
     for name, (seconds, at, loop) in clips.items():
         if only and name not in only:
             continue
+        if name.startswith(("Edge", "Colossus", "Swift", "Signhand")):
+            at = body.edge(at, loop)
         at = body.settle(at, loop)
         n = round(seconds * FPS)
         action = bpy.data.actions.new(name)
@@ -592,6 +649,17 @@ def record(body, clips, only=None):
         print(f"CLIP {name:8} {seconds:.2f}s {n + 1:3} frames  lowest foot {low * 1000:6.1f} mm  out of reach {body.stretched * 1000:5.1f} mm  seam {seam * 1000:4.1f} mm  fastest {jump * FPS:5.1f} m/s", flush=True)
 
 
+def dressed(name):
+    kind = next((k for k in ("Edge", "Colossus", "Swift", "Signhand", "Brawler") if name.startswith(k)), None)
+    for o in bpy.data.objects:
+        if o.name.startswith("Weapon"):
+            o.hide_render = kind is None or not o.name.startswith("Weapon " + kind)
+        elif o.name.startswith("Worn"):
+            o.hide_render = True
+        elif o.name == "Kian Pole":
+            o.hide_render = kind is not None
+
+
 def show(rig, name, f):
     rig.animation_data.action = bpy.data.actions[name]
     if rig.animation_data.action_suitable_slots:
@@ -607,7 +675,8 @@ def sheet(rig, clips, out, only=None, height=1.0, yaw=35, far=5.6):
         if only and name not in only:
             continue
         n = round(seconds * FPS)
-        marks = (0, .17, .33, .5, .67, .83) if loop else (.06, .28, .37, .425, .52, .75) if name.startswith(("Att", "Hea")) else (.1, .25, .4, .55, .75, 1)
+        dressed(name)
+        marks = (0, .17, .33, .5, .67, .83) if loop else (.06, .28, .37, .425, .52, .75) if name[-1].isdigit() or name.endswith(("Rush", "Heavy")) else (.1, .25, .4, .55, .75, 1)
         row = []
         for i, m in enumerate(marks):
             show(rig, name, round(m * n))
@@ -633,7 +702,7 @@ def export(rig, out, name):
     bpy.ops.object.select_all(action="SELECT")
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(filepath=str(out / f"{name}.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"}, add_leaf_bones=False, bake_anim=True,
-                             bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=.2, bake_anim_step=2,
+                             bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False, bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0, bake_anim_step=1,
                              apply_scale_options="FBX_SCALE_UNITS", axis_forward="-Z", axis_up="Y", path_mode="STRIP", mesh_smooth_type="FACE")
     print("EXPORTED", flush=True)
 

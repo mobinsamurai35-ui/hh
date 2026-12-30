@@ -187,6 +187,8 @@ public sealed class GuestWheelUI : MonoBehaviour
         Fill(next, formManager.GetDialForm(index + 1));
     }
 
+    private static string Hint() => "Click   call it to your side        F   become it" + (Magic.CanBecome ? string.Empty : "  (Magic " + Magic.Become + ")") + "        Scroll   another        Esc   not now";
+
     private void OnDialClosed()
     {
         if (!cursorReleased)
@@ -207,6 +209,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         pop = Mathf.MoveTowards(pop, 1f, delta / 0.18f);
         float eased = 1f - Mathf.Pow(1f - pop, 3f);
 
+        if (open) dialHint.GetComponent<Text>().text = Hint();
         dialHint.SetActive(UISettings.IsVisible(UIElement.ControlHints));
         playlistButton.SetActive(UISettings.IsVisible(UIElement.QuickDock));
         carousel.alpha = fade;
@@ -471,7 +474,7 @@ public sealed class GuestWheelUI : MonoBehaviour
         Text hint = CreateText(strip.transform, new Vector2(0f, -262f), new Vector2(940f, 24f), 18, Muted);
         dialHint = hint.gameObject;
         hint.text =
-            "Scroll / Arrows = Cycle    Click / Enter = Slam!    Esc = Cancel    B = Beings";
+            Hint();
 
         Image button = CreatePanel(strip.transform, new Vector2(450f, 262f), new Vector2(150f, 40f),
             Panel, Edge, out Image border);
@@ -503,7 +506,7 @@ public sealed class GuestWheelUI : MonoBehaviour
 
             card.Forge = UIForge.Window(fill.transform, size);
             card.Drain = CreateText(fill.transform, new Vector2(0f, -186f), new Vector2(290f, 24f), 17, Muted);
-            AddButton(fill, border, () => formManager.ConfirmTransform());
+            AddButton(fill, border, () => formManager.ConfirmCall());
         }
         else
         {
@@ -566,7 +569,9 @@ public sealed class GuestWheelUI : MonoBehaviour
         scroll.movementType = ScrollRect.MovementType.Clamped;
         scroll.scrollSensitivity = 30f;
 
-        UIForge.Window(window.transform, new Vector2(1420f, 600f)).Paint(UIFormStyles.For(null));
+        UIForge frame = UIForge.Window(window.transform, new Vector2(1420f, 600f));
+        frame.Paint(UIFormStyles.For(null));
+        frame.transform.SetAsFirstSibling();
         playlist.SetActive(false);
     }
 

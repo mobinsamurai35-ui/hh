@@ -34,6 +34,7 @@ public interface IHealthBarSource
 [Serializable]
 public sealed class FormSettings
 {
+    [NonSerialized] public string BodyId;   // Which being of the model library this is, for its true size.
     public string DisplayName = "Kian";
     public bool IsAwakened;
     public GameObject Prefab;

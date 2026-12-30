@@ -56,8 +56,9 @@ public sealed partial class FullMenusUI
             bool active = build.Style.Id == id;
 
             Image row = AddRow(158f - i * 73f, 66f);
-            AddText(row.transform, -215f, 14f, 530f, 28f, 22, active ? style.Color : UITheme.White).text = style.Name + "   -   " + build.TitleOf(style);
-            AddText(row.transform, -215f, -15f, 530f, 22f, 16, UITheme.Muted).text = style.Nature;
+            UITheme.Icon(row.transform, id.ToString().ToLowerInvariant(), -466f, 0f, 48f, active ? Color.Lerp(style.Color, UITheme.Brass, 0.3f) : UITheme.Brass);
+            AddText(row.transform, -160f, 14f, 530f, 28f, 22, active ? style.Color : UITheme.White).text = style.Name + "   -   " + build.TitleOf(style);
+            AddText(row.transform, -160f, -15f, 530f, 22f, 16, UITheme.Muted).text = style.Nature;
             AddText(row.transform, 195f, 14f, 270f, 24f, 16, UITheme.White).text = "Mastery " + mastery + " / " + BodySystem.MaxMastery;
             AddText(row.transform, 195f, -15f, 270f, 22f, 15, mastery >= BodySystem.PerkMastery ? style.Color : UITheme.Muted).text =
                 mastery < BodySystem.FinisherMastery ? "Mastery " + BodySystem.FinisherMastery + ": new finisher"
@@ -80,12 +81,14 @@ public sealed partial class FullMenusUI
             GraftSlot slot = (GraftSlot)i;
             GraftInfo set = build.In(slot);
             float y = 160f - i * 62f;
-            UITheme.MakeButton(content, -400f, y, 200f, 50f, slot.ToString(),
+            Button place = UITheme.MakeButton(content, -400f, y, 200f, 50f, string.Empty,
                 bodySlot == slot ? build.Style.Color : UITheme.Muted, () =>
                 {
                     bodySlot = slot;
                     BuildBody(string.Empty);
                 }, 17);
+            UITheme.Icon(place.transform, slot.ToString().ToLowerInvariant(), -72f, 0f, 36f, UITheme.Brass);
+            AddText(place.transform, 28f, 0f, 130f, 28f, 19, UITheme.White).text = slot.ToString();
             AddText(content, -195f, y, 190f, 24f, 15, set != null ? UITheme.White : UITheme.Muted).text =
                 set != null ? set.Name : "empty";
         }

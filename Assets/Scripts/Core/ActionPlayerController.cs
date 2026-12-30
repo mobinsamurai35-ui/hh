@@ -118,6 +118,12 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     public bool IsHeavyMove => attack != null && attack.IsHeavy;
     public int MoveVariant => Mathf.Max(0, comboIndex);
+    /// <summary>True for the blow out of a roll or a sprint, which belongs to no combo.</summary>
+    public bool IsRush => attack != null && comboIndex < 0;
+
+    /// <summary>The one the player moves.</summary>
+    public static ActionPlayerController Current { get; private set; }
+
     public Transform MotionRoot => visualRoot;
     public Color MotionColor { get; set; } = new Color(1f, 0.62f, 0.30f);
 
@@ -267,6 +273,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     private void Awake()
     {
+        Current = this;
         controller = GetComponent<CharacterController>();
         baseHeight = controller.height;
         baseRadius = controller.radius;
@@ -1018,6 +1025,9 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
     // ---------------------------------------------------------------- Forms
 
+    /// <summary>His height as himself.</summary>
+    public float OwnHeight => baseHeight;
+
     /// <summary>Applies a form. Pass null to return to the base form.</summary>
     public void SetForm(FormSettings settings)
     {
@@ -1069,6 +1079,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
         if (hasPrefab)
         {
             formInstance = Instantiate(wear, visualRoot, false);
+            if (settings != null && !string.IsNullOrEmpty(settings.BodyId)) CharacterModelLibrary.Fit(formInstance.transform, settings.BodyId, baseHeight / baseVisualScale.y);
             foreach (Collider childCollider in formInstance.GetComponentsInChildren<Collider>())
             {
                 childCollider.enabled = false;

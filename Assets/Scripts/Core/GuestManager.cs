@@ -10,7 +10,6 @@ public sealed class FormDefinition
     public string id;
     public bool isUnlocked = true;
     public bool isInActiveDial = true;
-    public Color color = new Color(0.3f, 1f, 0.35f);
     public FormSettings settings = new FormSettings();
     public bool hasAwakened;
     public FormSettings awakenedSettings = new FormSettings();
@@ -38,12 +37,12 @@ public sealed class GuestManager : MonoBehaviour
 
     [Header("Energy")]
     [SerializeField] private float maxEnergy = 100f;
-    [SerializeField] private float drainPerSecond = 2.5f;
+    [SerializeField] private float drainPerSecond = 4f;
     [SerializeField] private float awakenedDrainPerSecond = 6f;
     [SerializeField] private float rechargePerSecond = 7f;
-    [SerializeField] private float transformCost = 5f;
+    [SerializeField] private float transformCost = 20f;
     [SerializeField] private float awakenedCost = 10f;
-    [SerializeField] private float minimumToTransform = 10f;
+    [SerializeField] private float minimumToTransform = 30f;
     [SerializeField, Range(0f, 1f)] private float lowEnergyThreshold = 0.22f;
 
     public event Action<FormDefinition, int, int> PreviewChanged;   // (form, index, total)
@@ -59,7 +58,6 @@ public sealed class GuestManager : MonoBehaviour
 
     private bool lowEnergyWarning;
     public event Action<FormDefinition> FormChanged;                // Human slot when reverted.
-    public event Action<Color, float> TransformFlashRequested;
 
     public bool IsDialOpen { get; private set; }
     public bool CapturesInput => IsDialOpen || dialClosedFrame == Time.frameCount;
@@ -130,7 +128,6 @@ public sealed class GuestManager : MonoBehaviour
     private readonly FormDefinition humanSlot = new FormDefinition
     {
         id = "human",
-        color = Color.white,
         settings = new FormSettings { DisplayName = "Kian" }
     };
 
@@ -243,8 +240,11 @@ public sealed class GuestManager : MonoBehaviour
             RevertToHuman();
         }
         else if (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame ||
-                 keys.fKey.wasPressedThisFrame ||
                  (mouse != null && mouse.leftButton.wasPressedThisFrame && !PointerOverUI()))
+        {
+            ConfirmCall();
+        }
+        else if (keys.fKey.wasPressedThisFrame)
         {
             ConfirmTransform();
         }
@@ -323,6 +323,28 @@ public sealed class GuestManager : MonoBehaviour
         DialTicked?.Invoke();
     }
 
+    /// <summary>Why the dial did not do what was asked.</summary>
+    public event Action<string> Refused;
+
+    /// <summary>Share of the light the beings at his side are holding. He cannot use it while they are here.</summary>
+    public float Reserved { get; set; }
+
+    private float Ceiling => maxEnergy * (1f - Mathf.Clamp01(Reserved));
+
+    /// <summary>The first thing the dial does: the chosen being comes to fight beside him.</summary>
+    public bool ConfirmCall()
+    {
+        if (!IsDialOpen) return false;
+
+        FormDefinition choice = dialForms[previewIndex];
+        if (choice == humanSlot) return ConfirmTransform();
+
+        CloseDial();
+        lastChosen = choice;
+        return SummonSystem.Instance != null && SummonSystem.Instance.CallOne(choice.id);
+    }
+
+    /// <summary>The second, much later: he becomes it himself. If it was standing beside him, it steps into him.</summary>
     public bool ConfirmTransform()
     {
         if (!IsDialOpen)
@@ -344,6 +366,12 @@ public sealed class GuestManager : MonoBehaviour
             return false;
         }
 
+        if (!Magic.CanBecome)
+        {
+            Refused?.Invoke("Magic " + Magic.Become + ": become one of them");
+            return false;
+        }
+
         if (energy < minimumToTransform)
         {
             DialTicked?.Invoke();   // Not enough charge: the dial stays open.
@@ -353,6 +381,7 @@ public sealed class GuestManager : MonoBehaviour
         CloseDial();
         energy = Mathf.Max(0f, energy - transformCost);
         lastChosen = choice;
+        if (SummonSystem.Instance != null) SummonSystem.Instance.Take(choice.id);
         Apply(choice, false);
         return true;
     }
@@ -405,7 +434,8 @@ public sealed class GuestManager : MonoBehaviour
         IsAwakened = false;
         player.SetForm(null);
         BeingSoul.Bind(player.VisualRoot, null);
-        TransformFlashRequested?.Invoke(new Color(1f, 0.2f, 0.15f), 0.35f);
+        CombatVfxKit.Embers(player.transform.position + Vector3.up, 0.9f, UIFormStyles.For(null).Bright, 26);   // The being leaves him; only his own lamp is left.
+        player.MotionColor = UIFormStyles.For(null).Bright;
         FormChanged?.Invoke(humanSlot);
         RevertedAudio?.Invoke();
         SetLowEnergyWarning(false);
@@ -425,7 +455,7 @@ public sealed class GuestManager : MonoBehaviour
     public bool ToggleAwakened()
     {
         if (!IsTransformed || !current.hasAwakened || player.IsDead ||
-            (!IsAwakened && MassProgression.Instance != null && !MassProgression.Instance.CanAwaken(current.id)))
+            (!IsAwakened && !Magic.CanAwaken) || (!IsAwakened && MassProgression.Instance != null && !MassProgression.Instance.CanAwaken(current.id)))
         {
             return false;
         }
@@ -456,11 +486,14 @@ public sealed class GuestManager : MonoBehaviour
             if (model != null) settings.Prefab = model.prefab;
         }
 
+        settings.BodyId = definition.id;
+        settings.Scale = CharacterModelLibrary.HeightOf(definition.id, 1.8f) / player.OwnHeight * (awakened ? 1.1f : 1f);
+
         player.SetForm(settings);
         BeingSoul.Bind(player.VisualRoot, definition.id);
         player.MotionColor = UIFormStyles.For(definition.id, awakened).Bright;
         player.GrantInvulnerability(0.8f);
-        TransformFlashRequested?.Invoke(awakened ? Color.cyan : definition.color, 0.45f);
+        CombatVfxKit.Embers(player.transform.position + Vector3.up, 1.3f, player.MotionColor, awakened ? 60 : 38);
         FormChanged?.Invoke(definition);
         FormTransformedAudio?.Invoke(definition.id, awakened);
     }
@@ -469,7 +502,7 @@ public sealed class GuestManager : MonoBehaviour
     {
         if (!IsTransformed)
         {
-            energy = Mathf.Min(maxEnergy, energy + rechargePerSecond * rechargeScale * Time.deltaTime);
+            energy = Mathf.Min(Ceiling, energy + rechargePerSecond * rechargeScale * Time.deltaTime);
             return;
         }
 
@@ -477,7 +510,7 @@ public sealed class GuestManager : MonoBehaviour
             ? awakenedDrainPerSecond * awakenedDrainScale
             : drainPerSecond * drainScale;
         if (MassProgression.Instance != null) drain *= MassProgression.Instance.DrainMultiplier(current.id);
-        energy = Mathf.Max(0f, energy - drain * Time.deltaTime);
+        energy = Mathf.Min(Ceiling, Mathf.Max(0f, energy - drain * Time.deltaTime));
         if (energy <= 0f)
         {
             RevertToHuman();

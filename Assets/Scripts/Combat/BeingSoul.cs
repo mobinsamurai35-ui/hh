@@ -22,6 +22,9 @@ public sealed class BeingSoul : MonoBehaviour
     private MaterialPropertyBlock paint;
     private string id;
     private int shown = -1;
+    private readonly List<Material> owned = new List<Material>();
+    private Light lamp;
+    private float lampPower;
     private float glanceAt;
     private Vector2 glance;
     private Vector2 gaze;
@@ -48,6 +51,7 @@ public sealed class BeingSoul : MonoBehaviour
         awake.Clear();
         eyes.Clear();
         hearts.Clear();
+        ClearLamp();
         paint ??= new MaterialPropertyBlock();
         if (being == null) return;
 
@@ -60,8 +64,50 @@ public sealed class BeingSoul : MonoBehaviour
                 heart.sharedMaterial.HasProperty(Emission)) hearts.Add((heart, heart.sharedMaterial.GetColor(Emission)));
         }
 
+        Kindle();
         Show();
     }
+
+    /// <summary>The one light in the body really shines: on its own dark skin, on the ground, and on whoever stands near.</summary>
+    private void Kindle()
+    {
+        Color color = UIFormStyles.For(id).Bright;
+        foreach (SkinnedMeshRenderer part in GetComponentsInChildren<SkinnedMeshRenderer>())
+        {
+            if (part.sharedMaterial == null || !part.sharedMaterial.name.EndsWith(" Light")) continue;
+
+            Material fire = new Material(part.sharedMaterial) { globalIlluminationFlags = MaterialGlobalIlluminationFlags.None };
+            fire.EnableKeyword("_EMISSION");
+            fire.SetColor(Emission, color * 7f);
+            fire.SetColor("_BaseColor", Color.black);
+            owned.Add(fire);
+            part.sharedMaterial = fire;
+            hearts.Add((part, color * 7f));
+            if (lamp != null) continue;
+
+            float size = Mathf.Max(0.5f, transform.lossyScale.y);
+            lamp = new GameObject("Soul Light").AddComponent<Light>();
+            Transform bone = part.bones.Length > 0 && part.bones[0] != null ? part.bones[0] : part.transform;
+            lamp.transform.SetParent(bone, true);
+            lamp.transform.position = part.bounds.center + transform.forward * 0.22f;
+            lamp.type = LightType.Point;
+            lamp.color = Color.Lerp(color, Color.white, 0.12f);
+            lamp.range = 6.5f * size;
+            lamp.shadows = LightShadows.None;
+            lampPower = 3.4f * size;
+            lamp.intensity = lampPower;
+        }
+    }
+
+    private void ClearLamp()
+    {
+        if (lamp != null) Destroy(lamp.gameObject);
+        lamp = null;
+        foreach (Material material in owned) Destroy(material);
+        owned.Clear();
+    }
+
+    private void OnDestroy() => ClearLamp();
 
     private void Show()
     {
@@ -87,6 +133,7 @@ public sealed class BeingSoul : MonoBehaviour
         if (id == null) return;
 
         Show();
+        if (lamp != null) lamp.intensity = lampPower * (0.82f + 0.16f * Mathf.PerlinNoise(Time.time * 3.3f, 1f) + 0.10f * Mathf.PerlinNoise(2f, Time.time * 0.9f));
         if (shown < AwakeRank || eyes.Count == 0) return;
 
         // Mostly it looks at whoever is watching. Now and then its eyes slip away for a moment, as eyes do.

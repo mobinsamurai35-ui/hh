@@ -270,6 +270,19 @@ public static class UITheme
         return body;
     }
 
+    /// <summary>A sign cut from bronze. Nothing is drawn when there is no such sign.</summary>
+    public static Image Icon(Transform parent, string id, float x, float y, float size, Color tint)
+    {
+        Sprite sprite = UIIcons.Get(id);
+        if (sprite == null) return null;
+
+        Image icon = Box(parent, sprite, tint);
+        At(icon, x, y, size, size);
+        return icon;
+    }
+
+    public static readonly Color Brass = new Color32(0xe2, 0xbf, 0x86, 0xff);
+
     public static Text Label(Transform parent, string value, int size, Color color,
         TextAnchor alignment = TextAnchor.MiddleCenter, float tracking = 0f)
     {
@@ -333,21 +346,22 @@ public static class UITheme
         return Clickable(face, edge, onClick);
     }
 
-    public static void MakeSwitch(Transform parent, float x, float y, bool value, Action<bool> onChanged)
+    /// <summary>A setting is a small lamp: lit when it is on, cold when it is off. A click lights it or puts it out.</summary>
+    public static UISwitch MakeSwitch(Transform parent, float x, float y, bool value, Action<bool> onChanged)
     {
-        Image track = Box(parent, null, value ? UISwitch.OnBack : UISwitch.OffBack);
-        At(track, x, y, 54f, 16f);
-        Image rim = Box(track.transform, Frame, Metal);
-        Stretch(rim, -1f);
-        Image knob = Box(track.transform, Diamond, value ? Gold : Metal);
-        At(knob, 0f, 0f, 27f, 27f);
+        Image touch = Box(parent, null, Color.clear);
+        At(touch, x, y, 60f, 38f);
+        Image glow = UIArt.Light(touch.transform, UIArt.Glow, Color.clear);
+        At(glow, 0f, -4f, 40f, 40f);
+        Image iron = Icon(touch.transform, "lampcase", 0f, 0f, 36f, Metal);
+        Image flame = Icon(touch.transform, "lampflame", 0f, 0f, 36f, Color.clear);
 
-        UISwitch toggle = track.gameObject.AddComponent<UISwitch>();
-        toggle.Bind(track, knob, rim, value);
+        UISwitch lamp = touch.gameObject.AddComponent<UISwitch>();
+        lamp.Bind(iron, flame, glow, value);
 
         bool state = value;
-        track.raycastTarget = true;
-        Button button = track.gameObject.AddComponent<Button>();
+        touch.raycastTarget = true;
+        Button button = touch.gameObject.AddComponent<Button>();
         button.transition = Selectable.Transition.None;
         button.navigation = new Navigation { mode = Navigation.Mode.None };
         button.onClick.AddListener(() =>
@@ -355,9 +369,10 @@ public static class UITheme
             // Keeps Space and Enter from flipping the last clicked switch.
             if (EventSystem.current != null) EventSystem.current.SetSelectedGameObject(null);
             state = !state;
-            toggle.Set(state);
+            lamp.Set(state);
             onChanged(state);
         });
+        return lamp;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

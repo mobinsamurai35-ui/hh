@@ -11,7 +11,7 @@ public enum ForgeElement { Flame, Silk, Coral, Paper, Slag, Ice, Pull, Night, La
 /// </summary>
 public sealed class UIForge : MonoBehaviour
 {
-    private const float ChangeSeconds = 0.9f;
+    private const float ChangeSeconds = 1.6f;
     private const float Overhang = 110f;       // Room for flames and icicles around a bar or window.
 
     private static readonly int ShapeId = Shader.PropertyToID("_Shape");
@@ -38,6 +38,7 @@ public sealed class UIForge : MonoBehaviour
     private Vector3 shown = Vector3.one;
     private Vector3 trail = Vector3.one;
     private bool painted;
+    private float shownAt = -1f;
 
     public RectTransform Root => (RectTransform)transform;
 
@@ -100,6 +101,8 @@ public sealed class UIForge : MonoBehaviour
         return forge;
     }
 
+    private void OnEnable() => shownAt = Time.unscaledTime;
+
     private void OnDestroy() => Destroy(material);
 
     /// <summary>Takes on the look of a being. An awakened one grows further out of the metal.</summary>
@@ -114,7 +117,7 @@ public sealed class UIForge : MonoBehaviour
         Colour(After, next);
         from = painted ? to : next.Element;
         to = next.Element;
-        change = painted ? 0f : 1f;
+        change = painted && isActiveAndEnabled && Time.unscaledTime - shownAt > 0.2f ? 0f : 1f;   // It burns over in front of you, not while a window opens.
         style = next;
         painted = true;
     }
@@ -166,7 +169,7 @@ public sealed class UIForge : MonoBehaviour
 
         material.SetVector(FillId, new Vector4(shown.x, shown.y, shown.z, hit));
         material.SetVector(TrailId, trail);
-        material.SetVector(BeingId, new Vector4((float)from, (float)to, change, power));
+        material.SetVector(BeingId, new Vector4((float)from, (float)to, Mathf.SmoothStep(0f, 1f, change), power));
         material.SetFloat(ClockId, Mathf.Repeat(Time.unscaledTime, 3600f));   // Small numbers keep the noise fine.
     }
 }

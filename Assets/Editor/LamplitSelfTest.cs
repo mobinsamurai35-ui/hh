@@ -164,6 +164,9 @@ public static class LamplitSelfTest
         Vector3 ahead = player.VisualRoot.forward;
         if (Wants("hero")) yield return Hero(at, ahead);
         if (Wants("enemies")) yield return Enemies(at, ahead);
+        if (Wants("styles")) yield return Styles(at, ahead);
+        if (Wants("bodies")) yield return Bodies(at, ahead);
+        if (Wants("way")) yield return Way();
         if (Wants("citizens")) yield return Citizens(at);
         if (Wants("places")) yield return Places();
         if (Wants("hours")) yield return Hours();
@@ -214,6 +217,85 @@ public static class LamplitSelfTest
         Free(false);
     }
 
+    /// <summary>Each way of fighting: how the weapon is worn, how it is held, and its whole combo.</summary>
+    private static IEnumerator Styles(Vector3 at, Vector3 ahead)
+    {
+        CityClock.SetHour(16.4f);
+        foreach (StyleId style in new[] { StyleId.Edge, StyleId.Colossus, StyleId.Swift, StyleId.Signhand, StyleId.Brawler, StyleId.Choir })
+        {
+            BodySystem.Instance.SetStyle(style);
+            BodySystem.Instance.Practise(4000);
+            player.Respawn(at + Vector3.up * 0.1f, Quaternion.LookRotation(ahead));
+            player.GrantInvulnerability(9999f);
+            yield return 6.5f;               // Long enough to put the weapon away.
+            Free(true);
+            Vector3 side = Vector3.Cross(Vector3.up, ahead);
+            Vector3 here = player.transform.position;
+            Look(here - ahead * 2.6f + side * 1.4f + Vector3.up * 1.6f, here + Vector3.up * 1.05f);
+            yield return 0.3f;
+            yield return Shot("worn_" + style);
+            GameObject dummy = EnemyRoster.Spawn(EnemyRoster.Find("latch_raider").Scaled(60f), here + ahead * 3.4f);
+            Vector3 middle = here + ahead * 1.9f;
+            Look(middle + side * 5.4f + Vector3.up * 1.5f, middle + Vector3.up * 0.95f);
+            yield return 0.2f;
+            yield return Strip("style_" + style, style == StyleId.Colossus ? 30 : 20, frame => Click(frame % 4 < 2));
+            Click(false);
+            Object.Destroy(dummy);
+            yield return 1.2f;
+            Free(false);
+        }
+    }
+
+    /// <summary>All eight beings in a row, in four moments, and then each from near.</summary>
+    private static IEnumerator Bodies(Vector3 at, Vector3 ahead)
+    {
+        Free(true);
+        Vector3 across = Vector3.Cross(Vector3.up, ahead).normalized;
+        Vector3 middle = at + ahead * 10f;
+        List<Animator> row = new List<Animator>();
+        List<GameObject> holders = new List<GameObject>();
+        for (int i = 0; i < MassProgression.Beings.Count(); i++)
+        {
+            string id = MassProgression.Beings.ElementAt(i).Id;
+            GameObject holder = new GameObject("Row " + id);
+            holder.transform.SetPositionAndRotation(middle + across * ((i - 3.5f) * 2.5f), Quaternion.LookRotation(-ahead + across * 0.55f));
+            holders.Add(holder);
+            bool there = CharacterModelLibrary.Dress(holder.transform, id, CharacterModelLibrary.HeightOf(id, 2f)) != null;
+            BeingSoul.Bind(holder.transform, id);
+            report.AppendLine("being " + id + (there ? " has its body" : " has NO BODY") + ", triangles " +
+                              holder.GetComponentsInChildren<SkinnedMeshRenderer>().Sum(r => (int)(r.sharedMesh.triangles.Length / 3)));
+            Animator body = holder.GetComponentInChildren<Animator>();
+            if (body != null) row.Add(body);
+        }
+
+        foreach ((string state, float moment) in new[] { ("Idle", 0f), ("Run", 0.3f), ("Attack1", 0.3f), ("Attack1", 0.43f), ("Heavy", 0.3f), ("Heavy", 0.43f), ("Death", 1f) })
+        {
+            foreach (Animator body in row)
+            {
+                body.Play(state, 0, Mathf.Min(moment, 0.999f));
+                body.speed = 0f;
+            }
+
+            Look(middle - ahead * 12f + Vector3.up * 2.4f, middle + Vector3.up * 1.5f);
+            yield return 0.2f;
+            yield return Shot("row_" + state + "_" + moment.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        foreach (Animator body in row) body.Play("Idle", 0, 0f);
+        yield return 0.2f;
+        foreach (GameObject holder in holders)
+        {
+            Vector3 there = holder.transform.position;
+            float tall = CharacterModelLibrary.HeightOf(holder.name.Substring(4), 2f);
+            foreach (GameObject other in holders) other.SetActive(other == holder);
+            Look(there + holder.transform.forward * (tall * 1.35f) + Vector3.up * (tall * 0.6f), there + Vector3.up * (tall * 0.55f));
+            yield return Shot("near_" + holder.name.Substring(4));
+        }
+
+        foreach (GameObject holder in holders) Object.Destroy(holder);
+        Free(false);
+    }
+
     private static IEnumerator Citizens(Vector3 at)
     {
         Free(true);
@@ -227,6 +309,37 @@ public static class LamplitSelfTest
             yield return Shot("citizen_" + ++shot);
         }
 
+        Free(false);
+    }
+
+    /// <summary>From the last street to the top of the first stair of the palace, on foot.</summary>
+    private static IEnumerator Way()
+    {
+        (string name, Vector3 spot)[] stops =
+        {
+            ("street", new Vector3(0f, 0.3f, 300f)), ("square", new Vector3(1.5f, 0.4f, 368f)), ("bridge", new Vector3(-2f, 0.4f, 404f)), ("gate", new Vector3(0f, 0.4f, 434f)),
+            ("court", new Vector3(-13f, 0.4f, 452f)), ("stair", new Vector3(4f, 2.2f, 556f)), ("flight", new Vector3(4f, 22f, 577f))
+        };
+        foreach ((string name, Vector3 spot) in stops)
+        {
+            player.Respawn(spot, Quaternion.identity);
+            player.GrantInvulnerability(9999f);
+            yield return 2f;
+            Vector3 here = player.transform.position;
+            report.AppendLine("way " + name + " asked " + spot.ToString("0.0") + " stands " + here.ToString("0.0"));
+            yield return Rate(name);
+            yield return Shot("way_" + name);
+        }
+
+        // On the steps, from the side: both feet must be on stone.
+        Free(true);
+        Vector3 hero = player.transform.position;
+        Look(hero + new Vector3(3.2f, 0.6f, -0.4f), hero + Vector3.up * 0.75f);
+        yield return 0.3f;
+        yield return Shot("way_feet");
+        Look(new Vector3(-170f, 95f, 330f), new Vector3(10f, 22f, 520f));
+        yield return 0.6f;
+        yield return Shot("way_air");
         Free(false);
     }
 
@@ -274,10 +387,41 @@ public static class LamplitSelfTest
             guests.SetFormInActiveDial(form.id, true);
         }
 
+        // The frame burning over from one being to another, picture by picture.
+        yield return Tap(Key.K);
+        yield return 0.8f;
+        foreach (UIForge forge in Object.FindObjectsByType<UIForge>()) forge.Paint(UIFormStyles.For("oldnight"));
+        for (int i = 0; i < 12; i++)
+        {
+            ScreenCapture.CaptureScreenshot(Path.Combine(Folder, "burn_" + i.ToString("00") + ".png"));
+            yield return 0.15f;
+        }
+
+        yield return Tap(Key.K);
+        yield return 0.5f;
         guests.OpenDial();
         yield return 0.6f;
         yield return Shot("dial");
         guests.CancelDial();
+
+        // Magic grows: one at his side, then three, then he is one of them himself.
+        LevelSystem level = LevelSystem.Instance;
+        level.AddXp(400000);
+        report.AppendLine("magic " + Magic.Rank + " beings " + Magic.Beings);
+        guests.AddEnergy(999f);
+        SummonSystem.Instance.CallOne("flicker");
+        yield return 1.5f;
+        yield return Shot("called_1");
+        while (Magic.Rank < Magic.Become && level.TrySpendSkillPoint(HeroSkill.Ult)) { }
+        foreach (BeingInfo being in MassProgression.Beings) MassProgression.Instance.GrantForTest(being.Id);
+        report.AppendLine("magic " + Magic.Rank + " beings " + Magic.Beings + " become " + Magic.CanBecome);
+        guests.AddEnergy(999f);
+        SummonSystem.Instance.CallOne("tollwarden");
+        guests.AddEnergy(999f);
+        SummonSystem.Instance.CallOne("reefbound");
+        yield return 1.5f;
+        report.AppendLine("present " + SummonSystem.Instance.Present + " light held " + guests.Reserved.ToString("0.00"));
+        yield return Shot("called_3");
         foreach (string id in new[] { "flicker", "stillheron", "reefbound", "oldnight", "tollwarden" })
         {
             guests.RevertToHuman();

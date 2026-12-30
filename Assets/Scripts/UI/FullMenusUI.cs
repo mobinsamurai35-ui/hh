@@ -38,6 +38,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private GameObject dialog;
     private RectTransform content;
     private bool rebuilt;
+    private int rows;
     private UIForge windowForge;
     private UIForge dialogForge;
     private CanvasGroup windowGroup;
@@ -364,6 +365,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     private void Prepare(string heading, Color accent, string footnote)
     {
         UITheme.Clear(content);
+        rows = 0;
         title.text = UITheme.Calm(heading);
         title.color = Color.Lerp(CurrentLook().Accent, UITheme.White, 0.15f);
         windowForge.Paint(CurrentLook());
@@ -414,8 +416,9 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         Prepare("SKILLS", UITheme.Lime,
             level.RankName + "     LEVEL " + level.Level + "     SKILL POINTS  " + level.SkillPoints);
-        string[] names = { "Vitality", "Charge", "Power", "Agility", "Awakened mastery" };
-        string[] effects = { "+10 health", "+10 energy", "+5% damage", "+3% speed", "Stronger awakened beings" };
+        string[] names = { "Vitality", "Charge", "Power", "Agility", "Magic" };
+        string[] signs = { "vitality", "charge", "power", "agility", "awakened" };
+        string[] effects = { "+10 health", "+10 energy", "+5% damage", "+3% speed", Magic.Describe() };
 
         for (int i = 0; i < names.Length; i++)
         {
@@ -423,9 +426,10 @@ public sealed partial class FullMenusUI : MonoBehaviour
             int rank = level.GetRank(skill);
 
             Image row = AddRow(190f - i * 84f, 72f);
-            AddText(row.transform, -250f, 13f, 420f, 30f, 23, UITheme.White).text = names[i];
-            AddText(row.transform, -250f, -17f, 420f, 24f, 16, UITheme.Muted).text = effects[i];
-            AddPips(row.transform, 170f, rank, LevelSystem.MaxSkillRank, CurrentLook().Bright);
+            UITheme.Icon(row.transform, signs[i], -462f, 0f, 54f, UITheme.Brass);
+            AddText(row.transform, -195f, 13f, 460f, 30f, 24, UITheme.White).text = names[i];
+            AddText(row.transform, -195f, -17f, 460f, 24f, 16, UITheme.Muted).text = effects[i];
+            AddPips(row.transform, 215f, rank, LevelSystem.MaxSkillRank, CurrentLook().Bright);
 
             Button upgrade = UITheme.MakeButton(row.transform, 425f, 0f, 70f, 46f, "+", UITheme.Lime, () =>
             {
@@ -467,12 +471,12 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         Prepare("INTERFACE", UITheme.Lime, "F1 closes this.    F2 hides the whole HUD.    Choices are saved.");
 
-        int rows = (UISettings.Count + 1) / 2;
+        int half = (UISettings.Count + 1) / 2;
         for (int i = 0; i < UISettings.Count; i++)
         {
             UIElement element = (UIElement)i;
-            float x = i < rows ? -255f : 255f;
-            AddSetting(x, 220f - i % rows * 44f, UISettings.Label(element), UISettings.IsEnabled(element), value =>
+            float x = i < half ? -255f : 255f;
+            AddSetting(x, 220f - i % half * 44f, UISettings.Label(element), UISettings.IsEnabled(element), value =>
             {
                 UISettings.Set(element, value);
                 PlayerPrefs.Save();
@@ -502,10 +506,11 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
     private void AddSetting(float x, float y, string label, bool value, Action<bool> onChanged)
     {
-        Image row = Surface(content);
+        Image row = UITheme.Box(content, null, Color.clear);
         UITheme.At(row, x, y, 490f, 39f);
-        AddText(row.transform, -55f, 0f, 340f, 28f, 19, UITheme.White).text = label;
-        UITheme.MakeSwitch(row.transform, 200f, 0f, value, onChanged);
+        var words = AddText(row.transform, -55f, 0f, 340f, 28f, 19, UITheme.White);
+        words.text = label;
+        UITheme.MakeSwitch(row.transform, 200f, 0f, value, onChanged).Reads(words);
     }
 
     // ---------------------------------------------------------------- Map
@@ -534,22 +539,25 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
         (string Name, Vector3 Place)[] places =
         {
-            ("South Gate", new Vector3(0f, 0.2f, -56f)), ("Cloud Cup", new Vector3(8.5f, 0.3f, -37f)),
-            ("Third Rail Diner", new Vector3(-9f, 0.3f, -20f)), ("Observatory Annex", new Vector3(8.5f, 0.3f, -12f)),
-            ("Arcade", new Vector3(9f, 0.3f, 26f)), ("Yun's Tea Cart", new Vector3(-9f, 0.3f, 34f)),
-            ("Civic Square", CityMap.CivicSquare + Vector3.back * 26f),
-            ("Lantern Park", CityMap.ParkGreen + Vector3.back * 25f),
-            ("Old Town", CityMap.OldTownCourt + Vector3.right * 25f),
-            ("Beacon Docks", CityMap.HarborYard + Vector3.left * 25f),
-            ("Foundry Works", CityMap.BreachYard + Vector3.right * 27f),
-            ("West Heights", new Vector3(-289.5f + 11f, 0.3f, 40f))
+            ("South Gate|gate", new Vector3(0f, 0.2f, -56f)), ("Cloud Cup|cup", new Vector3(8.5f, 0.3f, -37f)),
+            ("Third Rail Diner|food", new Vector3(-9f, 0.3f, -20f)), ("Observatory Annex|observatory", new Vector3(8.5f, 0.3f, -12f)),
+            ("Arcade|arcade", new Vector3(9f, 0.3f, 26f)), ("Yun's Tea Cart|cup", new Vector3(-9f, 0.3f, 34f)),
+            ("Civic Square|square", CityMap.CivicSquare + Vector3.back * 26f),
+            ("Lantern Park|tree", CityMap.ParkGreen + Vector3.back * 25f),
+            ("Old Town|house", CityMap.OldTownCourt + Vector3.right * 25f),
+            ("Beacon Docks|anchor", CityMap.HarborYard + Vector3.left * 25f),
+            ("Foundry Works|works", CityMap.BreachYard + Vector3.right * 27f),
+            ("West Heights|villa", new Vector3(-289.5f + 11f, 0.3f, 40f))
         };
         for (int i = 0; i < places.Length; i++)
         {
-            string label = places[i].Name;
+            string[] entry = places[i].Name.Split('|');
+            string label = entry[0];
             Vector3 position = places[i].Place;
-            UITheme.MakeButton(content, i % 2 == 0 ? 142f : 396f, 208f - i / 2 * 62f, 244f, 50f,
-                label, UITheme.Metal, () => FastTravel(label, position), 19);
+            Button go = UITheme.MakeButton(content, i % 2 == 0 ? 142f : 396f, 208f - i / 2 * 62f, 244f, 50f,
+                string.Empty, UITheme.Metal, () => FastTravel(label, position), 19);
+            UITheme.Icon(go.transform, entry[1], -98f, 0f, 32f, UITheme.Brass);
+            AddText(go.transform, 22f, 0f, 188f, 30f, 19, UITheme.White).text = label;
 
             Vector2 spot = ToMap(position);
             UITheme.At(UITheme.Box(content, UITheme.Diamond, UITheme.Lime), spot.x, spot.y, 24f, 24f);
@@ -721,6 +729,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         dock = UITheme.Group(root, "Dock").gameObject;
         string[] keys = { "P", "K", "J", "M", "B", "F1" };
+        string[] pages = { "body", "skills", "bonds", "map", "beings", "settings" };
         string[] labels = { "BODY", "SKILLS", "BONDS", "MAP", "BEINGS", "UI" };
         Action[] actions = { OpenBody, OpenSkills, OpenRelationships, OpenMap, OpenRoster, OpenSettings };
 
@@ -735,9 +744,10 @@ public sealed partial class FullMenusUI : MonoBehaviour
 
             Image edge = UITheme.Box(face.transform, UITheme.Frame, UITheme.Metal);
             UITheme.Stretch(edge);
-            UITheme.At(UITheme.Label(face.transform, keys[i], 24, UITheme.White), 0f, 8f, 60f, 28f);
+            UITheme.Icon(face.transform, pages[i], 0f, 9f, 40f, UITheme.Brass);
+            UITheme.At(UITheme.Label(face.transform, keys[i], 13, UITheme.Muted), 23f, 24f, 24f, 16f);
             UITheme.At(UITheme.Label(face.transform, labels[i], 13, UITheme.Muted),
-                0f, -18f, 60f, 16f);
+                0f, -22f, 60f, 16f);
             UITheme.Clickable(face, edge, actions[i]);
         }
 
@@ -762,15 +772,16 @@ public sealed partial class FullMenusUI : MonoBehaviour
         windowGroup = window.AddComponent<CanvasGroup>();
 
         title = UITheme.Label(window.transform, string.Empty, 40, UITheme.White, TextAnchor.MiddleLeft);
-        UITheme.At(title, -80f, 290f, 900f, 48f);
+        UITheme.At(title, -60f, 288f, 900f, 48f);
         UITheme.At(UITheme.Box(window.transform, null, UITheme.Line), 0f, 254f, 1040f, 1f);
         UITheme.At(UITheme.Box(window.transform, null, UITheme.Line), 0f, -270f, 1040f, 1f);
         footer = UITheme.Label(window.transform, string.Empty, 18, UITheme.Muted, TextAnchor.MiddleLeft);
-        UITheme.At(footer, 0f, -305f, 1040f, 30f);
+        UITheme.At(footer, 0f, -299f, 1000f, 30f);
 
         content = UITheme.Group(window.transform, "Content");
         UITheme.MakeButton(window.transform, 480f, 295f, 84f, 40f, "ESC", UITheme.Muted, Close, 15);
         windowForge = UIForge.Window(window.transform, new Vector2(1100f, 680f));
+        windowForge.transform.SetAsFirstSibling();           // What grows from the frame goes behind the words, never over them.
     }
 
     private void BuildDialog(Transform root)
@@ -791,6 +802,7 @@ public sealed partial class FullMenusUI : MonoBehaviour
             TextAnchor.MiddleRight, 2f);
         UITheme.At(continueHint, 0f, -76f, 1040f, 24f);
         dialogForge = UIForge.Window(dialog.transform, new Vector2(1100f, 200f));
+        dialogForge.transform.SetAsFirstSibling();
     }
 
     private void BuildAnnouncements(Transform root)
@@ -820,7 +832,8 @@ public sealed partial class FullMenusUI : MonoBehaviour
     {
         Image row = UITheme.Box(content, null, Color.clear);
         UITheme.At(row, 0f, y, 1000f, height);
-        UITheme.Pin(UITheme.Box(row.transform, null, UITheme.Line), new Vector2(0.5f, 1f), new Vector2(0f, 4f), new Vector2(1000f, 1f));
+        // Only between rows: the line under the title already closes the top.
+        if (rows++ > 0) UITheme.Pin(UITheme.Box(row.transform, null, UITheme.Line), new Vector2(0.5f, 1f), new Vector2(0f, 4f), new Vector2(1000f, 1f));
         return row;
     }
 

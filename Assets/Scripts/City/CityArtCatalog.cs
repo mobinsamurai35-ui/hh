@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Editor-generated catalog that points at the URP materials, model prefabs and HDRI skies
-/// created by Ben10ArtPipeline. Lives in Resources so the runtime builder can load it with Resources.Load.
+/// written by the art menu. Lives in Resources so the runtime builder can load it with Resources.Load.
 /// </summary>
 public sealed class CityArtCatalog : ScriptableObject
 {
