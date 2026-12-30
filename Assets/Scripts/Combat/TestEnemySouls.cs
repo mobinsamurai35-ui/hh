@@ -105,6 +105,8 @@ public sealed class TestEnemySouls : MonoBehaviour, IDamageable, IParryable, IHe
         }
     }
 
+    /// <summary>It has seen him and is on its way.</summary>
+    public bool IsHunting => state != EnemyState.Idle && state != EnemyState.Dead;
     public bool IsHeavyMove => attack != null && attack.isHeavy;
     public int MoveVariant => swing;
     public Transform MotionRoot => visualHolder;

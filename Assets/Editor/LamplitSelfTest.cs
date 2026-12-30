@@ -164,6 +164,7 @@ public static class LamplitSelfTest
         Vector3 ahead = player.VisualRoot.forward;
         if (Wants("hero")) yield return Hero(at, ahead);
         if (Wants("enemies")) yield return Enemies(at, ahead);
+        if (Wants("music")) yield return MusicTest(at, ahead);
         if (Wants("feet")) yield return FeetTest(at, ahead);
         if (Wants("styles")) yield return Styles(at, ahead);
         if (Wants("bodies")) yield return Bodies(at, ahead);
@@ -216,6 +217,25 @@ public static class LamplitSelfTest
         }
 
         Free(false);
+    }
+
+    /// <summary>What is heard, second by second: alone, hunted, in front of the palace.</summary>
+    private static IEnumerator MusicTest(Vector3 at, Vector3 ahead)
+    {
+        float[] wave = new float[1024];
+        foreach ((string name, Vector3 place) in new[] { ("street", at), ("near enemies", at + ahead * 26f), ("palace", new Vector3(-2f, 0.4f, 404f)), ("street again", at) })
+        {
+            player.Respawn(place, Quaternion.LookRotation(ahead));
+            player.GrantInvulnerability(9999f);
+            for (int i = 0; i < 6; i++)
+            {
+                yield return 1f;
+                AudioListener.GetOutputData(wave, 0);
+                float loud = Mathf.Sqrt(wave.Sum(v => v * v) / wave.Length);
+                report.AppendLine("music " + name + " " + (i + 1) + " s: heard " + loud.ToString("0.000") + "   " + string.Join("  ", Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+                    .Where(s => s.isPlaying && s.volume > 0f && (s.name.StartsWith("Night") || s.name == "Music")).OrderBy(s => s.name).Select(s => s.clip.name + " " + s.volume.ToString("0.00") + " @" + s.timeSamples)));
+            }
+        }
     }
 
     /// <summary>How far a foot that is on the ground slides, in centimetres for every metre he goes. A few are fine; ten can be seen.</summary>

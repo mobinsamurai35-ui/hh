@@ -18,11 +18,11 @@ public sealed class AudioManager : MonoBehaviour
         [Range(0f, 1f)] public float volume = 1f;
     }
 
-    [Tooltip("Music keys: city, car_radio, boss, rival_battle")]
+    [Tooltip("Music keys: city, city_hunt, city_free, palace, car_radio, boss, rival_battle")]
     [SerializeField] private List<NamedClip> clips = new List<NamedClip>();
     [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.9f;
     [SerializeField, Range(0f, 1f)] private float voiceVolume = 1f;
-    [SerializeField, Range(0f, 1f)] private float musicVolume = 0.5f;
+    [SerializeField, Range(0f, 1f)] private float musicVolume = 0.6f;
     [SerializeField] private float crossfadeSeconds = 2f;
 
     private readonly Dictionary<string, NamedClip> lookup = new Dictionary<string, NamedClip>();
@@ -234,8 +234,11 @@ public sealed class AudioManager : MonoBehaviour
         Keyboard keys = Keyboard.current;
         if (keys != null && keys.nKey.wasPressedThisFrame) ToggleMute();
 
-        string wanted = !string.IsNullOrEmpty(battleKey) ? battleKey : driving ? "car_radio" : "city";
-        NamedClip entry = Find(wanted);
+        Listen();
+        string wanted = !string.IsNullOrEmpty(battleKey) ? battleKey : driving ? "car_radio" : nearKing ? "palace" : Night;
+        float step = Time.unscaledDeltaTime / Mathf.Max(0.1f, crossfadeSeconds) * musicVolume;
+        bool atNight = wanted == Night && PlayNight();
+        NamedClip entry = atNight ? null : Find(wanted);
         if (wanted != musicKey)
         {
             musicKey = wanted;
@@ -248,11 +251,95 @@ public sealed class AudioManager : MonoBehaviour
             }
         }
 
-        float step = Time.unscaledDeltaTime / Mathf.Max(0.1f, crossfadeSeconds) * musicVolume;
         float target = entry != null ? entry.volume * musicVolume : 0f;
         music[activeMusic].volume = Mathf.MoveTowards(music[activeMusic].volume, target, step);
         AudioSource old = music[1 - activeMusic];
         old.volume = Mathf.MoveTowards(old.volume, 0f, step);
         if (old.volume <= 0f && old.isPlaying) old.Stop();
+        MixNight(atNight, step);
+    }
+
+    // ---------------------------------------------------------------- The city's music
+
+    private const string Night = "city";
+    private static readonly string[] NightParts = { "city", "city_hunt", "city_free" };
+    private readonly AudioSource[] night = new AudioSource[3];
+    private float danger, dangerUntil, nextListen, dawn;
+    private bool nearKing, freed, nightReady, nightRuns;
+
+    /// <summary>What the music has to know: who is after him, whether this district has its life back, and how near the King is.</summary>
+    private void Listen()
+    {
+        if (Time.unscaledTime < nextListen) return;
+        nextListen = Time.unscaledTime + 0.25f;
+        ActionPlayerController him = ActionPlayerController.Current;
+        if (him == null) return;
+
+        Vector3 here = him.transform.position;
+        nearKing = nearKing ? here.z > CityMap.Extent - 12f : here.z > CityMap.Extent + 30f;       // From the bridge over the black water on.
+        freed = MassProgression.Instance != null && MassProgression.Instance.IsFreed(DistrictLife.PlaceOf(CityMap.DistrictAt(here)));
+        foreach (Collider body in Physics.OverlapSphere(here, 24f, CombatUtility.EnemyMask(), QueryTriggerInteraction.Ignore))
+        {
+            TestEnemySouls enemy = body.GetComponentInParent<TestEnemySouls>();
+            if (enemy == null || !enemy.IsHunting) continue;
+            dangerUntil = Time.unscaledTime + 5f;       // The drums do not stop between two of them.
+            break;
+        }
+    }
+
+    /// <summary>
+    /// The night, the hunt and the free district are one piece in three layers of the same length. They run side by side all the time,
+    /// so the drums can come in on any beat, and when a district is freed the same tune goes on over other chords.
+    /// </summary>
+    private bool PlayNight()
+    {
+        if (!nightReady)
+        {
+            nightReady = true;
+            for (int i = 0; i < night.Length; i++)
+            {
+                AudioClip clip = Resources.Load<AudioClip>("Audio/" + NightParts[i]);
+                if (clip == null) continue;
+                night[i] = CreateSource("Night " + i, 0f);
+                night[i].clip = clip;
+                night[i].loop = true;
+                night[i].volume = 0f;
+                night[i].priority = 0;
+            }
+        }
+
+        if (night[0] == null) return false;
+        if (nightRuns) return true;
+        nightRuns = true;
+        double start = AudioSettings.dspTime + 0.25;
+        foreach (AudioSource part in night)
+        {
+            if (part == null) continue;
+            part.timeSamples = 0;
+            part.PlayScheduled(start);
+        }
+
+        return true;
+    }
+
+    private void MixNight(bool heard, float step)
+    {
+        if (night[0] == null || !nightRuns) return;
+
+        bool hunted = Time.unscaledTime < dangerUntil;
+        danger = Mathf.MoveTowards(danger, hunted ? 1f : 0f, Time.unscaledDeltaTime / (hunted ? 0.9f : 4.5f));
+        dawn = Mathf.MoveTowards(dawn, freed && !hunted ? 1f : 0f, Time.unscaledDeltaTime / 3.5f);
+        float all = 0f;
+        for (int i = 0; i < night.Length; i++)
+        {
+            if (night[i] == null) continue;
+            float part = i == 1 ? danger * 0.95f : i == 2 ? Mathf.Sin(dawn * Mathf.PI * 0.5f) : (night[2] != null ? Mathf.Cos(dawn * Mathf.PI * 0.5f) : 1f) * (1f - 0.22f * danger);
+            night[i].volume = Mathf.MoveTowards(night[i].volume, heard ? part * musicVolume : 0f, step * (hunted ? 2.5f : 1f));
+            all += night[i].volume;
+        }
+
+        if (heard || all > 0f) return;
+        nightRuns = false;                   // Other music has taken over. It starts from the top when he is back.
+        foreach (AudioSource part in night) if (part != null) part.Stop();
     }
 }
