@@ -39,7 +39,7 @@ public static class UIFormStyles
     private static readonly Dictionary<string, FxStyle> Forms = new Dictionary<string, FxStyle>
     {
         { "flicker", Make("2a0b02", "ff8a2a", "ffe2a0", FxMotion.Rise, 1.1f, ForgeElement.Flame) },
-        { "kitewright", Make("1c0610", "c4566c", "ffd3dc", FxMotion.Drift, 1.1f, ForgeElement.Silk) },
+        { "kitewright", Make("090b13", "93a2cc", "edf1ff", FxMotion.Drift, 1.1f, ForgeElement.Silk) },
         { "reefbound", Make("02201f", "1f9c8e", "ffab86", FxMotion.Rise, 0.4f, ForgeElement.Coral) },
         { "palimpsest", Make("140d06", "d98d3a", "fff0c4", FxMotion.Fall, 0.7f, ForgeElement.Paper) },
         { "tollwarden", Make("240a02", "ff7420", "ffdc9a", FxMotion.Ripple, 0.6f, ForgeElement.Slag) },

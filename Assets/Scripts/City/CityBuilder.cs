@@ -17,7 +17,7 @@ public sealed class CityBuilder : MonoBehaviour
     private enum TimePreset { Sunset, Night }
 
     [SerializeField] private TimePreset preset = TimePreset.Sunset;
-    [SerializeField] private int seed = 1010;
+    [SerializeField] private int seed = 7;
     [Tooltip("Turn off to build only the core street, for quick tests.")]
     [SerializeField] private bool buildWholeCity = true;
 

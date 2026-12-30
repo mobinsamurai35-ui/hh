@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>تابلوی نظر</title>
+<meta name="claude:search" content="A Persian feedback board for a game's pictures. You pick a picture of the palace, the hero, a creature, the street or the interface, tap the exact spot you mean, choose plain words such as darker, bigger or calmer, say which way the whole picture should lean, and copy one ready-made message. No design vocabulary needed. Your own pictures can be added too.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap">
+<style>
+:root{--ground:#1d120d;--panel:#2a1b13;--bone:#f4e8d3;--soft:#d3bfa3;--fire:#ffb14a;--line:#6b4a32}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--bone);color-scheme:dark;font:16px/1.75 Vazirmatn,Tahoma,sans-serif;overflow-x:clip}
+h1,h2{margin:0;line-height:1.3;font-weight:800;text-wrap:balance}h1{font-size:clamp(25px,3.4vw,38px)}h2{font-size:20px}
+p{margin:6px 0 0;color:var(--soft);max-width:64ch}
+button,textarea,label.f{font:inherit;color:inherit}button,label.f{cursor:pointer;min-height:44px;padding:0 15px;border:1px solid var(--line);border-radius:22px;background:var(--panel)}
+button:hover,label.f:hover{border-color:var(--fire)}button:focus-visible,textarea:focus-visible,input:focus-visible+span{outline:3px solid var(--fire);outline-offset:2px}
+[aria-pressed=true]{background:var(--fire)!important;color:#1d120d;border-color:var(--fire)!important;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:26px max(16px,calc((100vw - 1240px)/2)) 14px}
+#strip{display:flex;gap:8px;overflow-x:auto;padding:4px max(16px,calc((100vw - 1240px)/2)) 14px;scrollbar-width:thin}
+#strip button,#strip label{flex:none;width:94px;min-height:0;padding:0;border-radius:6px;overflow:hidden;border:2px solid #0000;background:var(--panel);text-align:center;font-size:14px;line-height:1.2;position:relative;display:block}
+#strip span{min-height:50px}#strip i{display:block;height:74px;background-size:cover;background-position:50% 32%}#strip span{display:block;padding:7px 2px 8px}
+#strip u{position:absolute;top:4px;right:4px;min-width:23px;height:23px;border-radius:12px;background:var(--fire);color:#1d120d;font-weight:800;text-decoration:none;line-height:24px;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:26px;padding:4px max(16px,calc((100vw - 1240px)/2)) 40px;align-items:start}
+#pic{position:relative;margin:auto;width:fit-content;max-width:100%;cursor:crosshair;touch-action:manipulation;line-height:0}
+#pic img{display:block;max-width:100%;max-height:min(78vh,820px);border-radius:6px;user-select:none}
+#pic button{position:absolute;width:44px;height:44px;min-height:0;padding:0;margin:-22px;border:0;background:none!important;display:grid;place-items:center}
+#pic button::before{content:attr(data-n);display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--fire);color:#1d120d;font-weight:800;line-height:1;box-shadow:0 0 0 3px #1d120d,0 3px 12px #000}
+#pic button[aria-pressed=true]::before{width:40px;height:40px;background:#fff}
+.box{margin-bottom:24px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+textarea{width:100%;min-height:62px;margin-top:10px;padding:10px 13px;border:1px solid var(--line);border-radius:8px;background:#140c08;resize:vertical}
+.way{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;margin-top:7px}.way button{border-radius:6px;padding:0 6px}
+#out{white-space:pre-wrap;background:#140c08;border-radius:8px;padding:14px;margin:10px 0;min-height:60px;overflow-wrap:anywhere}
+#copy{background:var(--fire);color:#1d120d;font-weight:800;padding:0 26px;min-height:50px;border-color:var(--fire)}
+@media(min-width:861px){main>div:first-child{position:sticky;top:16px}}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header><h1>روی همان جایی که منظورت است بزن</h1><p>لازم نیست اسم فنی چیزی را بدانی. عکس را انتخاب کن، روی نقطه بزن و یک کلمهٔ ساده بردار. آخر کار پیام آماده را کپی کن و در گفت‌وگو بفرست.</p></header>
+<div id="strip"></div>
+<main><div><div id="pic"></div></div><div>
+<div class="box" id="pin"></div>
+<div class="box"><h2>کل عکس چطور است؟</h2><div class="chips" id="verdict"></div></div>
+<div class="box"><h2>به کدام طرف برود؟</h2><div id="ways"></div></div>
+<div class="box"><h2>پیام آماده</h2><div id="out" role="status"></div><div class="chips"><button id="copy">کپی پیام</button><button id="wipe">پاک کردن این عکس</button></div><p id="msg" role="status"></p></div>
+</div></main>
+<script>
+{const $=i=>document.getElementById(i);
+const A=[['palace_his','کاخ، زمان پادشاه'],['palace_free','کاخ، بعد از شکست او'],['kian','کیان'],['b_flicker','Flicker'],['b_kitewright','Kitewright'],['b_reefbound','Reefbound'],['b_palimpsest','Palimpsest'],['b_tollwarden','Tollwarden'],['b_stillheron','Stillheron'],['b_orrery','Orrery'],['b_oldnight','Old Night'],['street','خیابان'],['ui','رابط بازی']].map(a=>({id:a[0],name:a[1],src:a[0]+'.jpg'}));
+const WORDS=['تیره‌تر','روشن‌تر','بزرگ‌تر','کوچک‌تر','ساده‌تر','پرجزئیات‌تر','نرم‌تر','خشن‌تر','جدی‌تر','ترسناک‌تر','رنگش عوض شود','حذف شود','شبیه پلاستیک است','به بقیه وصل نیست','همین خوب است'];
+const VER=['عالی است','نزدیک است','از پایه عوض شود'],WAY=[['تاریک‌تر','روشن‌تر'],['خلوت‌تر','شلوغ‌تر'],['سردتر','گرم‌تر'],['واقعی‌تر','خیالی‌تر'],['قدیمی‌تر','مدرن‌تر']];
+let S={cur:'palace_his',at:-1,d:{}};const KEY='lamplit-board-2';
+const D=id=>S.d[id]??={pins:[],v:-1,w:[0,0,0,0,0]},fa=n=>n.toLocaleString('fa');
+const full=id=>{const d=S.d[id];return d&&(d.pins.length||d.v>=0||d.w.some(Boolean))};
+const save=()=>{try{const d={};for(const a of A)if(!a.own&&S.d[a.id])d[a.id]=S.d[a.id];localStorage.setItem(KEY,JSON.stringify({cur:A.find(a=>a.id==S.cur)?.own?'palace_his':S.cur,at:-1,d}))}catch{}};
+const where=p=>{const v=p.y<34?'بالا':p.y>66?'پایین':'وسط',h=p.x<34?'سمت چپ':p.x>66?'سمت راست':'وسط';return v==h?'درست وسط':v+'، '+h};
+function text(){const L=[];for(const a of A){const d=S.d[a.id];if(!full(a.id))continue;L.push('■ '+a.name+(d.v>=0?': '+VER[d.v]:''));d.pins.forEach((p,i)=>L.push('  نقطهٔ '+fa(i+1)+' ('+where(p)+'، '+fa(Math.round(p.x))+'٪ از چپ، '+fa(Math.round(p.y))+'٪ از بالا): '+([...p.w.map(k=>WORDS[k]),p.t.trim()].filter(Boolean).join('، ')||'این‌جا')));const w=d.w.map((x,i)=>x?WAY[i][x<0?0:1]:'').filter(Boolean);if(w.length)L.push('  کل عکس: '+w.join('، '))}return L.join('\n')}
+const mk=(tag,o={},...kids)=>{const e=document.createElement(tag);for(const k in o)k in e&&k!='style'?e[k]=o[k]:e.setAttribute(k,o[k]);e.append(...kids);return e};
+function strip(){const x=$('strip').scrollLeft;$('strip').replaceChildren(...A.map(a=>{const i=mk('i');i.style.backgroundImage=`url("${a.src}")`;const b=mk('button',{id:'s_'+a.id,'aria-pressed':a.id==S.cur,onclick:()=>{S.cur=a.id;S.at=-1;draw(1)}},i,mk('span',{},a.name));const n=S.d[a.id]?.pins.length;if(full(a.id))b.append(mk('u',{},n?fa(n):'✓'));return b}),own);$('strip').scrollLeft=x}
+const file=mk('input',{type:'file',accept:'image/*',id:'file',style:'position:absolute;opacity:0;width:1px;height:1px'});const plus=mk('i');plus.style.cssText='display:grid;place-items:center;font:800 34px/1 Vazirmatn,Tahoma';plus.textContent='+';const own=mk('label',{className:'f'},file,mk('span',{style:'padding:0'},plus,'عکس خودت'));
+file.onchange=()=>{const f=file.files[0];if(!f)return;const id='own'+Date.now();A.push({id,name:'عکس خودم: '+f.name.slice(0,24),src:URL.createObjectURL(f),own:1});S.cur=id;S.at=-1;file.value='';draw(1)};
+function pins(){const d=D(S.cur);$('pic').querySelectorAll('button').forEach(b=>b.remove());d.pins.forEach((p,i)=>{const b=mk('button',{id:'n'+i,'data-n':fa(i+1),'aria-label':'نقطهٔ '+fa(i+1),'aria-pressed':i==S.at,onclick:e=>{e.stopPropagation();S.at=i;draw()}});b.style.left=p.x+'%';b.style.top=p.y+'%';$('pic').append(b)})}
+function side(){const d=D(S.cur),p=d.pins[S.at],box=$('pin');
+ if(!p)box.replaceChildren(mk('h2',{},d.pins.length?'یک نقطه را انتخاب کن یا نقطهٔ تازه بگذار':'اول روی عکس بزن'),mk('p',{},'هر جای عکس که خوشت آمد یا نیامد. هر چند نقطه که بخواهی.'));
+ else{const t=mk('textarea',{id:'note',value:p.t,placeholder:'اگر خواستی با زبان خودت هم بنویس','aria-label':'توضیح'});t.oninput=()=>{p.t=t.value;$('out').textContent=text();save()};
+ box.replaceChildren(mk('h2',{},'نقطهٔ '+fa(S.at+1)+' چه شود؟'),mk('div',{className:'chips'},...WORDS.map((w,k)=>mk('button',{id:'w'+k,'aria-pressed':p.w.includes(k),onclick:()=>{p.w=p.w.includes(k)?p.w.filter(x=>x!=k):[...p.w,k];draw();$('w'+k).focus()}},w))),t,mk('div',{className:'chips'},mk('button',{id:'del',onclick:()=>{d.pins.splice(S.at,1);S.at=-1;draw()}},'حذف نقطه')))}
+ $('verdict').replaceChildren(...VER.map((v,k)=>mk('button',{id:'v'+k,'aria-pressed':d.v==k,onclick:()=>{d.v=d.v==k?-1:k;draw();$('v'+k).focus()}},v)));
+ $('ways').replaceChildren(...WAY.map((w,i)=>mk('div',{className:'way'},...[[-1,w[0]],[0,'همین'],[1,w[1]]].map(([x,s])=>mk('button',{id:`y${i}_${x+1}`,'aria-pressed':d.w[i]==x,onclick:()=>{d.w[i]=x;draw();$(`y${i}_${x+1}`).focus()}},s)))));
+ $('out').textContent=text()||'هنوز چیزی انتخاب نکرده‌ای.'}
+function draw(pic){if(pic){const a=A.find(a=>a.id==S.cur)||A[0];S.cur=a.id;$('pic').replaceChildren(mk('img',{src:a.src,alt:a.name,draggable:false}))}strip();pins();side();save()}
+$('pic').onclick=e=>{const r=$('pic').getBoundingClientRect(),d=D(S.cur);d.pins.push({x:(e.clientX-r.left)/r.width*100,y:(e.clientY-r.top)/r.height*100,w:[],t:''});S.at=d.pins.length-1;draw()};
+$('wipe').onclick=()=>{delete S.d[S.cur];S.at=-1;draw()};
+$('copy').onclick=async()=>{const t=text();if(!t){$('msg').textContent='اول چیزی انتخاب کن.';return}try{await navigator.clipboard.writeText('نظر من از تابلو:\n'+t);$('msg').textContent='کپی شد. حالا در گفت‌وگو بچسبان.'}catch{const r=document.createRange();r.selectNodeContents($('out'));getSelection().removeAllRanges();getSelection().addRange(r);$('msg').textContent='کپی خودکار نشد. متن انتخاب شده است، خودت کپی‌اش کن.'}};
+const start=h=>{try{const o=h?.d?h:JSON.parse(localStorage.getItem(KEY)||'null');if(o?.d)S={...S,...o}}catch{}draw(1)};
+window.claude?.hot?.snapshot(()=>S);window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data)}
+</script></body></html>

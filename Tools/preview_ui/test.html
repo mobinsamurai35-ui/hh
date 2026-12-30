@@ -1,0 +1,16 @@
+<body style="margin:0;background:#1a1714"><canvas id=c width=1500 height=1080 style="display:block"></canvas><script type=module>
+const h=await(await fetch('glsl.txt')).text(),f=await(await fetch('LampForge.hlsl')).text();
+const g=document.getElementById('c').getContext('webgl2',{preserveDrawingBuffer:true,antialias:false});
+const sh=(t,s)=>{const o=g.createShader(t);g.shaderSource(o,s);g.compileShader(o);if(!g.getShaderParameter(o,g.COMPILE_STATUS))console.error(g.getShaderInfoLog(o).slice(0,900));return o};
+const p=g.createProgram();g.attachShader(p,sh(g.VERTEX_SHADER,'#version 300 es\nin vec2 a;out vec2 v;uniform vec4 box;void main(){v=mix(box.xy,box.zw,a);gl_Position=vec4(a*2.-1.,0,1);}'));
+g.attachShader(p,sh(g.FRAGMENT_SHADER,h+f+`in vec2 v;out vec4 o;uniform float shape,idA,idB,change,t,power;uniform vec2 size;uniform vec4 fill;uniform vec3 trail,dA,bA,aA,dB,bB,aB;
+void main(){vec4 c=forge(v,shape,size,fill,trail,idA,idB,change,t,dA,bA,aA,dB,bB,aB,power);o=vec4(pow(max(c.rgb,0.),vec3(1./2.2)),c.a);}`));
+g.linkProgram(p);if(!g.getProgramParameter(p,g.LINK_STATUS))console.error(g.getProgramInfoLog(p));g.useProgram(p);
+const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),g.STATIC_DRAW);const L=g.getAttribLocation(p,'a');g.enableVertexAttribArray(L);g.vertexAttribPointer(L,2,g.FLOAT,false,0,0);
+const U=n=>g.getUniformLocation(p,n),H=x=>[1,3,5].map(i=>{const v=parseInt(x.substr(i,2),16)/255;return v<.04045?v/12.92:((v+.055)/1.055)**2.4});
+export const C=[['#2a0b02','#ff8a2a','#ffe2a0'],['#1c0610','#c4566c','#ffd3dc'],['#02201f','#1f9c8e','#ffab86'],['#140d06','#d98d3a','#fff0c4'],['#240a02','#ff7420','#ffdc9a'],['#06122e','#6fa6f2','#e6f1ff'],['#10062a','#8a5cf0','#e2d2ff'],['#120203','#d8202e','#ffc2b0'],['#1a0f04','#c98f3e','#ffe7b8']];
+g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.clearColor(.055,.048,.042,1);g.clear(g.COLOR_BUFFER_BIT);
+window.draw=(x,y,w,h,shape,size,id,T,o={})=>{g.viewport(x,1080-y-h,w,h);const box=o.box||[-190,-165,560,195];g.uniform4f(U('box'),...box);g.uniform1f(U('shape'),shape);g.uniform2f(U('size'),...size);g.uniform4f(U('fill'),...(o.fill||[.72,.63,.85,0]));g.uniform3f(U('trail'),...(o.trail||[.72,.78,.85]));g.uniform1f(U('idA'),o.from??id);g.uniform1f(U('idB'),id);g.uniform1f(U('change'),o.change??1);g.uniform1f(U('t'),T);g.uniform1f(U('power'),o.power??1);
+const A=C[o.from??id].map(H),B=C[id].map(H);['dA','bA','aA'].forEach((n,i)=>g.uniform3f(U(n),...A[i]));['dB','bB','aB'].forEach((n,i)=>g.uniform3f(U(n),...B[i]));g.drawArrays(g.TRIANGLE_STRIP,0,4)};
+const q=new URLSearchParams(location.search);if(q.get('k')=='win'){for(let i=0;i<4;i++)draw((i%2)*750,Math.floor(i/2)*400,740,395,2,[520,190],[5,0,2,7][i],7.3,{box:[-370,-197,370,197]});draw(0,820,1000,120,1,[720,0],4,7.3,{box:[-500,-60,500,60]});draw(0,945,1000,120,1,[720,0],7,7.3,{box:[-500,-60,500,60],change:.4,from:5})}else if(q.get('k')=='one'){const i=+q.get('i');draw(0,0,1500,720,0,[0,0],i,7.3)}else for(let i=0;i<9;i++)draw((i%2)*750,Math.floor(i/2)*216*1.0-0,600,216*1.0,0,[0,0],i,7.3,{box:[-190,-110,560,157]});
+document.title='ok';</script>

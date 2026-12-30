@@ -294,6 +294,8 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             Debug.LogWarning($"{name}: enemyMask is Everything. Assign an Enemy layer, " +
                              "or lock-on, attacks and roll phasing will affect unintended objects.", this);
         }
+
+        if (CharacterModelLibrary.Find("human") != null) SetForm(null);   // Kian in his own coat, from the first frame.
     }
 
     private void OnDisable()
@@ -1041,7 +1043,9 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
             formInstance = null;
         }
 
-        bool hasPrefab = settings != null && settings.Prefab != null;
+        // Without a borrowed shape Kian wears his own body, once it has been set up in the model library.
+        GameObject wear = settings != null && settings.Prefab != null ? settings.Prefab : CharacterModelLibrary.Find("human")?.prefab;
+        bool hasPrefab = wear != null;
         foreach (GameObject visual in defaultVisuals)
         {
             if (visual != null)
@@ -1054,7 +1058,7 @@ public sealed class ActionPlayerController : MonoBehaviour, IDamageable, IMotion
 
         if (hasPrefab)
         {
-            formInstance = Instantiate(settings.Prefab, visualRoot, false);
+            formInstance = Instantiate(wear, visualRoot, false);
             foreach (Collider childCollider in formInstance.GetComponentsInChildren<Collider>())
             {
                 childCollider.enabled = false;

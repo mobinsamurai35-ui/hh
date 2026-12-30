@@ -151,6 +151,50 @@ public sealed class MeshSink
         Triangle(P(w, 0f, l), P(peak, height, l), P(-w, 0f, l));
     }
 
+    /// <summary>A flat rectangle facing down, for roofs that are seen from below.</summary>
+    public void Ceiling(float minX, float minZ, float maxX, float maxZ, float y)
+    {
+        Quad(new Vector3(minX, y, minZ), new Vector3(maxX, y, minZ), new Vector3(maxX, y, maxZ),
+            new Vector3(minX, y, maxZ), new Vector2(maxX - minX, maxZ - minZ), new Vector2(minX, minZ));
+    }
+
+    /// <summary>The underside of a cylinder.</summary>
+    public void Disc(Vector3 center, float radius, int sides)
+    {
+        for (int i = 0; i < sides; i++)
+        {
+            float a = i * Mathf.PI * 2f / sides;
+            float b = (i + 1) * Mathf.PI * 2f / sides;
+            Triangle(center, center + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * radius, center + new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)) * radius);
+        }
+    }
+
+    /// <summary>The wall above a pointed doorway, open below. Local Z is the way through. Piers are the caller's.</summary>
+    public void Arch(Vector3 foot, float yaw, float width, float spring, float rise, float top, float depth, int strips = 16)
+    {
+        Quaternion turn = Quaternion.Euler(0f, yaw, 0f);
+        float half = width * 0.5f;
+        float back = depth * 0.5f;
+        Vector3 P(float x, float y, float z) => foot + turn * new Vector3(x, y, z);
+        float Edge(float x)
+        {
+            float u = Mathf.Abs(x) / half;                    // Steep at the shoulder, nearly straight to the point.
+            return spring + rise * (1f - 0.42f * u - 0.58f * u * u * u * u);
+        }
+
+        for (int i = 0; i < strips; i++)
+        {
+            float a = Mathf.Lerp(-half, half, i / (float)strips);
+            float b = Mathf.Lerp(-half, half, (i + 1) / (float)strips);
+            float ya = Edge(a);
+            float yb = Edge(b);
+            Vector2 size = new Vector2(b - a, top - ya);
+            Quad(P(a, ya, -back), P(a, top, -back), P(b, top, -back), P(b, yb, -back), size, new Vector2(a, ya));
+            Quad(P(b, yb, back), P(b, top, back), P(a, top, back), P(a, ya, back), size, new Vector2(-b, yb));
+            Quad(P(a, ya, -back), P(b, yb, -back), P(b, yb, back), P(a, ya, back), new Vector2(depth, b - a), new Vector2(0f, a));
+        }
+    }
+
     /// <summary>Faceted blob for tree crowns and bushes.</summary>
     public void Blob(Vector3 center, Vector3 radius, float yaw)
     {
@@ -240,15 +284,60 @@ public static class CityFacades
     public const int Windows = 8;                                 // Windows across and up one tile.
     public static readonly Vector2 Tile = new Vector2(24f, 28.8f);   // 3 m bays, 3.6 m floors.
 
-    private const int Cell = 64;
+    private const int Cell = 128;
     private const int Size = Windows * Cell;
+
+    /// <summary>What is behind one lit window: a back wall in perspective, a lamp, some furniture, perhaps somebody.</summary>
+    private readonly struct Room
+    {
+        private readonly float lampX, lampY, sheer, wall, seed, person, slats;
+
+        public Room(System.Random random)
+        {
+            lampX = (float)random.NextDouble() * 1.3f - 0.65f;
+            lampY = 0.55f + 0.35f * (float)random.NextDouble();
+            sheer = random.NextDouble() < 0.28 ? 1f : 0f;
+            wall = 0.40f + 0.30f * (float)random.NextDouble();
+            seed = (float)random.NextDouble() * 50f;
+            person = random.NextDouble() < 0.09 ? (float)random.NextDouble() * 1.1f - 0.55f : 9f;
+            slats = random.NextDouble() < 0.30 ? 1f : 0f;
+        }
+
+        /// <param name="across">-1 to 1 over the glass.</param>
+        /// <param name="high">0 at the sill, 1 at the top.</param>
+        public Color See(Color light, float across, float high, float blind, float drape)
+        {
+            float near = Mathf.Exp(-((across - lampX) * (across - lampX) * 2.2f + (high - lampY) * (high - lampY) * 5f));
+            float side = Mathf.Abs(across);
+            float shade;
+            if (high > 0.86f - 0.16f * (1f - side)) shade = 0.62f;                 // Ceiling.
+            else if (side > 0.62f + 0.38f * Mathf.Abs(high * 2f - 1f) * 0.6f) shade = 0.36f;   // Side walls.
+            else if (high < 0.16f) shade = 0.15f;                                   // Floor.
+            else shade = wall;
+            float cupboard = Mathf.PerlinNoise(Mathf.Floor(across * 3.2f + seed) * 3.7f, seed);
+            if (high > 0.05f && high < 0.12f + 0.55f * cupboard * cupboard) shade *= 0.30f;
+            if (Mathf.Abs(across - person) < 0.14f && high < 0.52f || new Vector2((across - person) * 1.1f, high - 0.60f).magnitude < 0.085f) shade = 0.05f;
+            shade *= 0.30f + 1.05f * near;
+            shade += 1.4f * Mathf.Exp(-((across - lampX) * (across - lampX) * 60f + (high - lampY) * (high - lampY) * 130f));
+
+            float folds = 0.72f + 0.28f * Mathf.Sin(across * 34f + seed + 1.2f * Mathf.Sin(high * 6f));
+            if (sheer > 0f) shade = Mathf.Lerp(shade, 0.50f * folds * (0.55f + 0.7f * near), 0.80f);
+            if (high > 1f - blind) shade = slats > 0f ? shade * (Mathf.Repeat(high * 22f, 1f) < 0.62f ? 0.16f : 0.85f) : 0.17f + 0.10f * near;
+            else if (side > 1f - drape) shade = 0.20f * folds;
+            Color seen = light * Mathf.Min(1f, shade);
+            seen.g *= 1f - 0.10f * (1f - Mathf.Min(1f, shade));                     // Dark corners go warmer, not grey.
+            seen.b *= 1f - 0.22f * (1f - Mathf.Min(1f, shade));
+            return seen;
+        }
+    }
 
     /// <param name="photo">The wall photo from the art library, or null for flat metal and glass.</param>
     /// <param name="metres">How much wall that photo covers.</param>
     public static Material Create(List<Object> owned, CitySurfaces surfaces, string name, Color wall, Color pane,
-        float paneWidth, float paneHeight, float litChance, float metallic, float smoothness, System.Random random,
+        float paneWidth, float paneHeight, float litChance, float metallic, float smoothness, int seed,
         string photo = null, float metres = 2.4f)
     {
+        System.Random random = new System.Random(seed);   // Its own dice: repainting a wall must never move a building.
         Color32[] albedo = new Color32[Size * Size];   // Alpha is how much each part shines.
         Color32[] glow = new Color32[Size * Size];     // Alpha marks the walls, where the photo shows.
         float[] depth = new float[Size * Size];
@@ -262,7 +351,10 @@ public static class CityFacades
             for (int wx = 0; wx < Windows; wx++)
             {
                 bool lit = random.NextDouble() < litChance;
-                Color light = (random.NextDouble() < 0.72 ? warm : cool) * (0.45f + 0.55f * (float)random.NextDouble());
+                // Most rooms are dim. A few are bright, and few of those are cold.
+                Color light = (random.NextDouble() < 0.80 ? Color.Lerp(warm, new Color(1f, 0.58f, 0.28f), (float)random.NextDouble()) : Color.Lerp(cool, Color.white, 0.55f * (float)random.NextDouble()))
+                    * (0.30f + 0.70f * Mathf.Pow((float)random.NextDouble(), 1.5f));
+                Room room = new Room(random);
                 float tint = 0.8f + 0.4f * (float)random.NextDouble();
                 float blind = random.NextDouble() < 0.45 ? 0.15f + 0.6f * (float)random.NextDouble() : 0f;
                 float drape = !curtainWall && random.NextDouble() < 0.5 ? 0.12f + 0.2f * (float)random.NextDouble() : 0f;
@@ -290,8 +382,10 @@ public static class CityFacades
                             float high = Mathf.InverseLerp(-paneHeight, paneHeight, up);
                             bool cloth = high > 1f - blind || u > paneWidth * (1f - drape);
                             color = pane * (tint * (0.75f + 0.6f * high));   // The sky sits in the upper glass.
-                            if (cloth) color = Color.Lerp(color, new Color(0.5f, 0.46f, 0.4f), 0.45f);
-                            shine = cloth ? 0.75f : 1f;
+                            float fold = 0.78f + 0.22f * Mathf.Sin(across * 46f + tint * 20f + 1.5f * Mathf.Sin(high * 5f));
+                            if (cloth) color = Color.Lerp(color, new Color(0.40f, 0.36f, 0.31f) * fold, 0.55f);
+                            color *= 0.90f + 0.20f * Mathf.PerlinNoise(across * 3f + wx * 7.3f, up * 5f + wy * 3.1f);   // Old glass is never clean.
+                            shine = cloth ? 0.62f : 0.80f + 0.18f * Mathf.PerlinNoise(across * 6f + wy * 5.7f, up * 6f);
                             depth[index] = 0f;
                         }
                         else if (frame || bar)
@@ -304,16 +398,19 @@ public static class CityFacades
                         {
                             float grain = 0.95f + 0.1f * (float)random.NextDouble();
                             // Rain leaves a darker streak under every sill.
-                            float stain = !curtainWall && up < -paneHeight && u < paneWidth ? 0.88f : 1f;
-                            color = (sill || course ? Color.Lerp(bare, Color.white, 0.22f) : bare) * (grain * stain);
+                            float run = Mathf.PerlinNoise((wx + across * 0.5f) * 9f, wy * 0.7f + up * 0.35f);
+                            float stain = !curtainWall && up < -paneHeight && u < paneWidth + 0.1f ? Mathf.Lerp(0.55f, 0.95f, run) : 1f;
+                            float patch = 0.80f + 0.36f * Mathf.PerlinNoise(wx * 0.9f + across * 0.45f + 13f, wy * 0.9f + up * 0.45f);
+                            color = (sill || course ? Color.Lerp(bare, Color.white, 0.14f) : bare) * (grain * stain * patch);
                             shine = curtainWall ? 0.75f : 0.3f;
                             depth[index] = sill || course ? 1.35f : 1f;
                         }
 
                         color.a = shine;
                         albedo[index] = color;
-                        float falloff = 0.65f + 0.35f * y / Cell;   // Ceiling lights are brighter at the top.
-                        Color lamp = glass && lit ? light * falloff : Color.black;
+                        Color lamp = glass && lit
+                            ? room.See(light, across / paneWidth, Mathf.InverseLerp(-paneHeight, paneHeight, up), blind, drape)
+                            : Color.black;
                         lamp.a = glass || frame || bar ? 0f : 1f;
                         glow[index] = lamp;
                     }
@@ -331,7 +428,7 @@ public static class CityFacades
         material.SetTexture("_BumpMap", Texture(owned, name + " Depth", Bumps(depth), true));
         material.EnableKeyword("_EMISSION");
         material.SetTexture("_EmissionMap", glowMap);
-        material.SetColor("_EmissionColor", Color.white * 1.6f);
+        material.SetColor("_EmissionColor", Color.white * 3.2f);
         surfaces.AddWallGrain(material, photo, metres, Tile, glowMap);
         owned.Add(material);
         return material;

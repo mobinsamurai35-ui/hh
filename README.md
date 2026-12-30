@@ -15,7 +15,7 @@ Kian Daryan was born weighing nothing, which leaves room for the beings of the d
 3. Run `Lamplit > Build Vertical Slice Scene`, then press Play. The city is generated on Play.
 
 Tollwarden is the first finished being, with eleven clips: run `Lamplit > Set Up Tollwarden`. The three cars in `Assets/Resources/Cars` need no
-set-up. There are no other finished models yet, and no audio. Everything else falls back to generated stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
+set-up. Kian, the three husks and four citizens are in `Assets/Models`: run `Lamplit > Set Up People`. Sound is made in code and needs nothing. Everything else falls back to generated stand-ins. To use packs you own: `Lamplit > Link Character Packs` and `Lamplit > Link Selected City Buildings`.
 
 ## Status
 
@@ -25,10 +25,11 @@ set-up. There are no other finished models yet, and no audio. Everything else fa
 
 ## Documents
 
+- `HANDOFF.md`: start here to continue the work: decisions, state, checks and next steps.
 - `GAME_DESIGN_FA.md`: world, story, systems and open ideas, in Persian.
 - `README_QA.md`: controls and what to test first.
 - `CLAUDE.md`: pipeline rules.
 - `WHAT_IS_WHERE_FA.md`: which branch and folder holds what, in Persian.
-- Cars: `build_car.py`. The hero's design sculpt: `sculpt_kian.py`. The other seven beings: `sculpt_beings.py NAME OUT`.
-- The palace is built in code: `City/PalaceMesh.cs` (both states) and `City/KingPalace.cs`. The interface's metal: `Resources/LampForge.hlsl`.
+- Cars: `build_car.py`. The hero: `Tools/kian/clothes.py` drapes his clothes, then `Tools/kian/kian.py final` dresses and renders him. His body starts from the MakeHuman base mesh in `Tools/human_base` (public domain, CC0; only its data is used). `sculpt_kian.py` is his first sketch. The other seven beings: `sculpt_beings.py NAME OUT`.
+- The palace is built in code: `City/PalaceMesh.cs` (both states) and `City/KingPalace.cs`. Its weathered stone: `Resources/LampStone.hlsl`. The interface's metal: `Resources/LampForge.hlsl`.
 - Tollwarden's tools, in order: `sculpt_tollwarden.py`, `tollwarden_stages.py`, `game_tollwarden.py`, `animate_tollwarden.py`.

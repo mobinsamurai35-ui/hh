@@ -6,7 +6,7 @@ using UnityEngine.Rendering;
 /// Builds every block outside the original street: six districts, the road grid, the harbour and the horizon.
 /// Each block is one LODGroup. Up close it draws everything; far away only the large shapes, with no shadows.
 /// </summary>
-public sealed class CityDistricts
+public sealed partial class CityDistricts
 {
     private const float DetailDistance = 150f;
 
@@ -62,6 +62,7 @@ public sealed class CityDistricts
 
     private Material pavement, plaza, grass, bark, steel, darkSteel, roofTile, roofSlate, water, lampHead, shopGlow, homeGlow;
     private Material signAmber, signTeal, signRose, beaconRed, wood, plaster, skyline, craneSteel;
+    private int paintings;
     private Material deadLeaves;
     private DistrictLife life;
     private Color deadGrass, deadCrown;
@@ -102,6 +103,7 @@ public sealed class CityDistricts
         }
 
         BuildHorizon();
+        BuildKingsGarden();
         new GameObject("CityLamps").AddComponent<CityLightPool>().Initialise(lamps);
     }
 
@@ -131,7 +133,7 @@ public sealed class CityDistricts
     private Material Facade(string name, Color wall, Color pane, float width, float height, float lit,
         float metallic, float smoothness, string photo = null, float metres = 2.4f)
     {
-        return CityFacades.Create(owned, surfaces, name, wall, pane, width, height, lit, metallic, smoothness, random,
+        return CityFacades.Create(owned, surfaces, name, wall, pane, width, height, lit, metallic, smoothness, 77 + 31 * paintings++,
             photo, metres);
     }
 
@@ -923,6 +925,7 @@ public sealed class CityDistricts
             Vector3 foot = i % 3 == 0 ? new Vector3(-away, 0f, along) : new Vector3(along, 0f, i % 3 == 1 ? away : -away);
             Vector2 bay = new Vector2(random.Next(8), random.Next(8)) / 8f;
             if (foot.z > 0f && Mathf.Abs(foot.x + 20f) < 285f && foot.z > e + 60f) continue;   // The palace stands here.
+            if (foot.x < -e && Mathf.Abs(foot.z) < GardenHalf + 40f) continue;                 // And his garden here.
             Far(skyline).Box(foot + Vector3.up * (size.y * 0.5f), size, 0f, CityFacades.Tile, bay);
         }
 
@@ -935,7 +938,7 @@ public sealed class CityDistricts
         limits.transform.SetParent(world, false);
         foreach (int side in new[] { -1, 1 })
         {
-            AddCollider(limits, new Blocker(new Vector3(side * (e + 0.5f), 120f, 0f), new Vector3(1f, 250f, e * 2f + r), 0f));
+            if (side > 0) AddCollider(limits, new Blocker(new Vector3(e + 0.5f, 120f, 0f), new Vector3(1f, 250f, e * 2f + r), 0f));
             AddCollider(limits, new Blocker(new Vector3(0f, 120f, side * (e + 0.5f)), new Vector3(e * 2f + r, 250f, 1f), 0f));
         }
     }

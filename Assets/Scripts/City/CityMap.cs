@@ -102,6 +102,8 @@ public static class CityMap
 
     public static string DistrictName(Vector3 position)
     {
+        if (position.x < -Extent - 6f) return "The King's Garden";
+
         switch (DistrictAt(position))
         {
             case CityDistrict.Uptown: return "Uptown";

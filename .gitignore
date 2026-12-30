@@ -18,3 +18,19 @@ __pycache__/
 # Heavy free textures, copied locally (see WHAT_IS_WHERE_FA.md)
 /Assets/Art/
 /Assets/Art.meta
+Tools/kian/work/
+__pycache__/
+bin/
+obj/
+node_modules/
+*.rgba
+Tools/checks/city/*.bin
+Tools/checks/city/mats.json
+Tools/preview_city/*.bin
+Tools/preview_city/mats.json
+Tools/preview_city/LampStone.hlsl
+Tools/preview_city/Asphalt.jpg
+Tools/preview_city/*.png
+!Tools/checks/**/*.csproj
+Tools/preview_ui/LampForge.hlsl
+Tools/preview_ui/*.png

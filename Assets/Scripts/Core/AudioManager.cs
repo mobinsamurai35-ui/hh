@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 /// <summary>
 /// Pooled SFX, voice, loops and music crossfade. Assign clips by key in the Inspector,
-/// or drop files with the same names into Resources/Audio. Missing clips stay silent. [N] mutes.
+/// or drop files with the same names into Resources/Audio. Missing ones are made by SoundForge. [N] mutes.
 /// </summary>
 [DisallowMultipleComponent]
 public sealed class AudioManager : MonoBehaviour
@@ -31,6 +31,7 @@ public sealed class AudioManager : MonoBehaviour
     private readonly AudioSource[] spatial = new AudioSource[12];
     private readonly AudioSource[] music = new AudioSource[2];
 
+    private readonly HashSet<string> composing = new HashSet<string>();
     private AudioSource voice;
     private string battleKey;
     private string musicKey = string.Empty;
@@ -87,9 +88,28 @@ public sealed class AudioManager : MonoBehaviour
 
         // Cache misses too, so a missing file is only searched once.
         AudioClip clip = Resources.Load<AudioClip>("Audio/" + key);
+        if (clip == null && SoundForge.IsMusic(key))
+        {
+            Compose(key);           // Takes seconds, so it happens beside the game and the music starts when it is ready.
+            return null;
+        }
+
+        if (clip == null) clip = SoundForge.Clip(key);
         entry = clip != null ? new NamedClip { key = key, clip = clip } : null;
         lookup[key] = entry;
         return entry;
+    }
+
+    private async void Compose(string key)
+    {
+        if (!composing.Add(key)) return;
+
+        SoundForge.Sound sound = await System.Threading.Tasks.Task.Run(() => SoundForge.Make(key));
+        if (this == null) return;   // The scene ended while we were writing.
+
+        AudioClip clip = SoundForge.Clip(key, sound);
+        lookup[key] = clip != null ? new NamedClip { key = key, clip = clip } : null;
+        if (musicKey == key) musicKey = string.Empty;   // Ask again.
     }
 
     public void PlaySfx(string key, float volume = 1f)

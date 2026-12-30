@@ -16,7 +16,7 @@ public sealed class KingPalace : MonoBehaviour
     private const float Dawn = 16f;          // Seconds the light needs from the foot to the last thorn.
     private const float Tallest = 560f;
 
-    private static readonly Vector3 Foot = new Vector3(-20f, -14f, 700f);
+    public static readonly Vector3 Foot = new Vector3(-20f, -14f, 700f);
 
     private readonly List<Object> owned = new List<Object>();
     private readonly LineRenderer[] threads = new LineRenderer[Threads];
@@ -43,7 +43,9 @@ public sealed class KingPalace : MonoBehaviour
         glare.mainTexture = Soft();
 
         hisHouse = House("Palace, his", PalaceMesh.Build(true), his);
-        freedHouse = House("Palace, freed", PalaceMesh.Build(false), freed);
+        Mesh free = PalaceMesh.Build(false);
+        freedHouse = House("Palace, freed", free, freed);
+        Relief(free);
 
         // A dull red sky behind him, so that the shape is never lost in the night.
         GameObject back = GameObject.CreatePrimitive(PrimitiveType.Quad);
@@ -71,6 +73,23 @@ public sealed class KingPalace : MonoBehaviour
             view.shadowCastingMode = ShadowCastingMode.Off;
             view.receiveShadows = false;
             threads[i] = view;
+        }
+    }
+
+    /// <summary>Gives both houses the map their shadows are read from.</summary>
+    private void Relief(Mesh free)
+    {
+        const int size = 512;
+        float[] heights = PalaceMesh.Heights(free, size, out Vector3 rect);
+        Texture2D map = new Texture2D(size, size, TextureFormat.RFloat, false, true) { name = "Palace Heights", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+        map.SetPixelData(heights, 0);
+        map.Apply(false, true);
+        owned.Add(map);
+        foreach (Material house in new[] { his, freed })
+        {
+            house.SetTexture("_Heights", map);
+            house.SetVector("_Ground", new Vector4(rect.x, rect.y, rect.z, 1f));
+            house.SetVector("_Foot", Foot);
         }
     }
 

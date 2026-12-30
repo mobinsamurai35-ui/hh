@@ -215,16 +215,22 @@ public sealed class CitizenAndNPCSpawner : MonoBehaviour
         return true;
     }
 
+    private int dressed;
+
     private GameObject CreatePerson(string personName, Vector3 localPosition, Color color, float size)
     {
         GameObject go = new GameObject(personName);
         go.transform.SetParent(transform, false);
         go.transform.localPosition = localPosition;
 
-        Prims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
-            new Vector3(0.6f, 0.75f, 0.45f) * size, color);
-        Prims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
-            Vector3.one * (0.4f * size), new Color(0.85f, 0.65f, 0.5f));
+        if (size < 0.6f || CrowdBody.Dress(go, size, ++dressed) == null)   // Wick is a flame, not a man.
+        {
+            // Stand-in until Lamplit > Set Up People has been run.
+            Prims.Part(go.transform, "Capsule", new Vector3(0f, 0.75f, 0f) * size,
+                new Vector3(0.6f, 0.75f, 0.45f) * size, color);
+            Prims.Part(go.transform, "Sphere", new Vector3(0f, 1.68f, 0f) * size,
+                Vector3.one * (0.4f * size), new Color(0.85f, 0.65f, 0.5f));
+        }
 
         // Trigger only: findable by the scanner without blocking the player or cars.
         CapsuleCollider capsule = go.AddComponent<CapsuleCollider>();
@@ -386,6 +392,7 @@ public sealed class CitizenWalker : MonoBehaviour, IInteractable
     private void Say(string line)
     {
         bubble.Show(line, 2.5f);
+        if (TryGetComponent(out CrowdBody body)) body.Speak(2.5f);
         spawner.RaiseSpeech(transform, line);
     }
 
@@ -433,6 +440,7 @@ public sealed class NpcActor : MonoBehaviour, IInteractable
     public void Say(string line)
     {
         bubble.Show(line, 3.5f);
+        if (TryGetComponent(out CrowdBody body)) body.Speak(3.5f);
         spawner.RaiseSpeech(transform, line);
     }
 

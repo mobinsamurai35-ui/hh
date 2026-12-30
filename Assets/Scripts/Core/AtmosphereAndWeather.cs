@@ -55,6 +55,9 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     public WeatherState Weather => weather;
     public bool IsNight => CityClock.IsNight;
 
+    /// <summary>Wet ground, for footsteps.</summary>
+    public static bool Raining { get; private set; }
+
     private void Awake()
     {
         CityClock.SetHour(hour);
@@ -263,6 +266,7 @@ public sealed class AtmosphereAndWeather : MonoBehaviour
     {
         weather = next;
         bool raining = weather == WeatherState.Rain || weather == WeatherState.Storm;
+        Raining = raining;
 
         if (rain != null)
         {

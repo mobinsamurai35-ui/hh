@@ -51,6 +51,8 @@
     threads of darkness rise from the roofs of districts that are not free yet, and stop when a district is.
     When the King dies (chapter 8), light should climb the stair for 16 seconds, burn the darkness off and leave the free
     palace with its lamps lit. Load a save made after that: the free palace should be there at once, with no show.
+    Its stone should show blocks, rain streaks and moving mist, and its towers should throw shadows on the terraces. This is the
+    dearest shader in the game: note the frame time with the palace in view and with your back to it.
 13. Walls, roads and shop windows need `Assets/Art` for their photos. If the walls are plain, it was not copied, or its
     `.meta` files were left behind.
 14. Cars: wheels must touch the ground, spin forwards and steer. Walk away from one: three detail levels, no pop.

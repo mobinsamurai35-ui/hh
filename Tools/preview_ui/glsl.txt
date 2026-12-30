@@ -1,0 +1,10 @@
+#version 300 es
+precision highp float;
+#define float2 vec2
+#define float3 vec3
+#define float4 vec4
+#define frac fract
+#define lerp mix
+#define saturate(x) clamp(x,0.,1.)
+#define atan2 atan
+#define static

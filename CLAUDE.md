@@ -1,5 +1,7 @@
 # Lamplit: 3D asset and Unity 7 pipeline rules
 
+Read `HANDOFF.md` first: what the owner decided, what exists, how to check it and what comes next.
+
 ## Environment
 - PC: Windows, Intel Core i7-13700K, 32 GB RAM, NVIDIA RTX 5070 (12 GB VRAM).
 - Engine: Unity 7.0 Beta (URP, Direct3D 12, Jolt Physics).

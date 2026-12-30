@@ -5,7 +5,8 @@ import bpy
 from mathutils import Vector
 
 
-def portrait(path, target, distance, yaw, pixels, lens=70, samples=40, span=2.6, floor=(.035, .038, .055), key=1.0, height=.10):
+def portrait(path, target, distance, yaw, pixels, lens=70, samples=40, span=2.6, floor=(.035, .038, .055), key=1.0, height=.10, mood=None):
+    """mood: four light colours (key, side, back, back) and how strong they are."""
     scene = bpy.context.scene
     if "Studio" not in bpy.data.objects:
         n = 48   # A curved backdrop, so there is no horizon line.
@@ -29,6 +30,8 @@ def portrait(path, target, distance, yaw, pixels, lens=70, samples=40, span=2.6,
         scene.world = world
         for spot, power, size, color in (((-1.0, -1.35, 1.35), 62 * key, .55, (1, .82, .62)), ((1.5, -.7, .5), 12 * key, 1.0, (.55, .70, 1)),
                                          ((1.0, 1.15, 1.25), 120 * key, .5, (.55, .72, 1)), ((-1.2, 1.1, .8), 58 * key, .4, (1, .62, .36))):
+            if mood:
+                color, power = mood[len([o for o in bpy.data.objects if o.name.startswith("Light")])], power * mood[4]
             light = bpy.data.lights.new("Light", "AREA")
             light.energy, light.size, light.color = power * span * span, size * span, color
             lamp = bpy.data.objects.new("Light", light)

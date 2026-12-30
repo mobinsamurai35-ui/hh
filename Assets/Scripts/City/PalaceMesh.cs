@@ -56,6 +56,52 @@ public sealed class PalaceMesh
         return mesh;
     }
 
+    /// <summary>
+    /// The highest point over every spot of ground, for shadows and hollows. 'rect' is left, front and 1 / size,
+    /// from the foot of the palace. Thin things that arch over the roofs are left out by passing the free palace.
+    /// </summary>
+    public static float[] Heights(Mesh mesh, int size, out Vector3 rect)
+    {
+        const float span = 560f;
+        rect = new Vector3(-span * 0.5f, -285f, 1f / span);
+        float[] map = new float[size * size];
+        Vector3[] at = mesh.vertices;
+        int[] corners = mesh.triangles;
+        float cell = size / span;
+        for (int t = 0; t < corners.Length; t += 3)
+        {
+            Vector3 a = at[corners[t]];
+            Vector3 b = at[corners[t + 1]];
+            Vector3 c = at[corners[t + 2]];
+            float ax = (a.x - rect.x) * cell, az = (a.z - rect.y) * cell;
+            float bx = (b.x - rect.x) * cell, bz = (b.z - rect.y) * cell;
+            float cx = (c.x - rect.x) * cell, cz = (c.z - rect.y) * cell;
+            float area = (bx - ax) * (cz - az) - (cx - ax) * (bz - az);
+            if (Mathf.Abs(area) < 1e-4f) continue;      // A wall seen from above.
+
+            int x0 = Mathf.Clamp((int)Mathf.Min(ax, Mathf.Min(bx, cx)), 0, size - 1);
+            int x1 = Mathf.Clamp((int)Mathf.Max(ax, Mathf.Max(bx, cx)) + 1, 0, size - 1);
+            int z0 = Mathf.Clamp((int)Mathf.Min(az, Mathf.Min(bz, cz)), 0, size - 1);
+            int z1 = Mathf.Clamp((int)Mathf.Max(az, Mathf.Max(bz, cz)) + 1, 0, size - 1);
+            for (int z = z0; z <= z1; z++)
+            {
+                for (int x = x0; x <= x1; x++)
+                {
+                    float px = x + 0.5f, pz = z + 0.5f;
+                    float u = ((bx - px) * (cz - pz) - (cx - px) * (bz - pz)) / area;
+                    float v = ((cx - px) * (az - pz) - (ax - px) * (cz - pz)) / area;
+                    float w = 1f - u - v;
+                    if (u < -0.001f || v < -0.001f || w < -0.001f) continue;
+
+                    int i = z * size + x;
+                    map[i] = Mathf.Max(map[i], a.y * u + b.y * v + c.y * w);
+                }
+            }
+        }
+
+        return map;
+    }
+
     // ---------------------------------------------------------------- Shapes
 
     private static Color Glow(Color color, float light)

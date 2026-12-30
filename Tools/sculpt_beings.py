@@ -209,57 +209,159 @@ def flicker():
 # ---------------------------------------------------------------- 2. Kitewright: 2.3 m
 
 def kitewright():
-    """A tall maker of its own wings: spars grown from the back, black sailcloth stitched between them."""
-    skin = hide("Bone", rough=.38, bump=.3, scale=120)
-    cloth = hide("Sail", (.012, .011, .014), .74, bump=.5, scale=420, sheen=.10, pale=(.026, .024, .029))
-    c = Clay((-.52, -.36, -.01), (.52, .42, 2.42), .0065)
-    chain(c, [(.085, .02, 1.12), (.105, -.055, .62), (.10, .045, .16), (.105, .0, .05)], [.078, .050, .036, .030], .04, 1)
-    c.both(lambda s: limb((s * .105, .0, .04), (s * .115, -.17, .022), .034, .014), .02)
-    c.add(ball((0, .02, 1.14), (.125, .090, .095)), .04)
-    chain(c, [(0, .02, 1.15), (0, .035, 1.38), (0, .02, 1.62), (0, .015, 1.80)], [.088, .070, .108, .060], .05)
-    c.add(ball((0, -.045, 1.63), (.105, .050, .115)), .05)
-    c.both(lambda s: limb((s * .04, .02, 1.78), (s * .215, .03, 1.74), .052, .050), .04)
-    chain(c, [(.215, .03, 1.74), (.315, .07, 1.42), (.335, -.10, 1.13)], [.050, .036, .028], .03, 1)
+    """A tall maker of its own wings: spars grown from the back, black sailcloth stitched, torn and patched between them."""
+    skin = hide("Bone", (.010, .010, .012), rough=.52, bump=.75, scale=140, pale=(.050, .052, .058))
+    cloth = hide("Sail", (.009, .009, .011), .80, bump=.7, scale=420, sheen=.05, pale=(.022, .023, .027))
+    cord = hide("Cord", (.016, .016, .018), .85, bump=.8, scale=300, pale=(.05, .05, .055))
+    c = Clay((-.54, -.40, -.01), (.54, .42, 2.46), .0055)
+    # Legs: long thighs, a bony knee, a calf, a heel and three hooked toes.
+    chain(c, [(.085, .02, 1.12), (.108, -.045, .64)], [.080, .046], .04, 1)
+    c.both(lambda s: ball((s * .118, -.035, .92), (.050, .055, .16), (4, 0, 0)), .03)
+    c.both(lambda s: ball((s * .108, -.085, .625), (.030, .026, .044)), .016)
+    chain(c, [(.108, -.045, .62), (.102, .040, .17), (.104, .005, .055)], [.042, .025, .028], .025, 1)
+    c.both(lambda s: ball((s * .108, .040, .46), (.036, .042, .115), (-6, 0, 0)), .025)
+    c.both(lambda s: limb((s * .104, .045, .16), (s * .104, .070, .028), .016, .022), .014)
+    for x, y in ((-.030, -.165), (.006, -.195), (.040, -.160)):
+        c.both(lambda s: limb((s * (.106 + x * .3), -.03, .045), (s * (.108 + x), y * .72, .040), .024, .017), .012)
+        c.both(lambda s: limb((s * (.108 + x), y * .72, .040), (s * (.110 + x * 1.15), y, .010), .015, .005), .006)
+    c.add(ball((0, .02, 1.14), (.120, .085, .090)), .04)
+    c.both(lambda s: limb((s * .040, -.050, 1.095), (s * .112, -.045, 1.185), .020, .024), .018)        # Hip bones.
+    chain(c, [(0, .02, 1.15), (0, .035, 1.36), (0, .02, 1.62), (0, .015, 1.80)], [.082, .060, .104, .056], .05)
+    c.add(ball((0, -.020, 1.62), (.118, .078, .135)), .04)
+    c.both(lambda s: ball((s * .052, -.080, 1.690), (.052, .020, .040), (0, s * 10, 0)), .022)
+    for k in range(6):          # Ribs, each a separate bone under dry skin.
+        z, r = 1.655 - .040 * k, .110 - .005 * k
+        c.both(lambda s: limb((s * .020, -.094 + .004 * k, z + .010), (s * r * .82, -.060, z - .012), .0085, .0085), .007)
+        c.both(lambda s: limb((s * r * .82, -.060, z - .012), (s * (r + .008), .010, z + .012), .0085, .007), .007)
+    for k in range(3):
+        c.both(lambda s: ball((s * .024, -.036 - .004 * k, 1.385 - .062 * k), (.024, .018, .028)), .014)
+    c.both(lambda s: limb((s * .018, -.070, 1.765), (s * .195, -.012, 1.782), .013, .015), .012)       # Collar bones.
+    c.both(lambda s: limb((s * .04, .02, 1.79), (s * .205, .03, 1.745), .046, .044), .035)
+    c.both(lambda s: ball((s * .222, .025, 1.725), (.048, .052, .066)), .022)
+    c.both(lambda s: limb((s * .016, -.045, 1.945), (s * .020, -.074, 1.775), .013, .010), .010)       # Cords of the neck.
+    chain(c, [(.222, .03, 1.72), (.315, .07, 1.42), (.335, -.10, 1.13)], [.042, .029, .022], .02, 1)
+    c.both(lambda s: ball((s * .262, .035, 1.585), (.036, .040, .085), (0, s * -16, 0)), .02)
+    c.both(lambda s: ball((s * .322, .035, 1.335), (.033, .037, .080), (-32, 0, 0)), .02)
     for s in (1, -1):
-        hand(c, (s * .335, -.10, 1.13), (s * .05, -.35, -.93), (-s * .5, -.8, .1), .092, s, .3)
-    # Head: a folded kite. Long, keeled, with one seam down the middle and nothing else.
-    c.add(limb((0, .015, 1.80), (0, -.02, 1.95), .044, .046), .03)
-    c.add(ball((0, -.035, 2.06), (.088, .105, .155)), .03)
-    c.add(limb((0, -.105, 2.10), (0, -.150, 1.93), .040, .012), .045)
-    c.add(limb((0, .02, 2.16), (0, .115, 2.36), .048, .008), .04)
-    c.both(lambda s: ball((s * .062, -.122, 2.075), (.030, .030, .075), (0, s * 10, s * -24)), .025, True)
-    finish(c, "Kitewright", skin, lambda v: .0030 * fbm(v * [1, 1, .35], .04, 3, 3) - .0030 * cracks(v, .10, 8, (1, 1, 2.6)))
-    # Four great sails. Each is a triangle between two spars, full of wind.
+        hand(c, (s * .335, -.10, 1.13), (s * .05, -.35, -.93), (-s * .5, -.8, .1), .098, s, .3, .003)
+    # Head: folded like a kite. Four overlapping leaves of bone and one seam.
+    c.add(limb((0, .015, 1.80), (0, -.02, 1.95), .038, .042), .025)
+    c.add(ball((0, -.025, 2.06), (.076, .100, .140)), .03)
+    c.add(limb((0, -.110, 2.13), (0, -.150, 1.90), .020, .008), .030)
+    for k, (y, z, w) in enumerate(((-.075, 2.115, .070), (-.030, 2.165, .072), (.025, 2.200, .062))):
+        c.both(lambda s: limb((s * .010, y - .040, z + .055), (s * w, y + .020, z - .105), .013, .006), .010)
+    c.add(limb((0, .01, 2.17), (0, .125, 2.40), .040, .005), .04)
+    c.both(lambda s: ball((s * .054, -.116, 2.055), (.024, .032, .062), (0, s * 10, s * -24)), .016, True)
+    c.cut(limb((0, -.165, 2.10), (0, -.175, 1.90), .0035, .0035), .006)
+    finish(c, "Kitewright", skin, lambda v: .0034 * fbm(v * [1, 1, .35], .035, 4, 3) - .0034 * cracks(v, .070, 8, (1, 1, 2.6)) + .0012 * fbm(v, .010, 2, 5), 1)
+
+    def tatter(name, u_path, width, seed, down=(0, 0, 0), mat=cloth):
+        """A torn strip along a path, wide at its root, frayed at its end."""
+        n = len(u_path)
+
+        def f(u, w):
+            p = u_path[np.minimum((u * (n - 1)).astype(int), n - 1)]
+            return p + ((w - .5) * width * (1 - .55 * u))[:, None] * wide + np.outer(np.sin(u * 11 + w * 4 + seed) * .018 * u, (0, 1, .3))
+        t = u_path[-1] - u_path[0]
+        wide = np.cross(t, (0, 1, .15))
+        wide /= np.linalg.norm(wide)
+        tear = lambda u, w, p: noise(p, .030, seed) * .55 + noise(p, .010, seed + 3) * .25 + 2.4 * np.clip(u - .62, 0, 1) + 3.5 * np.clip(np.abs(w - .5) - .40, 0, 1) > .74
+        return sheet(name, f, n, 18, mat, .003, tear)
+    # Six sails in three depths. Each hangs between two spars, full of wind, and older cloth hangs behind it.
+    ends = []
     for s in (1, -1):
-        for root, high, low, belly, seed in (((.07, .11, 1.70), (1.16, .52, 2.34), (.98, .60, 1.30), .16, 1), ((.06, .11, 1.42), (.92, .56, 1.24), (.52, .60, .42), .13, 2)):
+        plan = (((.07, .11, 1.70), (1.20, .50, 2.42), (1.02, .60, 1.34), .16, 1, 1.0), ((.06, .11, 1.42), (.98, .56, 1.22), (.52, .60, .36), .13, 2, 1.0),
+                ((.05, .15, 1.76), (.66, .74, 2.72), (1.02, .84, 2.06), .10, 3, 1.35), ((.05, .15, 1.30), (.84, .82, .80), (.26, .74, .22), .10, 4, 1.35))
+        for root, high, low, belly, seed, rot in plan:
+            seed += 10 * (s > 0)
+            wobble = A([.03 * math.sin(seed * 2.1), 0, .06 * math.sin(seed * 1.3)])           # The two sides are not mirror twins.
             r, h, l = (A(p) * (s, 1, 1) for p in (root, high, low))
+            h, l = h + wobble, l - wobble
             out = np.cross(h - r, l - r)
             out = out / np.linalg.norm(out) * (1 if out[1] > 0 else -1)
 
-            def sail(u, w, r=r, h=h, l=l, out=out, belly=belly, seed=seed):
+            def place(u, w, r=r, h=h, l=l, out=out, belly=belly, seed=seed):
                 edge = h[None] * (1 - w[:, None]) + l[None] * w[:, None]
-                scallop = 1 - .17 * np.sin(w * math.pi * 3) ** 2 * u ** 3
+                scallop = 1 - .20 * np.sin(w * math.pi * 3) ** 2 * u ** 3
                 p = r + (edge - r) * (u * scallop)[:, None]
-                full = np.sin(u * math.pi * .72) * np.sin(w * math.pi) * belly + .016 * np.sin(w * 26 + u * 5 + seed) * u
-                return p + out * full[:, None]
-            tear = lambda u, w, p, seed=seed: (noise(p, .10, seed) + 1.9 * np.clip(u - .86, 0, 1) * 7 > 1.35) | ((noise(p, .055, seed + 5) > .86) & (u > .5))
-            sheet("Sail", sail, 150, 130, cloth, .005, tear)
-            rope("Spar", bend([r, r + (h - r) * .5 + out * .05, h + (h - r) * .05]), .021, skin, 10, lambda t: 1 - .72 * t)
-            rope("Spar", bend([r, r + (l - r) * .5 + out * .05, l + (l - r) * .05]), .018, skin, 10, lambda t: 1 - .72 * t)
-            m = (h + l) / 2
-            rope("Spar", bend([r, r + (m - r) * .5 + out * (belly * .93), m * .96 + r * .04 + out * .02]), .013, skin, 8, lambda t: 1 - .6 * t)
-        for k in range(3):    # Long streamers.
-            x = s * (.05 + .05 * k)
-            path = bend([(x, .10, 1.10 - .06 * k), (x * 2, .24, .86), (x * 2.6 + .04 * s, .40, .58), (x * 3.4, .50 + .05 * k, .30), (x * 3.2, .68, .20 + .04 * k)], 60)
-            up = A([.0, .035, .02])
-            sheet("Streamer", lambda u, w, path=path, k=k: path[(u * 59).astype(int)] + (w - .5)[:, None] * (A([.075, .02, .03]) * (1 - .75 * u[:, None])) + up * np.sin(u * 14 + k)[:, None] * u[:, None], 60, 7, cloth, .004)
-    # The one light: a lamp-lit seam where the breastbone parts.
-    c = Clay((-.06, -.20, 1.46), (.06, -.02, 1.80), .004)
-    c.add(limb((0, -.098, 1.74), (0, -.106, 1.55), .0035, .0055), .004)
-    c.add(ball((0, -.100, 1.655), (.017, .013, .046)), .012)
-    finish(c, "Seam", glow("Rose", (1, .34, .36), 10))
-    lamp((0, -.20, 1.65), (1, .40, .42), 3.5, .04)
-    return 2.42, (0, .1, 1.22)
+                fold = .020 * np.sin(w * 26 + u * 5 + seed) * u + .010 * np.sin(w * 61 + seed * 2 - u * 9) * u + .012 * fbm(p, .09, 3, seed)
+                return p + out * (np.sin(u * math.pi * .72) * np.sin(w * math.pi) * belly + fold)[:, None]
+            tear = lambda u, w, p, seed=seed, rot=rot: (noise(p, .11, seed) * .8 + noise(p, .028, seed) * .32 + 11 * np.clip(u - .84, 0, 1) > 1.28 / rot) | ((noise(p, .055, seed + 5) + .3 * noise(p, .016, seed) > .93 / rot) & (u > .32))
+            sheet("Sail", place, 220, 190, cloth, .0035, tear)
+            tips = (h + (h - r) * .10, l + (l - r) * .10, (h + l) / 2 * .98 + r * .02)
+            for tip, size, lean in ((tips[0], .020, .05), (tips[1], .017, .05), (tips[2], .012, belly * .93)):
+                path = bend([r, r + (tip - r) * .5 + out * lean, tip], 60)
+                rope("Spar", path, size, skin, 10, lambda t, seed=seed: (1 - .74 * t) * (1 + .10 * np.sin(t * 40 + seed) ** 8 + .45 * np.exp(-((t - .5) / .012) ** 2)))
+                ends.append((path, out))
+                claw = tip - r                       # Every spar ends in a hook.
+                claw /= np.linalg.norm(claw)
+                rope("Hook", bend([tip - claw * .01, tip + claw * .045 + (0, 0, .004), tip + claw * .060 + A([0, -.012, -.040]), tip + claw * .030 + A([0, -.010, -.062])], 16), size * .42, skin, 8, lambda t: 1 - .9 * t)
+            for w0, w1 in ((.02, .02), (.98, .98), (.5, .5)):      # Stitches along the spars.
+                q = np.linspace(.10, .90, 44)
+                a = place(q, np.full(44, w0 + .022 * (1 if w0 < .6 else -1)))
+                b = place(q + .008, np.full(44, w0 - (.004 if w0 != .5 else .022)))
+                for k in range(44):
+                    rope("Stitch", np.linspace(a[k] - out * .006, b[k] - out * .006, 3), .0021, cord, 5)
+            for k in range(2):      # Patches, sewn on with thick thread.
+                u0, w0 = RNG.uniform(.35, .62), RNG.uniform(.22, .70)
+                du, dw = RNG.uniform(.10, .15), RNG.uniform(.09, .14)
+                sheet("Patch", lambda u, w: place(u0 + (u - .5) * du + .012 * (w - .5), w0 + (w - .5) * dw) - out * .007, 14, 14, skin if k else cloth, .003,
+                      lambda u, w, p: noise(p, .02, k) + 5 * np.clip(np.maximum(abs(u - .5), abs(w - .5)) - .43, 0, 1) > .95)
+                ring = np.linspace(0, 1, 8, endpoint=False)
+                for e, (du1, dw1) in enumerate(((0, 1), (1, 0), (0, -1), (-1, 0))):
+                    for t in ring:
+                        across = A([(t - .5), .46]) if e in (0, 2) else A([.46, (t - .5)])
+                        uv = (across[0] * (1 if e != 3 else -1), across[1] * (1 if e != 2 else -1))
+                        seg = place(A([u0 + uv[0] * du - du1 * .006, u0 + uv[0] * du + du1 * .010]), A([w0 + uv[1] * dw - dw1 * .012, w0 + uv[1] * dw + dw1 * .012])) - out * .013
+                        rope("Stitch", seg, .0023, cord, 5)
+            for k in range(3):      # Loose strips blowing from the hem.
+                e = place(A([.86]), A([.15 + .33 * k]))[0]
+                drop = RNG.uniform(.16, .34)
+                tatter("Strip", bend([e, e + A([.05 * s, .05, -drop * .4]), e + A([.10 * s, .13, -drop * .75]), e + A([.17 * s, .17, -drop])], 40), .055, seed + k)
+        # Rigging: lines from the shoulder and hip to the spars, with knots and rings.
+        for (a, b, sag) in (((.215, .06, 1.76), (.72, .32, 2.08), .05), ((.215, .06, 1.76), (.62, .38, 1.52), .06), ((.115, .06, 1.17), (.58, .38, 1.28), .05), ((.115, .06, 1.17), (.36, .36, .78), .04),
+                            ((.72, .32, 2.08), (.62, .38, 1.52), .05), ((.62, .38, 1.52), (.58, .38, 1.28), .02), ((.02, .13, 2.37), (.46, .50, 2.40), .06), ((.02, .13, 2.37), (.72, .32, 2.08), .07)):
+            a, b = A(a) * (s, 1, 1), A(b) * (s, 1, 1)
+            rope("Line", bend([a, (a + b) / 2 - (0, 0, sag), b], 26), .0042, cord, 7)
+            v, f = lathe([(.001, -1), (.8, -.7), (1, 0), (.8, .7), (.001, 1)], 12, 3)
+            for q in (a, b):
+                add("Knot", v * .013 + q, f, cord)
+        for k in range(5):       # Long strips from the hips.
+            x = s * (.035 + .026 * k)
+            tatter("Streamer", bend([(x, .085, 1.14 - .02 * k), (x * 1.9, .20, .92), (x * 2.5 + .03 * s, .33 + .02 * k, .62), (x * 3.0, .45 + .05 * k, .34), (x * 3.1, .62 + .03 * k, .12 + .05 * k)], 70), .085, k + 40)
+        for (p, d, r0, r1, turns, length) in (((.329, -.055, 1.20), (.018, -.155, -.260), .034, .030, 6, .16), ((.107, .015, .30), (0, -.03, -.30), .040, .038, 7, .20)):   # Wrappings on the forearms and shins.
+            p, d = A(p) * (s, 1, 1), A(d) * (s, 1, 1)
+            d = d / np.linalg.norm(d)
+            e1 = np.cross(d, (0, 1, 0))
+            e1 /= np.linalg.norm(e1)
+            e2 = np.cross(d, e1)
+
+            def wrap(u, w, p=p, d=d, e1=e1, e2=e2):
+                a, t = u * turns * 2 * math.pi, u + (w - .5) * .26
+                r = r0 + (r1 - r0) * u + .0022 * np.sin(a * .5 + 1) + .004 * (w - .5)
+                return p + d * ((t - .5) * length)[:, None] + e1 * (np.cos(a) * r)[:, None] + e2 * (np.sin(a) * r)[:, None]
+            sheet("Wrap", wrap, 260, 6, cloth, .0026)
+    # A ruff of broken ribs and cloth stands behind the head.
+    crown = []
+    for k in range(11):
+        a = math.radians(18 + 14.4 * k)
+        tip = A([math.cos(a) * .40, .16 + .06 * (k % 2), 1.94 + math.sin(a) * (.44 + .05 * (k % 3 == 1))])
+        base = A([math.cos(a) * .075, .055, 1.80 + math.sin(a) * .05])
+        path = bend([base, (base + tip) / 2 + (0, .05, 0), tip], 30)
+        crown.append(path)
+        rope("Rib", path, .0095, skin, 8, lambda t: 1 - .88 * t)
+    for k in range(10):
+        p, q = crown[k], crown[k + 1]
+        web = lambda u, w, p=p, q=q: p[(u * 23).astype(int)] * (1 - w[:, None]) + q[(u * 23).astype(int)] * w[:, None] + np.outer(np.sin(w * math.pi) * .022 * u, (0, 1, 0))
+        sheet("Web", web, 24, 12, cloth, .0028, lambda u, w, p, k=k: noise(p, .05, k) * .6 + noise(p, .014, k) * .25 + 3.2 * np.clip(u - .62 + .30 * np.sin(w * math.pi), 0, 1) > .78)
+    # The one light: a cold seam where the breastbone parts, and the thread it sews with.
+    ice = (.52, .62, 1)
+    c = Clay((-.06, -.20, 1.44), (.06, -.02, 1.80), .0032)
+    c.add(limb((0, -.102, 1.725), (0, -.106, 1.52), .0030, .0036), .003)
+    c.add(ball((0, -.102, 1.655), (.0085, .011, .040)), .010)
+    finish(c, "Seam", glow("Cold", ice, 8))
+    lamp((0, -.19, 1.65), ice, 1.7, .03)
+    return 2.42, (0, .1, 1.36)
 
 
 # ---------------------------------------------------------------- 3. Reefbound: 2.2 m
@@ -338,6 +440,20 @@ def reefbound():
         v, f = lathe([(.001, -.5), (.40, -.42), (.52, 0), (.38, .40), (.001, .52)], 20, 4)
         add("Polyp", v * r * 1.15 + p + out * r * .75, f, polyps)
     lamp(heart + (0, -.14, 0), (.08, .85, .70), 5, .08)
+    eye = glow("Eye", (.05, .80, .66), 5)      # The same light looks out of his face: two sunken eyes under heavy lids.
+    wet = hide("Wet", (.006, .008, .008), .10, bump=.05, pale=(.010, .012, .012))
+    v, f = lathe([(.001, -1)] + [(math.sin(a), -math.cos(a)) for a in np.linspace(.12, math.pi - .12, 22)] + [(.001, 1)], 36, 1)
+    for s in (1, -1):
+        at, look = A([s * .044, -.127, 1.951]), A([s * .10, -1, -.06])
+        look /= np.linalg.norm(look)
+        turn = A(Vector((0, 0, 1)).rotation_difference(Vector(look)).to_matrix())
+        add("Eyeball", v * .0225 @ turn.T + at, f, wet)
+        iris, g = lathe([(.0042, -.0006), (.0098, -.0006), (.0106, .0006), (.0098, .0022), (.0046, .0030), (.0042, .0010)], 36, 2)
+        add("Iris", iris @ turn.T + at + look * .0204, g, eye)
+        for up, drop in ((1, .0085), (-1, .0120)):       # Lids.
+            arc = [at + A([x * .031, -.0215 + .0100 * abs(x) ** 2, up * (drop * (1 - .75 * x * x)) + .002 * s * x]) for x in np.linspace(-1, 1, 9)]
+            rope("Lid", bend(arc, 30), .0062, skin, 10, lambda t: .55 + .45 * np.sin(t * math.pi))
+        lamp(at + look * .055, (.08, .85, .70), .055, .01)
     for k in range(17):        # Weed hangs from the brow and shoulders like wet hair.
         a = math.radians(15 + k * 15 + RNG.uniform(-5, 5))
         if k < 11:
@@ -355,30 +471,151 @@ def reefbound():
     return 2.16, (-.12, 0, 1.08)
 
 
-# ---------------------------------------------------------------- 4. Palimpsest: 1.35 m at the shoulder
+# ---------------------------------------------------------------- 4. Palimpsest: 1.4 m at the shoulder, 2.5 m with its horns
 
 def palimpsest():
-    """A beast of burnt pages. It has been written, scraped clean and written again until only the paper remembers."""
-    core = hide("Char", rough=.62, bump=.6, scale=80)
-    page = hide("Page", (.012, .011, .011), .82, bump=.55, scale=260, pale=(.040, .037, .034))
-    c = Clay((-.42, -1.32, -.01), (.42, 1.18, 1.62), .0080)
-    chain(c, [(0, .52, 1.02), (0, .18, .98), (0, -.24, 1.03), (0, -.52, 1.16)], [.155, .150, .215, .150], .08)
-    chain(c, [(0, -.50, 1.18), (0, -.74, 1.33), (0, -.92, 1.34)], [.135, .092, .088], .06)
-    c.add(limb((0, -.93, 1.34), (0, -1.21, 1.20), .080, .034), .04)
-    c.add(limb((0, -.95, 1.28), (0, -1.15, 1.17), .042, .020), .02)
-    c.cut(limb((0, -1.02, 1.255), (0, -1.24, 1.182), .007, .009), .010)
-    c.both(lambda s: ball((s * .052, -1.015, 1.335), (.022, .042, .015), (28, 0, s * 14)), .012, True)
-    chain(c, [(.125, -.34, .98), (.155, -.27, .66), (.145, -.40, .36), (.145, -.36, .09)], [.108, .064, .042, .034], .05, 1)
-    c.both(lambda s: limb((s * .145, -.37, .055), (s * .150, -.49, .032), .048, .024), .03)
-    chain(c, [(.115, .50, .96), (.165, .40, .66), (.150, .66, .40), (.150, .56, .09)], [.130, .078, .045, .034], .05, 1)
-    c.both(lambda s: limb((s * .150, .55, .055), (s * .155, .43, .032), .048, .024), .03)
-    chain(c, [(0, .62, 1.05), (0, .84, 1.02), (0, 1.06, .84)], [.066, .036, .014], .04)
-    c.cut(ball((0, -.22, .93), (.085, .24, .13)), .03)               # The ribs stand open below.
-    finish(c, "Palimpsest", core, lambda v: .0060 * fbm(v * [1, .5, 1], .06, 3, 6))
-    # Pages: torn leaves laid like feathers, each curled by fire.
+    """The oldest beast: it was clay, then skin, then paper. Everything ever written is still on it, one text over another."""
+    core = hide("Char", rough=.66, bump=.9, scale=80, pale=(.040, .038, .036))
+    clay = hide("Tablet", (.013, .012, .011), .86, bump=1.0, scale=120, pale=(.075, .068, .060))
+    page = hide("Page", (.011, .010, .010), .84, bump=.6, scale=260, pale=(.044, .040, .036))
+    cord = hide("Cord", (.016, .015, .014), .85, bump=.8, scale=300, pale=(.06, .055, .05))
+    c = Clay((-.46, -1.42, -.01), (.46, 1.10, 1.92), .0080)
+    # A deep chest, a high arched neck, long thin legs and split hooves.
+    chain(c, [(0, .50, 1.10), (0, .16, 1.04), (0, -.26, 1.08), (0, -.54, 1.22)], [.150, .135, .225, .165], .08)
+    chain(c, [(0, -.52, 1.26), (0, -.74, 1.46), (0, -.86, 1.62)], [.150, .110, .092], .06)
+    c.add(limb((0, -.88, 1.64), (0, -1.24, 1.40), .092, .044), .04)
+    c.add(limb((0, -.94, 1.56), (0, -1.19, 1.38), .050, .026), .02)
+    c.both(lambda s: ball((s * .070, -1.000, 1.605), (.024, .046, .021), (34, 0, s * 14)), .012, True)
+    c.cut(limb((0, -1.10, 1.425), (0, -1.28, 1.335), .007, .009), .010)
+    for s in (1, -1):
+        chain(c, [(s * .13, -.36, 1.04), (s * .160, -.29, .70), (s * .145, -.40 + .05 * s, .40), (s * .145, -.36 + .06 * s, .11)], [.115, .058, .034, .028], .05)
+        chain(c, [(s * .12, .46, 1.04), (s * .175, .33, .74), (s * .150, .62 - .05 * s, .46), (s * .150, .52 - .06 * s, .11)], [.145, .080, .038, .028], .05)
+        for y in (-.36 + .06 * s, .52 - .06 * s):
+            c.add(ball((s * .147, y + .006, .130), (.031, .036, .030)), .012)
+            for t in (1, -1):        # The split hoof.
+                c.add(limb((s * .147 + t * .013, y + .002, .100), (s * .147 + t * .025, y - .052, .020), .019, .024), .006)
+            c.cut(limb((s * .147, y - .035, .085), (s * .147, y - .100, .0), .004, .011), .004)
+        c.add(ball((s * .160, -.385, .690), (.040, .040, .052)), .02)
+    for k in range(9):               # The ribs show, and between them the old writing.
+        y = -.46 + .070 * k
+        c.both(lambda s: limb((s * .10, y + .02, 1.24 - .010 * k), (s * (.232 - .010 * abs(k - 3)), y, 1.06), .013, .013), .010)
+        c.both(lambda s: limb((s * (.232 - .010 * abs(k - 3)), y, 1.06), (s * .085, y - .03, .885), .013, .010), .010)
+    finish(c, "Palimpsest", core, lambda v: .0060 * fbm(v * [1, .5, 1], .06, 3, 6) - .0030 * cracks(v, .060, 7), 1)
+    hold = {}
+
+    def touch(name, start, way):
+        """Where a line from outside meets a sculpt, and which way that place faces."""
+        from mathutils.bvhtree import BVHTree
+        if name not in hold:
+            hold[name] = BVHTree.FromObject(bpy.data.objects[name], bpy.context.evaluated_depsgraph_get())
+        hit = hold[name].ray_cast(Vector(start), Vector(way).normalized(), 1.5)
+        return (None, None) if hit[0] is None else (A(hit[0]), A(hit[1]))
+    marks_v, marks_f = [], []
+
+    def stroke(p, along, n, size):
+        """One wedge pressed by a reed: a head and a thin tail."""
+        n = n / np.linalg.norm(n)
+        along = along - n * (along @ n)
+        along /= np.linalg.norm(along)
+        side, i = np.cross(n, along), len(marks_v) * 5
+        marks_v.append(p + A([along * -.26 + side * .24, along * -.26 - side * .24, along * .04 + side * .060, along * .04 - side * .060, along * 1.0]) * size + n * .0022)
+        marks_f.extend([(i, i + 1, i + 3), (i, i + 3, i + 2), (i + 2, i + 3, i + 4)])
+
+    def sign(p, right, n, size):
+        """An invented letter of two to four strokes."""
+        n = n / np.linalg.norm(n)
+        right = right - n * (right @ n)
+        right /= np.linalg.norm(right)
+        up = np.cross(n, right)
+        for _ in range(RNG.integers(2, 5)):
+            a = RNG.choice([0, 0, -90, -90, -45])
+            d = right * math.cos(math.radians(a)) + up * math.sin(math.radians(a))
+            stroke(p + (right * RNG.uniform(-.45, .30) + up * RNG.uniform(-.30, .45)) * size, d, n, size * RNG.uniform(.45, .80))
+    # The face is a clay tablet, broken and tied on.
+    c = Clay((-.20, -1.42, 1.22), (.20, -.76, 1.86), .0050)
+    a, b = A([0, -.900, 1.790]), A([0, -1.300, 1.395])
+    for x, w0, w1 in ((0, .034, .026), (.038, .031, .018), (.068, .024, .008)):
+        c.both(lambda s: limb(a + (s * x, .0, -.10 * x), b + (s * x * .45, .035 * (x > 0), .0), w0, w1), .022)
+    c.both(lambda s: ball((s * .066, -1.045, 1.640), (.027, .060, .027), (42, 0, s * 12)), .010, True)
+    c.cut(limb((.090, -.93, 1.88), (.018, -1.03, 1.735), .022, .003), .006)           # A piece is missing from the brow.
+    c.cut(limb((-.02, -1.34, 1.46), (-.055, -1.22, 1.52), .012, .002), .005)
+    finish(c, "Tablet", clay, lambda v: .0030 * fbm(v, .03, 4, 2) - .0075 * np.clip(cracks(v, .085, 12) - .35, 0, 1), 1)
+    slope = (b - a) / np.linalg.norm(b - a)
+    front = A([0, -slope[2] * -1, slope[1] * -1]) * -1
+    front = front if front[1] < 0 else -front
+    for i in range(11):
+        for x in (-.026, .0, .026):
+            if (i > 7 and x) or RNG.random() < .10:
+                continue
+            q = a + slope * (.075 + .042 * i) + (x * (1 - .03 * i), 0, 0) + front * .3
+            p, n = touch("Tablet", q, -front)
+            if p is not None:
+                sign(p, A([1., 0, 0]), n, .024)
+    # Shoulder and hip tablets, like armour nobody remembers putting on.
+    for s in (1, -1):
+        for y, z, size, tilt in ((-.40, 1.13, .125, 8), (-.27, 1.00, .095, -14), (.42, 1.13, .125, 5), (.30, 1.02, .085, 16)):
+            p, n = touch("Palimpsest", (s * .8, y, z), (-s, 0, -.12))
+            if p is None:
+                continue
+            up = A([0, math.sin(math.radians(tilt)), 1.])
+            up -= n * (up @ n)
+            up /= np.linalg.norm(up)
+            r = np.cross(up, n)
+            v, f = [], []
+            grid = 26
+
+            def plate(u, w, p=p, r=r, up=up, n=n, size=size):
+                x, zz = (u - .5) * 1.5, (w - .5) * 2.0
+                return p + r * (x * size)[:, None] + up * (zz * size)[:, None] + n * (.030 - .030 * x ** 2 - .018 * zz ** 2 + .0035 * noise(np.stack([u, w, u * 0 + y], 1), .12, 4))[:, None]
+            o = sheet("Plate", plate, grid, grid, clay, .024, lambda u, w, p, k=y: (np.abs(u - .5) + np.abs(w - .5) + .10 * noise(p, .035, 8) > .80) | (abs((u - .5) + .6 * (w - .42) + .05 * noise(p, .03, 3)) < .016))
+            soft = o.modifiers.new("Edge", "BEVEL")
+            soft.width, soft.segments = .004, 2
+            for i in range(5):
+                for j in range(3):
+                    u, w = .30 + .20 * j, .76 - .13 * i
+                    if abs(u - .5) + abs(w - .5) < .40 and abs((u - .5) + .6 * (w - .42)) > .07:
+                        sign(plate(A([u]), A([w]))[0] + n * .0125, r, n, size * .19)
+    # Horns: two rolled scrolls, long as a spear, swept back over the body like an ibex on an old cup.
+    for s in (1, -1):
+        path = bend([(s * .050, -.885, 1.735), (s * .095, -.905, 1.98), (s * .165, -.74, 2.28), (s * .235, -.40, 2.44), (s * .290, -.02, 2.37), (s * .320, .25, 2.11), (s * .330, .30, 1.86)], 220)
+        way = np.gradient(path, axis=0)
+        way /= np.linalg.norm(way, axis=1)[:, None]
+        e = np.cross(way, (0, 1, .02 * s))
+        e = np.cross(way, np.cross(way, (s * 1., 0, 0)))      # Points away from the body all along.
+        e /= -np.linalg.norm(e, axis=1)[:, None]
+        g = np.cross(way, e)
+        size = lambda t: (.066 - .046 * t ** 1.15) * (1 + .11 * np.abs(np.sin(t * 34)) ** 6)
+
+        def roll(u, w):
+            i = np.minimum((u * 219).astype(int), 219)
+            a = w * 2 * math.pi * 2.6 + u * 5 * s
+            r = size(u) * (.62 + .38 * w)
+            return path[i] + e[i] * (np.cos(a) * r)[:, None] + g[i] * (np.sin(a) * r)[:, None]
+        sheet("Horn", roll, 220, 110, page, .0028, lambda u, w, p: (w > .80) & (noise(p, .030, 3 + s) * .6 + noise(p, .011, 5) * .25 + 3.4 * np.clip(w - .93, 0, 1) * 4 > .62))
+        for t in (.035, .16, .30, .47, .64, .80, .93):          # Tied with cord, each knot a different hand.
+            i = int(t * 219)
+            q = np.linspace(0, 1, 40)
+            for lift in (-.007, 0, .007):
+                r = float(size(A([t]))[0]) * 1.06 + .003
+                rope("Tie", path[i] + way[i] * lift + e[i] * (np.cos(q * 2 * math.pi) * r)[:, None] + g[i] * (np.sin(q * 2 * math.pi) * r)[:, None], .0036, cord, 6)
+        for t, drop in ((.47, .22), (.64, .34), (.80, .26)):        # Seals hang from the ties.
+            i = int(t * 219)
+            p = path[i] - (0, 0, float(size(A([t]))[0]))
+            rope("Thread", bend([p, p + (s * .006, .01, -drop * .5), p + (0, .015, -drop)], 16), .0022, cord, 5)
+            v, f = lathe([(.001, -1), (.36, -1), (.42, -.92), (.42, .92), (.36, 1), (.001, 1)], 20, 4)
+            add("Seal", v * .030 + p + (0, .015, -drop - .028), f, clay)
+        for k in range(26):                                      # The writing runs up the horn.
+            t = .06 + .034 * k
+            i = min(218, int(t * 219))
+            side = e[i] * .75 + A([0, -.65, 0]) * (1 if t < .5 else 0) + g[i] * .2
+            side -= way[i] * (side @ way[i])
+            side /= np.linalg.norm(side)
+            if RNG.random() > .12:
+                sign(path[i] + side * float(size(A([t]))[0]) * 1.03, way[i], side, .030 - .014 * t)
+    # Pages laid like feathers, layer over layer, each curled by an old fire.
     count = 0
 
-    def leaf(root, along, up, length, width, curl, seed):
+    def leaf(root, along, up, length, width, curl, seed, name="Leaf"):
         along, up = along / np.linalg.norm(along), up / np.linalg.norm(up)
         side = np.cross(along, up)
         side /= np.linalg.norm(side)
@@ -388,53 +625,91 @@ def palimpsest():
             lift = curl * u ** 2 + .16 * width * np.sin(w * math.pi) * (1 - u) + .010 * np.sin(u * 9 + w * 6 + seed)
             return root + along * (u * length)[:, None] + side * x[:, None] + up * lift[:, None]
         tear = lambda u, w, p: noise(p, .035, seed) * .5 + noise(p, .012, seed) * .22 + 2.6 * np.clip(u - .80, 0, 1) * 2 + 2.2 * np.clip(np.abs(w - .5) - .42, 0, 1) * 5 > .72
-        return sheet("Leaf", f, 34, 24, page, .0030, tear)
-    for row in range(19):
-        t = row / 18
-        y = -.88 + 1.62 * t
-        z = np.interp(y, [-.9, -.72, -.5, -.24, .18, .52, .74], [1.385, 1.395, 1.29, 1.235, 1.115, 1.165, 1.10])
-        r = np.interp(y, [-.9, -.7, -.5, -.24, .18, .52, .74], [.082, .10, .15, .205, .150, .155, .07])
-        for k in range(-3, 4):
-            a = k * .43 + RNG.normal(0, .07) + (.2 if row % 2 else 0)
+        sheet(name, f, 30, 20, page, .0026, tear)
+        return f, side
+    for row in range(17):
+        t = row / 16
+        y = -.86 + 1.46 * t
+        z = np.interp(y, [-.88, -.72, -.54, -.26, .16, .50, .62], [1.70, 1.56, 1.385, 1.305, 1.175, 1.250, 1.20])
+        r = np.interp(y, [-.88, -.72, -.54, -.26, .16, .50, .62], [.095, .115, .165, .215, .135, .150, .10])
+        for k in range(-2, 3):
+            a = k * .46 + RNG.normal(0, .08) + (.23 if row % 2 else 0)
             n = A([math.sin(a), 0, math.cos(a)])
             root = A([n[0] * r * .92, y + RNG.normal(0, .02), z - r + n[2] * r * .98])
-            big = 1.45 if abs(k) <= 1 and .15 < t < .62 else 1.0
-            if abs(k) == 3 and -.46 < y < .10:
-                continue
-            leaf(root, A([n[0] * .25, 1, n[2] * (.40 if abs(k) <= 1 else .10)]) + RNG.normal(0, .08, 3), n, RNG.uniform(.20, .29) * big, RNG.uniform(.15, .21), RNG.uniform(.04, .12) * big, count)
+            big = 1.65 if abs(k) <= 1 and t < .55 else 1.05
+            leaf(root, A([n[0] * .25, 1, n[2] * (.75 if abs(k) <= 1 and t < .55 else .22)]) + RNG.normal(0, .10, 3), n, RNG.uniform(.19, .28) * big, RNG.uniform(.14, .20), RNG.uniform(.05, .14) * big, count)
             count += 1
     for s in (1, -1):
-        for (x, y, z, dy, dz, size) in ((.165, -.36, .92, .30, -.95, .24), (.175, -.30, .76, .25, -.95, .22), (.17, .46, .90, .35, -.92, .25), (.185, .42, .72, .5, -.85, .22),
-                                        (.075, -.90, 1.40, .85, .55, .30), (.055, -.96, 1.36, .95, .25, .22)):       # shoulders, hips, ears
-            leaf(A([s * x, y, z]), A([s * .18, dy, dz]), A([s, .1, .25]), size, .17, .06, count)
-            count += 1
-    for s in (1, -1):
-        for hip, z0, n in ((-.33, .98, 6), (.45, .96, 6)):
-            for i in range(n):
-                z = z0 - .115 * i
+        leaf(A([s * .085, -.90, 1.67]), A([s * .85, .55, .10]), A([0, .3, 1]), .27, .11, -.05, count)       # Ears.
+        for hip, z0 in ((-.33, .90), (.38, .92)):
+            for i in range(4):
                 for a in (-.9, .1, 1.1):
                     d = A([s * math.cos(a), math.sin(a), 0])
-                    leaf(A([s * .135, hip + (.05 if i % 2 else 0), z]) + d * (.075 - .009 * i), A([d[0] * .22, d[1] * .22 + .18, -1]), d, .185 - .012 * i, .125 - .010 * i, .035, count)
                     count += 1
-    for k in range(6):
-        leaf(A([0, .72 + k * .055, 1.055 - .020 * k ** 1.35]), A([.25 * math.sin(k * 2.2), 1, .1 - .13 * k]), A([.3 * math.sin(k), 0, 1]), .25, .13, .05, count + k)
-    # The light: lines of old writing still burning along the inside of the ribs.
-    ink = glow("Ink", (1, .66, .28), 7)
-    for k in range(11):
-        y = -.42 + .038 * k
-        for s in (1, -1):
-            top = .97 + .05 * math.sin(k * 1.7)
-            pts = []
-            for j in range(7):       # Down the side of the ribs, under the edge of the pages.
-                z = top - .040 * j
-                yy = y + .010 * math.sin(j * 5 + k)
-                r = np.interp(yy, [-.52, -.24, .18], [.150, .215, .152])
-                mid = np.interp(yy, [-.52, -.24, .18], [1.16, 1.03, .98])
-                pts.append((s * (math.sqrt(max(.001, r * r - min(.95 * r, abs(z - mid)) ** 2)) + .006), yy, z))
-            rope("Line", bend(pts, 40), .0062, ink, 6, lambda t, k=k: np.clip(np.sin(t * 31 + k * 2) * 1.6, 0, 1) + .02)
-    lamp((.34, -.24, .92), (1, .62, .28), 2.6, .06)
-    lamp((-.34, -.24, .92), (1, .62, .28), 2.6, .06)
-    return 1.62, (0, -.02, .82)
+                    leaf(A([s * .150, hip + (.05 if i % 2 else 0), z0 - .10 * i]) + d * (.075 - .010 * i), A([d[0] * .28, d[1] * .22 + .25, -1]), d, .20 - .014 * i, .12 - .010 * i, .045, count)
+
+    def ribbon(points, width, seed, n=130, flat=(1., 0, 0)):
+        """A long strip of an unrolled scroll."""
+        path = bend(points, n)
+
+        def f(u, w):
+            i = np.minimum((u * (n - 1)).astype(int), n - 1)
+            return path[i] + np.outer((w - .5) * width * (1 - .15 * u), flat) + np.outer(.012 * np.sin(u * 17 + seed + w * 2) * np.sin(math.pi * u), (0, .4, 1))
+        sheet("Scroll", f, n, 16, page, .0026, lambda u, w, p: noise(p, .040, seed) * .4 + noise(p, .012, seed) * .22 + 4.2 * np.clip(np.abs(w - .5) - .40, 0, 1) + 1.4 * np.clip(u - .90, 0, 1) * 4 > .70)
+        return path
+    for k in range(7):       # A beard of strips under the jaw and down the neck.
+        x, y, z = .052 * math.sin(k * 2.4), -1.12 + .085 * k, 1.42 - .022 * k
+        drop = (.36, .52, .44, .60, .48, .40, .34)[k]
+        ribbon([(x, y, z), (x * 1.3, y + .02, z - drop * .35), (x * 1.6, y - .02, z - drop * .7), (x * 1.5, y + .03, z - drop)], .050 + .010 * (k % 3), k, 60, A([.8, .6 * (-1) ** k, 0]))
+    path = ribbon([(0, .56, 1.20), (.01, .74, 1.19), (.04, .93, .95), (.06, 1.00, .55), (.05, 1.07, .16), (.02, 1.26, .022), (-.06, 1.50, .020), (-.12, 1.74, .024)], .17, 30, 200)       # The tail is still being read.
+    for i in range(24, 185, 6):
+        way = path[i + 1] - path[i - 1]
+        n = np.cross(way, (1, 0, 0)) * -1
+        n = n / np.linalg.norm(n)
+        for x in (-.042, .0, .042):
+            if RNG.random() > .22:
+                for face in (1, -1):
+                    sign(path[i] + (x, 0, 0) + n * face * .008, A([1., 0, 0]), n * face, .026)
+    end = path[-1] + (0, .02, .038)
+    q = lambda u, w: end + np.stack([(w - .5) * .19, np.cos(u * 17 + 4.2) * (.012 + .030 * u), np.sin(u * 17 + 4.2) * (.012 + .030 * u)], 1)
+    sheet("Roll", q, 160, 6, page, .0026)
+    # Pages leave the back like smoke and take their words with them.
+    for k in range(46):
+        t = (k + .5) / 46
+        a = t * 8.0
+        p = A([math.sin(a) * (.08 + .42 * t), .16 + .95 * t + .22 * math.cos(a), 1.38 + 1.35 * t ** .85]) + RNG.normal(0, .030 + .085 * t, 3)
+        along, up = RNG.normal(0, 1, 3) + (0, .6, .8), RNG.normal(0, 1, 3)
+        length = RNG.uniform(.17, .30) * (1 - .55 * t)
+        f, side = leaf(p, along, up, length, length * .72, .05 * (1 - t), 300 + k, "Loose")
+        for _ in range(int(5 * (1 - t)) + 1):
+            for face in (1, -1):
+                u, w = A([RNG.uniform(.2, .7)]), A([RNG.uniform(.28, .72)])
+                n = np.cross(f(u + .02, w)[0] - f(u, w)[0], f(u, w + .02)[0] - f(u, w)[0])
+                n = n / np.linalg.norm(n) * face
+                sign(f(u, w)[0] + n * .003, side, n, .020)
+        if k > 8:
+            sign(p + RNG.normal(0, .07, 3), RNG.normal(0, 1, 3), RNG.normal(0, 1, 3), .020)
+    # The rib cage carries the oldest text.
+    for s in (1, -1):
+        for k in range(8):
+            for j in range(6):
+                p, n = touch("Palimpsest", (s * .8, -.425 + .070 * k, 1.135 - .040 * j), (-s, 0, 0))
+                if p is not None and RNG.random() > .16:
+                    sign(p + n * .001, A([0, s * 1., 0]), n, .025)
+    fire = glow("Ink", (1, .50, .14), 3)      # Old fire: some lines burn, most only remember it.
+    tree, wire = fire.node_tree.nodes, fire.node_tree.links.new
+    spot, tone = tree.new("ShaderNodeTexNoise"), tree.new("ShaderNodeMapRange")
+    spot.inputs["Scale"].default_value = 7
+    tone.inputs[1].default_value, tone.inputs[2].default_value, tone.inputs[3].default_value, tone.inputs[4].default_value = .42, .70, .10, 7
+    wire(tree.new("ShaderNodeTexCoord").outputs["Object"], spot.inputs["Vector"])
+    wire(spot.outputs[0], tone.inputs[0])
+    wire(tone.outputs[0], tree["Principled BSDF"].inputs["Emission Strength"])
+    ink = add("Ink", np.concatenate(marks_v), np.array(marks_f), fire)
+    ink.data.polygons.foreach_set("use_smooth", [False] * len(ink.data.polygons))
+    lamp((.42, -.24, 1.02), (1, .60, .25), 1.6, .08)
+    lamp((-.42, -.24, 1.02), (1, .60, .25), 1.6, .08)
+    lamp((0, -1.34, 1.72), (1, .60, .25), .7, .05)
+    return 2.10, (0, .16, 1.27)
 
 
 # ---------------------------------------------------------------- 5. Stillheron: 2.8 m
@@ -632,6 +907,8 @@ def oldnight():
     return 3.66, (0, -.1, 1.78)
 
 
+# Kitewright stands in cold light with no warm lamp near it.
+MOOD = {"kitewright": ((.42, .58, 1), (.40, .55, 1), (.50, .68, 1), (.46, .60, 1), 1.05)}
 BEINGS = {f.__name__: f for f in (flicker, kitewright, reefbound, palimpsest, stillheron, orrery, oldnight)}
 
 
@@ -656,8 +933,9 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=str(path))
     from look import portrait
     yaw = {"palimpsest": 48, "reefbound": 14, "stillheron": 40}.get(name, 26)
-    wide = {"palimpsest": 1.75, "kitewright": 1.12, "oldnight": 1.12, "orrery": 1.05}.get(name, 1.0)
-    portrait(str(out / f"{name}.png"), middle, height * 2.55 * wide, yaw, (520, 640) if quick else (1000, 1230), samples=14 if quick else 44, span=height, lens=70, key=.95)
+    wide = {"palimpsest": 1.36, "kitewright": 1.17, "oldnight": 1.12, "orrery": 1.05}.get(name, 1.0)
+    portrait(str(out / f"{name}.png"), middle, height * 2.55 * wide, yaw, (520, 640) if quick else (1000, 1230), samples=14 if quick else 44, span=height, lens=70, key=.95, mood=MOOD.get(name),
+             floor=(.010, .012, .018) if name in MOOD else (.022, .024, .034))
 
 
 if __name__ == "__main__":

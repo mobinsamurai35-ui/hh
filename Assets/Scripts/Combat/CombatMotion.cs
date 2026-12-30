@@ -53,6 +53,7 @@ public sealed class CombatMotion : MonoBehaviour
     private Vector3 velocity;
     private Vector3 smoothVelocity;
     private float stride;
+    private float walked;
     private Vector3 offset, offsetSpeed;
     private Vector3 angles, angleSpeed;
     private Vector3 restPosition;
@@ -115,10 +116,20 @@ public sealed class CombatMotion : MonoBehaviour
     {
         Vector3 moved = (transform.position - lastPosition) / delta;
         lastPosition = transform.position;
+        float rise = moved.y;
         moved.y = 0f;
         if (moved.sqrMagnitude > 1600f) moved = Vector3.zero;   // A teleport is not a sprint.
         velocity = transform.InverseTransformDirection(moved);
         smoothVelocity = Vector3.Lerp(smoothVelocity, velocity, 1f - Mathf.Exp(-9f * delta));
+
+        // Feet sound by distance covered, so a slow giant and a sprinting man both sound right.
+        if (phase != MotionPhase.Move || Mathf.Abs(rise) > 1.5f) return;
+        float speed = moved.magnitude;
+        float size = Mathf.Max(0.6f, source.MotionRoot.lossyScale.y);
+        walked += speed * delta;
+        if (walked < (speed > 6f ? 1.95f : speed > 3f ? 1.5f : 0.76f) * size) return;
+        walked = 0f;
+        WorldSound.Footstep(transform.position, size * (0.8f + speed * 0.12f));
     }
 
     // ---------------------------------------------------------------- Clips
@@ -275,6 +286,7 @@ public sealed class CombatMotion : MonoBehaviour
     {
         float size = Mathf.Max(0.6f, source.MotionRoot.lossyScale.y);
         Vector3 feet = transform.position + Vector3.up * 0.08f;
+        WorldSound.Phase(phase, source.IsHeavyMove, transform.position, size);
         switch (phase)
         {
             case MotionPhase.Strike:
